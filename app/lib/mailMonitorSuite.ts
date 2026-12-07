@@ -6,7 +6,8 @@ export const MAIL_REQUIRED_CHECKS = [
   'SMTP TLSv1_3 with 0 padding bytes', 'SMTP TLSv1_3 with 1 padding bytes',
   'SMTP TLSv1_3 with 16 padding bytes', 'SMTP TLSv1_3 with 255 padding bytes',
   'TLS receive errors', 'Storage failures', 'Pre-greeting DNSBL rejections',
-  'Delivery error monitoring', 'Mail storage free space', 'Mail storage write and sync',
+  'Delivery error monitoring', 'Mail runtime filesystem free space',
+  'Mail mailbox filesystem free space', 'Mail storage write and sync',
   'Admin alert transport',
 ] as const
 
