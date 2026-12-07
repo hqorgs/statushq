@@ -41,4 +41,4 @@ USER bun
 
 # Expose port and set entrypoint
 EXPOSE 3000/tcp
-ENTRYPOINT ["bun", "run", "dist/index.js"]
+ENTRYPOINT ["bun", "--smol", "run", "dist/index.js"]

@@ -2,6 +2,7 @@ import type { QueryBuilderConfig, SupportedDialect } from 'bun-query-builder'
 import { env } from '@stacksjs/env'
 
 const dialect = (env.DB_CONNECTION as SupportedDialect) || 'sqlite'
+const isProduction = ['production', 'prod'].includes(String(env.APP_ENV || ''))
 
 // For SQLite, use file path; for other databases, use connection params
 const databaseConfig = dialect === 'sqlite'
@@ -15,7 +16,7 @@ const databaseConfig = dialect === 'sqlite'
     }
 
 export default {
-  verbose: true,
+  verbose: !isProduction && Boolean(env.DB_VERBOSE),
   dialect,
   database: databaseConfig,
   timestamps: {
@@ -56,7 +57,7 @@ export default {
     distinctOn: true,
   },
   debug: {
-    captureText: true,
+    captureText: !isProduction,
   },
   hooks: {},
   softDeletes: {

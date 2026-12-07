@@ -724,7 +724,9 @@ export const tsCloud: TsCloudConfig = {
         // queue so it never runs notification/report jobs meant for the primary.
         checksWorker: {
           root: '.',
-          start: 'bun buddy queue:work --queue=checks',
+          start: 'bun --smol buddy queue:work --queue=checks',
+          memoryHigh: '384M',
+          memoryMax: '768M',
           preStart: ['bun install'],
           // API_URL, not PORT_API: from this box the API really is on
           // another host. There is no `api` site in this role's site set —
@@ -766,8 +768,10 @@ export const tsCloud: TsCloudConfig = {
           // Direct CLI entry, not the ./buddy wrapper: the wrapper bootstraps
           // pantry when pantry/ is absent, which would run on every service
           // start on the box (and against a registry that has been 502ing).
-          start: 'bun node_modules/@stacksjs/buddy/dist/cli.js serve',
+          start: 'bun --smol node_modules/@stacksjs/buddy/dist/cli.js serve',
           port: WEB_PORT,
+          memoryHigh: '384M',
+          memoryMax: '768M',
           // Zero-downtime cutover (ts-cloud default for ported sites):
           // stx >= 0.2.81 supports reusePort, which buddy serve enables in
           // production, so the next release's instance overlaps on :3000
@@ -829,8 +833,10 @@ export const tsCloud: TsCloudConfig = {
         // API off the public internet.
         api: {
           root: '.',
-          start: 'bun node_modules/@stacksjs/actions/dist/serve/api.js',
+          start: 'bun --smol node_modules/@stacksjs/actions/dist/serve/api.js',
           port: API_PORT,
+          memoryHigh: '384M',
+          memoryMax: '768M',
           preStart: ['bun install'],
           env: { HOST: '127.0.0.1', APP_ENV: 'production' },
           // Zero-downtime cutover (ts-cloud default for ported sites): the
@@ -844,7 +850,9 @@ export const tsCloud: TsCloudConfig = {
         // No `port`: nothing to expose, just a persistent process.
         worker: {
           root: '.',
-          start: 'bun buddy queue:work',
+          start: 'bun --smol buddy queue:work',
+          memoryHigh: '384M',
+          memoryMax: '768M',
           preStart: ['bun install'],
           // PORT_API here is not about proxying — this site has no `port`,
           // no `domain` and serves no HTTP, so there is no `/api/**` on it
@@ -879,7 +887,9 @@ export const tsCloud: TsCloudConfig = {
         // both, and see the note on `main` before changing either.
         scheduler: {
           root: '.',
-          start: 'bun buddy schedule:run',
+          start: 'bun --smol buddy schedule:run',
+          memoryHigh: '256M',
+          memoryMax: '512M',
           preStart: ['bun install'],
           // Same as `worker` above — see that note. Headless, so nothing
           // proxies; PORT_API is the loopback address of the `api` site on

@@ -26,20 +26,20 @@ export default {
   /**
    * Maximum number of keys (-1 = unlimited)
    */
-  maxKeys: -1,
+  maxKeys: 2000,
 
   /**
    * Clone values on get/set (disable for better performance with immutable data)
    */
-  useClones: true,
+  useClones: false,
 
   drivers: {
     /**
      * Memory driver configuration
      */
     memory: {
-      maxKeys: -1,
-      checkPeriod: 600,
+      maxKeys: 2000,
+      checkPeriod: 120,
       deleteOnExpire: true,
     },
 
