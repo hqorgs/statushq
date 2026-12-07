@@ -16,6 +16,14 @@ export interface MigrationStatus {
 }
 
 const MIGRATIONS_DIR = resolve(import.meta.dir, '../../database/migrations')
+let cachedOnDisk: string[] | null = null
+
+function readMigrationsOnDisk(): string[] {
+  if (cachedOnDisk !== null)
+    return cachedOnDisk
+  cachedOnDisk = readdirSync(MIGRATIONS_DIR).filter(name => name.endsWith('.sql')).sort()
+  return cachedOnDisk
+}
 
 /**
  * Why this exists at all.
@@ -42,7 +50,7 @@ const MIGRATIONS_DIR = resolve(import.meta.dir, '../../database/migrations')
 export async function migrationStatus(): Promise<MigrationStatus> {
   let onDisk: string[]
   try {
-    onDisk = readdirSync(MIGRATIONS_DIR).filter(name => name.endsWith('.sql')).sort()
+    onDisk = readMigrationsOnDisk()
   }
   catch (err) {
     return { applied: 0, pending: [], error: `could not read ${MIGRATIONS_DIR}: ${err instanceof Error ? err.message : String(err)}` }

@@ -1,6 +1,6 @@
+import { db } from '@stacksjs/database'
 import { log } from '@stacksjs/logging'
 import { Job } from '@stacksjs/queue'
-import CheckResult from '../Models/CheckResult'
 import Incident from '../Models/Incident'
 import { openIncident } from '../lib/maintenance'
 import IncidentUpdate from '../Models/IncidentUpdate'
@@ -45,21 +45,30 @@ export default new Job({
   async handle() {
     const monitors = await Monitor.where('enabled', true).get()
     const now = Date.now()
+    const nowIso = new Date(now).toISOString()
     const oneHourAgo = new Date(now - 60 * 60 * 1000).toISOString()
     const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString()
     let flagged = 0
     let recovered = 0
 
     for (const monitor of monitors) {
-      const recent = await CheckResult.where('monitor_id', monitor.id)
-        .whereBetween('checked_at', [oneHourAgo, new Date(now).toISOString()])
-        .get()
+      // Project only response_time_ms via raw query builder instead of
+      // hydrating 7 days (~10,080 rows/monitor) of full CheckResult ORM models.
+      const recent = await db.selectFrom('check_results')
+        .select(['response_time_ms'])
+        .where('monitor_id', '=', monitor.id)
+        .where('checked_at', '>=', oneHourAgo)
+        .where('checked_at', '<=', nowIso)
+        .execute() as Array<{ response_time_ms: number | null }>
       const recentTimes = recent.map(r => r.response_time_ms).filter((t): t is number => typeof t === 'number').sort((a, b) => a - b)
       if (recentTimes.length < MIN_SAMPLES) continue
 
-      const baseline = await CheckResult.where('monitor_id', monitor.id)
-        .whereBetween('checked_at', [sevenDaysAgo, oneHourAgo])
-        .get()
+      const baseline = await db.selectFrom('check_results')
+        .select(['response_time_ms'])
+        .where('monitor_id', '=', monitor.id)
+        .where('checked_at', '>=', sevenDaysAgo)
+        .where('checked_at', '<=', oneHourAgo)
+        .execute() as Array<{ response_time_ms: number | null }>
       const baselineTimes = baseline.map(r => r.response_time_ms).filter((t): t is number => typeof t === 'number').sort((a, b) => a - b)
       if (baselineTimes.length < MIN_SAMPLES) continue
 

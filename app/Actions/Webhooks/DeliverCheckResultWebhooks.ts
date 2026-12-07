@@ -10,6 +10,29 @@ import WebhookSubscription from '../../Models/WebhookSubscription'
  * check, not just incidents); short-circuits immediately when a team has
  * no subscriptions so this is a no-op for the common case.
  */
+const SUBS_CACHE_TTL_MS = 30_000
+const SUBS_CACHE_MAX = 1000
+const teamSubsCache = new Map<number, { subs: Array<{ id: number }>, expiresAt: number }>()
+
+async function enabledTeamSubscriptions(teamId: number): Promise<Array<{ id: number }>> {
+  if (process.env.APP_ENV === 'production') {
+    const now = Date.now()
+    const cached = teamSubsCache.get(teamId)
+    if (cached && now < cached.expiresAt)
+      return cached.subs
+    const subs = await WebhookSubscription.where('team_id', teamId).where('enabled', true).get()
+    const slim = subs.map((s: any) => ({ id: s.id }))
+    if (teamSubsCache.size >= SUBS_CACHE_MAX) {
+      const oldest = teamSubsCache.keys().next().value
+      if (oldest !== undefined)
+        teamSubsCache.delete(oldest)
+    }
+    teamSubsCache.set(teamId, { subs: slim, expiresAt: now + SUBS_CACHE_TTL_MS })
+    return slim
+  }
+  return WebhookSubscription.where('team_id', teamId).where('enabled', true).get()
+}
+
 export default eventAction({
   name: 'DeliverCheckResultWebhooks',
   description: 'Fan out a check result to the team\'s webhook subscriptions',
@@ -18,7 +41,7 @@ export default eventAction({
     const monitor = await Monitor.find(checkResult.monitor_id)
     if (!monitor) return
 
-    const subscriptions = await WebhookSubscription.where('team_id', monitor.team_id).where('enabled', true).get()
+    const subscriptions = await enabledTeamSubscriptions(monitor.team_id)
     if (subscriptions.length === 0) return
 
     const data = {

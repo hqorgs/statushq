@@ -170,10 +170,12 @@ export async function openIncident(attrs: { monitor_id: number, started_at?: str
   }
 
   if (typeof attrs.cause === 'string' && attrs.cause !== '') {
-    const sameCause = await Incident.where('monitor_id', attrs.monitor_id)
+    const existing = await Incident.where('monitor_id', attrs.monitor_id)
       .where('cause', attrs.cause)
-      .get()
-    if (sameCause.some((existing: any) => existing.status !== 'resolved')) {
+      .where('status', '!=', 'resolved')
+      .limit(1)
+      .first()
+    if (existing) {
       log.debug(`[incident] suppressed duplicate incident for monitor ${attrs.monitor_id}: "${attrs.cause}" is already open`)
       return null
     }

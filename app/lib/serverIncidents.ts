@@ -165,14 +165,31 @@ export async function reconcileServerIncidents(server: ServerRow, at: string, fl
   if (server.status === 'unknown')
     return
 
+  // Healthy servers are the overwhelmingly common case: check open incidents
+  // for this server once instead of running two identical queries back-to-back.
+  if (server.status === 'healthy') {
+    const open = await Incident.where('server_id', server.id).where('status', '!=', 'resolved').get()
+    for (const incident of open) {
+      const kind = markerOf(incident as any)?.type
+      if (kind !== 'server_silent' && kind !== 'server_hot')
+        continue
+      const message = kind === 'server_silent'
+        ? 'Agent metrics are being received again.'
+        : 'Host resource usage back within thresholds.'
+      await (incident as any).update({ status: 'resolved', resolved_at: at })
+      await IncidentUpdate.create({
+        incident_id: (incident as any).id,
+        message,
+        status: 'resolved',
+        postedAt: at,
+      })
+    }
+    return
+  }
+
   // Any push or any fresh sample is proof the agent is alive.
   if (server.status !== 'quiet')
     await resolveServerIncidents(server.id, 'server_silent', at, 'Agent metrics are being received again.')
-
-  if (server.status === 'healthy') {
-    await resolveServerIncidents(server.id, 'server_hot', at, 'Host resource usage back within thresholds.')
-    return
-  }
 
   if (server.status === 'hot') {
     // Both callers pass a fleet for a 'hot' server (the ingest computes it in
