@@ -101,6 +101,12 @@ export default function () {
     .job('PruneOldServerMetricSamples')
     .daily()
 
+  // Keep crawled_pages and historical crawls bounded (default 30 days) while
+  // always preserving the most recent crawl for each monitor.
+  schedule
+    .job('PruneOldCrawledPages')
+    .daily()
+
   // Run a custom action every five minutes
   // schedule.action('CleanupTempFiles').everyFiveMinutes()
 
