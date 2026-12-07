@@ -47,24 +47,11 @@ const WEB_PORT = 3050
 /**
  * Every hostname StatusHQ answers on, declared in one place.
  *
- * The app has two domain families. `statushq.org` is the product's name and
- * its canonical address: APP_URL, APP_DOMAIN, the mail identity, the public
- * status pages and this file's own default all use it. `uptime-status.org`
- * is the name it launched under and still answers on.
- *
- * Whichever family `APP_DOMAIN` names, the other one is declared as an alias
- * below. That is not cosmetic. The deploy writes the gateway's site file and
- * the nightly certificate renewal script from the declared hostnames only, so
- * a hostname that is served but not declared here keeps working until its
- * certificate expires and then fails for every visitor. That happened:
- * statushq.org was routed by a site file left behind by an older deploy, no
- * renewal covered it, and it served an expired certificate from 2026-10-29
- * until it was renewed by hand on 2026-11-13.
- *
- * Add a new public hostname here, never on the box.
+ * `statushq.org` is the product's canonical domain (legacy `uptime-status.org`
+ * has been retired). Add any new public hostname here, never on the box.
  */
 const CANONICAL_DOMAIN = 'statushq.org'
-const DOMAIN_FAMILIES = [CANONICAL_DOMAIN, 'uptime-status.org']
+const DOMAIN_FAMILIES = [CANONICAL_DOMAIN]
 const APP_DOMAIN = String(env.APP_DOMAIN || CANONICAL_DOMAIN).trim().toLowerCase()
 const ALIAS_DOMAINS = DOMAIN_FAMILIES.filter(domain => domain !== APP_DOMAIN)
 const hqSupportPageId = process.env.APP_ENV === 'production' && APP_DOMAIN === CANONICAL_DOMAIN && DEPLOY_ROLE === 'primary'
