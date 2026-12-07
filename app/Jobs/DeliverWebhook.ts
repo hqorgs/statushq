@@ -34,10 +34,9 @@ export default new Job({
         body,
         signal: AbortSignal.timeout(10_000),
       })
-      // Drain the body even though we don't use it: an unconsumed Bun fetch
-      // response can keep its socket out of the connection pool until GC, which
-      // leaks file descriptors under sustained webhook fan-out.
-      await response.text().catch(() => {})
+      // Cancel the unused body stream so the socket is released immediately
+      // without buffering arbitrary response payloads into RAM.
+      await response.body?.cancel().catch(() => {})
       if (!response.ok)
         throw new Error(`Webhook endpoint responded ${response.status}`)
     }

@@ -29,18 +29,26 @@ export interface AssertionEvaluation {
  * both untypeable: callers saw a union that has no `.passed`, and the
  * mismatch accounted for 11 of app/'s type errors.
  */
-export async function evaluateAssertions(payload: { monitorId: number, subject: AssertionSubject }): Promise<AssertionEvaluation> {
-  const assertions = await Assertion.where('monitor_id', payload.monitorId).orderBy('sort_order', 'asc').get()
+export async function loadMonitorAssertions(monitorId: number): Promise<any[]> {
+  return Assertion.where('monitor_id', monitorId).orderBy('sort_order', 'asc').get()
+}
+
+export function evaluateLoadedAssertions(assertions: any[], subject: AssertionSubject): AssertionEvaluation {
   if (assertions.length === 0)
     return { passed: true, failures: [], count: 0 }
 
   const failures: string[] = []
   for (const assertion of assertions) {
-    if (!evaluateAssertion(assertion, payload.subject))
+    if (!evaluateAssertion(assertion, subject))
       failures.push(`Assertion failed: ${describeAssertion(assertion)}`)
   }
 
   return { passed: failures.length === 0, failures, count: assertions.length }
+}
+
+export async function evaluateAssertions(payload: { monitorId: number, subject: AssertionSubject }): Promise<AssertionEvaluation> {
+  const assertions = await loadMonitorAssertions(payload.monitorId)
+  return evaluateLoadedAssertions(assertions, payload.subject)
 }
 
 export default evaluateAssertions

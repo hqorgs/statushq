@@ -29,8 +29,10 @@ interface NotificationPayload {
  * connection pool until GC, leaking file descriptors under notification
  * fan-out (many channels × many incidents).
  */
+const NOTIFICATION_TIMEOUT_MS = 10_000
+
 async function ensureOk(response: Response, service: string): Promise<void> {
-  await response.text().catch(() => {})
+  await response.body?.cancel().catch(() => {})
   if (!response.ok) throw new Error(`${service} responded ${response.status}`)
 }
 
@@ -44,6 +46,7 @@ async function sendPagerDuty(config: { routingKey?: string }, payload: Notificat
   if (!config.routingKey) throw new Error('pagerduty channel is missing routingKey')
   const response = await fetch('https://events.pagerduty.com/v2/enqueue', {
     method: 'POST',
+    signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       routing_key: config.routingKey,
@@ -63,6 +66,7 @@ async function sendOpsgenie(config: { apiKey?: string }, payload: NotificationPa
   if (!config.apiKey) throw new Error('opsgenie channel is missing apiKey')
   const response = await fetch('https://api.opsgenie.com/v2/alerts', {
     method: 'POST',
+    signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS),
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `GenieKey ${config.apiKey}`,
@@ -80,6 +84,7 @@ async function sendPushover(config: { userKey?: string, apiToken?: string }, pay
   if (!config.userKey || !config.apiToken) throw new Error('pushover channel is missing userKey/apiToken')
   const response = await fetch('https://api.pushover.net/1/messages.json', {
     method: 'POST',
+    signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       token: config.apiToken,
@@ -97,6 +102,7 @@ async function sendNtfy(config: { server?: string, topic?: string }, payload: No
   const server = config.server || 'https://ntfy.sh'
   const response = await fetch(`${server}/${config.topic}`, {
     method: 'POST',
+    signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS),
     headers: {
       'Title': payload.subject,
       'Priority': payload.severity === 'critical' ? 'urgent' : payload.severity === 'warning' ? 'high' : 'default',
@@ -113,6 +119,7 @@ async function sendWebhook(config: { url?: string, headers?: Record<string, stri
   // additionally carries { event, monitor, incident } for machine consumers.
   const response = await fetch(config.url, {
     method: 'POST',
+    signal: AbortSignal.timeout(NOTIFICATION_TIMEOUT_MS),
     headers: { 'Content-Type': 'application/json', ...config.headers },
     body: JSON.stringify({
       event: payload.event,

@@ -1,7 +1,7 @@
 import process from 'node:process'
 import { log } from '@stacksjs/logging'
 import { Job } from '@stacksjs/queue'
-import { evaluateAssertions } from '../Support/evaluateAssertions'
+import { evaluateLoadedAssertions, loadMonitorAssertions } from '../Support/evaluateAssertions'
 import { isExpectedStatus, monitorRequest, unexpectedStatusMessage } from '../lib/httpRequest'
 import { applyLatencyThreshold, configNumber, parseMonitorConfig } from '../lib/monitorConfig'
 import CheckResult from '../Models/CheckResult'
@@ -18,6 +18,38 @@ import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
  * that is decided centrally by EvaluateMonitorConsensus from cross-region
  * agreement, so a single region's blip can't page anyone.
  */
+const MAX_ASSERTION_BODY_BYTES = 1024 * 1024
+
+async function readResponseTextBounded(response: Response, maxBytes: number): Promise<string> {
+  if (!response.body)
+    return (await response.text().catch(() => '')).slice(0, maxBytes)
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  let bytes = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done)
+        break
+      if (!value)
+        continue
+      const remaining = maxBytes - bytes
+      if (value.byteLength >= remaining) {
+        text += decoder.decode(value.subarray(0, remaining), { stream: false })
+        await reader.cancel().catch(() => {})
+        break
+      }
+      bytes += value.byteLength
+      text += decoder.decode(value, { stream: true })
+    }
+    return text + decoder.decode()
+  }
+  catch {
+    return text
+  }
+}
+
 export default new Job({
   name: 'RunUptimeCheck',
   description: 'Run an HTTP uptime check for a single monitor',
@@ -85,25 +117,38 @@ export default new Job({
       status = isExpectedStatus(cfg, response.status) ? 'up' : 'down'
       message = status === 'up' ? 'OK' : unexpectedStatusMessage(cfg, response.status)
 
-      // Assertions (stacksjs/status#1 Phase 12) only run when the base
-      // HTTP check already passed — an unexpected status is already "down"
-      // regardless of what the body says. Body is read in full for
-      // keyword/JSONPath-ish matching; fine for typical monitored
-      // health/API/HTML endpoints, not meant for streaming huge payloads.
+      // Assertions only run when the base HTTP check already passed. Load the
+      // monitor's assertions first so checks with no assertions never buffer
+      // arbitrary response bodies into RAM, and cap body reads at 1 MiB when
+      // assertions are present.
       if (status === 'up') {
-        const headers: Record<string, string> = {}
-        response.headers.forEach((value, key) => { headers[key.toLowerCase()] = value })
-        const body = await response.text().catch(() => '')
-
-        const evaluation = await evaluateAssertions({
-          monitorId: monitor.id,
-          subject: { statusCode: response.status, headers, body, responseTimeMs: Math.round(performance.now() - startedAt) },
-        })
-
-        if (!evaluation.passed) {
-          status = 'down'
-          message = evaluation.failures.join('; ')
+        const assertions = await loadMonitorAssertions(monitor.id)
+        if (assertions.length === 0) {
+          await response.body?.cancel().catch(() => {})
         }
+        else {
+          const headers: Record<string, string> = {}
+          response.headers.forEach((value, key) => { headers[key.toLowerCase()] = value })
+          const needsBody = assertions.some((a: any) => !['status_code', 'response_time', 'header'].includes(String(a?.target ?? '')))
+          const body = needsBody
+            ? await readResponseTextBounded(response, MAX_ASSERTION_BODY_BYTES)
+            : (await response.body?.cancel().catch(() => {}), '')
+
+          const evaluation = evaluateLoadedAssertions(assertions, {
+            statusCode: response.status,
+            headers,
+            body,
+            responseTimeMs: Math.round(performance.now() - startedAt),
+          })
+
+          if (!evaluation.passed) {
+            status = 'down'
+            message = evaluation.failures.join('; ')
+          }
+        }
+      }
+      else {
+        await response.body?.cancel().catch(() => {})
       }
     }
     catch (error) {
