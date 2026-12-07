@@ -207,6 +207,7 @@ for (const m of monitors) {
     const sinceIso = new Date(sinceMs).toISOString()
     const mIntervals = maintenanceIntervalsByMonitorId[m.id] || []
     const rows = await db.selectFrom('check_results')
+      .select(['checked_at', 'status', 'region'])
       .where('monitor_id', '=', m.id).where('checked_at', '>=', sinceIso)
       .orderBy('checked_at', 'asc').execute()
 
@@ -245,24 +246,27 @@ function uptimeBars(monitorId: number) {
   return (uptimeByMonitor[monitorId] && uptimeByMonitor[monitorId].bars) || []
 }
 
-// Incidents for this page's monitors, split from the old JOIN: one fetch,
-// then partitioned active/resolved and labelled from the real-name map.
+// Incidents for this page's monitors: fetch active and recent resolved in
+// bounded, narrow queries rather than loading the entire historical table.
 let activeIncidents = []
 let resolvedIncidents = []
 if (monitorIds.length > 0) {
-  const incRows = await db.selectFrom('incidents').whereIn('monitor_id', monitorIds).execute()
-  const withName = (i: (typeof incRows)[number]) => ({
+  const cols = ['id', 'monitor_id', 'cause', 'status', 'started_at', 'resolved_at'] as const
+  const [activeRows, resolvedRows] = await Promise.all([
+    db.selectFrom('incidents').select([...cols])
+      .whereIn('monitor_id', monitorIds).where('status', '!=', 'resolved')
+      .orderBy('started_at', 'desc').limit(50).execute(),
+    db.selectFrom('incidents').select([...cols])
+      .whereIn('monitor_id', monitorIds).where('status', '=', 'resolved')
+      .orderBy('resolved_at', 'desc').limit(10).execute(),
+  ])
+  const withName = (i: (typeof activeRows)[number]) => ({
     id: i.id, cause: i.cause, status: i.status,
     started_at: i.started_at, resolved_at: i.resolved_at,
     monitor_name: monitorRealNameById.get(i.monitor_id) || '',
   })
-  activeIncidents = incRows.filter(i => i.status !== 'resolved')
-    .sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))
-    .map(withName)
-  resolvedIncidents = incRows.filter(i => i.status === 'resolved')
-    .sort((a, b) => String(b.resolved_at).localeCompare(String(a.resolved_at)))
-    .slice(0, 10)
-    .map(withName)
+  activeIncidents = activeRows.map(withName)
+  resolvedIncidents = resolvedRows.map(withName)
 }
 
 // Scheduled maintenance (stacksjs/status#1 Phase 12) is deliberately

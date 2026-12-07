@@ -114,6 +114,7 @@ for (const m of hostMonitors) {
     const sinceMs = Date.now() - HOST_UPTIME_DAYS * 86400000
     const sinceIso = new Date(sinceMs).toISOString()
     const rows = await statusDb.selectFrom('check_results')
+      .select(['checked_at', 'status'])
       .where('monitor_id', '=', m.id).where('checked_at', '>=', sinceIso)
       .orderBy('checked_at', 'asc').execute()
     const bars: { date: string, status: string }[] = []

@@ -70,15 +70,16 @@ if (monitorIds.length) {
     monitor_name: monitorNameById.get(i.monitor_id) || '',
   }))
 
-  openCount = await db.selectFrom('incidents').whereIn('monitor_id', monitorIds).where('status', '!=', 'resolved').count()
-
-  // Per-status tally for the stat strip: always the UNFILTERED team-wide
-  // ledger, so the readout stays a summary while filters narrow the
-  // table below it. Grouped in JS to stay dialect-agnostic.
-  const all = await db.selectFrom('incidents').whereIn('monitor_id', monitorIds).execute()
-  const counts: Record<string, number> = {}
-  for (const r of all) counts[r.status] = (counts[r.status] || 0) + 1
-  statusTally = Object.entries(counts).map(([status, c]) => ({ status, c }))
+  // Per-status tally for the stat strip via SQL counts instead of loading
+  // the entire historical incidents table into JS memory.
+  const statuses = ['investigating', 'identified', 'monitoring', 'resolved'] as const
+  const counts = await Promise.all(
+    statuses.map(s => db.selectFrom('incidents').whereIn('monitor_id', monitorIds).where('status', '=', s).count()),
+  )
+  statusTally = statuses
+    .map((status, idx) => ({ status, c: Number(counts[idx] ?? 0) }))
+    .filter(row => row.c > 0)
+  openCount = Number(counts[0] ?? 0) + Number(counts[1] ?? 0) + Number(counts[2] ?? 0)
 }
 const incidentTotal = statusTally.reduce((sum, r) => sum + r.c, 0)
 function tallyOf(status: string) {

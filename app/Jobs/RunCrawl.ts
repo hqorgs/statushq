@@ -327,20 +327,31 @@ export default new Job({
  * new issues found so the caller can fold it into the crawl's broken-link
  * total. Best-effort — a missing/unparseable sitemap is not a crawl failure.
  */
+const MAX_SITEMAP_URLS = 500
+const MAX_SITEMAP_BYTES = 2 * 1024 * 1024
+
 async function checkSitemap(origin: string, visited: Set<string>, crawlId: number): Promise<number> {
   let xml: string
   try {
     const response = await fetch(new URL('/sitemap.xml', origin).toString(), {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     })
-    if (!response.ok) return 0
-    xml = await response.text()
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {})
+      return 0
+    }
+    const contentLen = Number(response.headers.get('content-length') || 0)
+    if (contentLen > MAX_SITEMAP_BYTES) {
+      await response.body?.cancel().catch(() => {})
+      return 0
+    }
+    xml = (await response.text()).slice(0, MAX_SITEMAP_BYTES)
   }
   catch {
     return 0
   }
 
-  const urls = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map(m => m[1]!)
+  const urls = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map(m => m[1]!).slice(0, MAX_SITEMAP_URLS)
   let issues = 0
 
   for (const url of urls) {
@@ -352,6 +363,7 @@ async function checkSitemap(origin: string, visited: Set<string>, crawlId: numbe
       const response = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
       statusCode = response.status
       ok = response.ok
+      await response.body?.cancel().catch(() => {})
     }
     catch {
       statusCode = 0

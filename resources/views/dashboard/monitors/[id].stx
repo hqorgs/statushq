@@ -480,15 +480,15 @@ function bucketKey(iso: string) {
 }
 let volumeBuckets: { bucket: string, request_count: number }[] = []
 if (monitor) {
-  const rows = await db.selectFrom('check_results').where('monitor_id', '=', monitor.id).where('checked_at', '>=', since).where('checked_at', '<=', until).execute()
+  const rows = await db.selectFrom('check_results')
+    .select(['checked_at'])
+    .where('monitor_id', '=', monitor.id).where('checked_at', '>=', since).where('checked_at', '<=', until).execute()
   const byBucket = new Map<string, { bucket: string, request_count: number }>()
   for (const r of rows) {
     const key = bucketKey(r.checked_at)
     let b = byBucket.get(key)
     if (!b) { b = { bucket: key, request_count: 0 }; byBucket.set(key, b) }
     b.request_count++
-    let meta = {}
-    try { meta = JSON.parse(r.metadata || '{}') } catch {}
   }
   volumeBuckets = [...byBucket.values()]
     .sort((a, b) => (a.bucket < b.bucket ? -1 : a.bucket > b.bucket ? 1 : 0))
@@ -555,7 +555,9 @@ if (denseBuckets.length > 0) {
 const since90 = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)
 let uptimeSummary: ReturnType<typeof computeUptime> = { pct: null, days: [], upChecks: 0, totalChecks: 0 }
 if (monitor) {
-  const rows = await db.selectFrom('check_results').where('monitor_id', '=', monitor.id).where('checked_at', '>=', since90).execute()
+  const rows = await db.selectFrom('check_results')
+    .select(['checked_at', 'status', 'region'])
+    .where('monitor_id', '=', monitor.id).where('checked_at', '>=', since90).execute()
   const intervals = (await maintenanceIntervalsByMonitor([monitor.id], {
     fromMs: Date.now() - 90 * 86400000,
     toMs: Date.now(),
