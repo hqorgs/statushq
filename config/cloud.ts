@@ -823,7 +823,7 @@ export const tsCloud: TsCloudConfig = {
         // No `port`: nothing to expose, just a persistent process.
         worker: {
           root: '.',
-          start: 'bun --smol buddy queue:work',
+          start: 'bun --smol node_modules/@stacksjs/buddy/dist/cli.js queue:work',
           memoryHigh: '384M',
           memoryMax: '768M',
           preStart: ['bun install'],
@@ -860,7 +860,7 @@ export const tsCloud: TsCloudConfig = {
         // both, and see the note on `main` before changing either.
         scheduler: {
           root: '.',
-          start: 'bun --smol buddy schedule:run',
+          start: 'bun --smol node_modules/@stacksjs/buddy/dist/cli.js schedule:run',
           memoryHigh: '256M',
           memoryMax: '512M',
           preStart: ['bun install'],
