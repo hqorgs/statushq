@@ -41,8 +41,8 @@ const DEPLOY_ROLE = process.env.STATUS_DEPLOY_ROLE === 'worker' ? 'worker' : 'pr
  * 6f752f9, and what crash-looped statushq-agent against the agent metrics
  * endpoint).
  */
-const API_PORT = 3008
-const WEB_PORT = 3000
+const API_PORT = 3058
+const WEB_PORT = 3050
 
 /**
  * Every hostname StatusHQ answers on, declared in one place.
@@ -163,29 +163,15 @@ export const tsCloud: TsCloudConfig = {
     region: 'us-east-1', // Unused on the Hetzner path — kept for the AWS driver interface.
   },
 
-  // Deploy compute to Hetzner Cloud.
+  // Deploy compute to shared HQ box (hq-production-app, AWS Graviton4).
   cloud: {
-    provider: 'hetzner',
+    provider: 'ssh',
+    attachTo: 'hq',
   },
 
-  // The token has to be stated here, not left to the env fallback.
-  //
-  // buddy's deployToHetzner resolves it correctly —
-  //   apiToken = tsCloudConfig.hetzner?.apiToken || process.env.HCLOUD_TOKEN || ...
-  // — and uses it for the "No Hetzner API token found" guard, but then builds
-  // the driver with `createCloudDriver({ config, provider })` and never passes
-  // the token it just resolved. The driver falls back to reading
-  // config.hetzner.apiToken, which was undefined, so it authenticated with
-  // nothing and every call came back
-  //   HetznerApiError: GET /firewalls (401) the token you have provided is invalid
-  // while that same token answered 200 to /servers, /firewalls and /ssh_keys
-  // when used directly, and was verified intact inside the deploy process
-  // (sha256 fc2aed12f07315ba, length 64).
-  //
-  // Setting it here puts the value on the one path the driver actually reads.
-  // Remove once buddy forwards its resolved token to createCloudDriver.
-  hetzner: {
-    apiToken: resolveHetznerToken(),
+  ssh: {
+    hosts: [{ host: '184.197.11.148', user: 'ubuntu', sudo: true }],
+    hostKey: 'accept-new',
   },
 
   /**
@@ -499,7 +485,7 @@ export const tsCloud: TsCloudConfig = {
      */
     dns: {
       domain: APP_DOMAIN,
-      provider: 'porkbun',
+      provider: 'cloudflare',
     },
 
     /**
