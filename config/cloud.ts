@@ -756,6 +756,11 @@ export const tsCloud: TsCloudConfig = {
           // same constant on loopback.
           env: {
             APP_ENV: 'production',
+            DB_CONNECTION: 'postgres',
+            DB_HOST: '127.0.0.1',
+            DB_PORT: '5432',
+            DB_DATABASE: 'statushq',
+            DB_USERNAME: 'statushq',
             PORT_API: String(API_PORT),
             ...(hqSupportPageId === undefined ? {} : { HOST: '127.0.0.1', STATUSHQ_HQ_SUPPORT_PAGE_ID: String(hqSupportPageId) }),
           },
@@ -811,7 +816,15 @@ export const tsCloud: TsCloudConfig = {
           memoryHigh: '384M',
           memoryMax: '768M',
           preStart: ['bun install'],
-          env: { HOST: '127.0.0.1', APP_ENV: 'production' },
+          env: {
+            HOST: '127.0.0.1',
+            APP_ENV: 'production',
+            DB_CONNECTION: 'postgres',
+            DB_HOST: '127.0.0.1',
+            DB_PORT: '5432',
+            DB_DATABASE: 'statushq',
+            DB_USERNAME: 'statushq',
+          },
           // Zero-downtime cutover (ts-cloud default for ported sites): the
           // entry binds with reusePort in production, and the health gate
           // additionally probes the router before the old instance stops.
@@ -844,7 +857,15 @@ export const tsCloud: TsCloudConfig = {
           // reported as serving a 502 `/api/**` they do not serve. Worth
           // filing upstream; the fix is to exclude portless, domainless
           // sites from `pages`. Until then this is both correct and required.
-          env: { APP_ENV: 'production', PORT_API: String(API_PORT) },
+          env: {
+            APP_ENV: 'production',
+            DB_CONNECTION: 'postgres',
+            DB_HOST: '127.0.0.1',
+            DB_PORT: '5432',
+            DB_DATABASE: 'statushq',
+            DB_USERNAME: 'statushq',
+            PORT_API: String(API_PORT),
+          },
         },
 
         // Scheduler — drives app/Scheduler.ts's cron-style jobs (every-minute
@@ -867,7 +888,15 @@ export const tsCloud: TsCloudConfig = {
           // Same as `worker` above — see that note. Headless, so nothing
           // proxies; PORT_API is the loopback address of the `api` site on
           // this box, and buddy's preflight requires it regardless.
-          env: { APP_ENV: 'production', PORT_API: String(API_PORT) },
+          env: {
+            APP_ENV: 'production',
+            DB_CONNECTION: 'postgres',
+            DB_HOST: '127.0.0.1',
+            DB_PORT: '5432',
+            DB_DATABASE: 'statushq',
+            DB_USERNAME: 'statushq',
+            PORT_API: String(API_PORT),
+          },
         },
 
         ...(hqSupportPageId === undefined ? {} : {

@@ -78,11 +78,11 @@ export const config: PantryConfig = {
           // window bridges at runtime. Same reasoning, and the same gate, as
           // the binaries below.
           craft: "^0.0.1",
-          "bun.com": "^1.3.0",
-          // SQLite for self-hosted; Postgres for the hosted/multi-region deploy.
-          ...(usePostgres ? { "postgresql.org": "18.4" } : { "sqlite.org": "^3.47.2" }),
-          // Redis (real, not valkey) for the shared cross-region queue.
-          ...(useRedis ? { "redis.io": "8.8.0" } : {}),
+          "bun.com": "^1.4.5",
+          // SQLite for self-hosted; Postgres 19 for the hosted/multi-region deploy.
+          ...(usePostgres ? { "postgresql.org": "19.0" } : { "sqlite.org": "^3.54.1" }),
+          // Valkey / Redis for the shared cross-region queue.
+          ...(useRedis ? { "valkey.io": "9.2.1" } : {}),
         }
       : {}),
   },
