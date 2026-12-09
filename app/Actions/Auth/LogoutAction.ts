@@ -1,8 +1,8 @@
 import type { RequestInstance } from '@stacksjs/types'
 import { Action } from '@stacksjs/actions'
 import { Auth } from '@stacksjs/auth'
+import { clearAuthCookie } from '@stacksjs/auth/cookie'
 import { response } from '@stacksjs/router'
-import { clearAuthCookie } from '../../Support/authCookie'
 
 /**
  * Project override of the framework's default LogoutAction — same

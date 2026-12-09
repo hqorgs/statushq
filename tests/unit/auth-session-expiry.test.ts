@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { authCookie } from '@stacksjs/auth/cookie'
 import authConfig from '../../config/auth'
-import { buildAuthCookie } from '../../app/Support/authCookie'
 
 /**
  * `tokenExpiry` is the browser session length, not just an API-bearer TTL.
@@ -43,14 +43,14 @@ describe('auth config: session length', () => {
     // divides only on its fallback path. A regression either way is a
     // 1000x-wrong Max-Age, which reads as "session ends instantly" or
     // "session never ends".
-    const cookie = buildAuthCookie('test-token')
+    const cookie = authCookie('test-token')
     const maxAge = Number(/Max-Age=(\d+)/.exec(cookie)?.[1])
 
     expect(maxAge).toBe(authConfig.tokenExpiry / 1000)
   })
 
   test('an explicit expiresIn from the login flow wins over the config default', () => {
-    const cookie = buildAuthCookie('test-token', 3600)
+    const cookie = authCookie('test-token', { maxAge: 3600 })
 
     expect(cookie).toContain('Max-Age=3600')
   })
@@ -59,7 +59,7 @@ describe('auth config: session length', () => {
     // A longer-lived cookie is only acceptable while it remains unreadable
     // from JS; the nav's signed-in state must not be implemented by
     // relaxing this.
-    const cookie = buildAuthCookie('test-token')
+    const cookie = authCookie('test-token')
 
     expect(cookie).toContain('HttpOnly')
     expect(cookie).toContain('SameSite=Lax')

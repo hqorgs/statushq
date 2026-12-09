@@ -7,7 +7,7 @@
  */
 
 import { generateKeyPairSync } from 'node:crypto'
-import { setupTestEnvironment } from '@stacksjs/testing'
+import { bootTestEnvironment } from '@stacksjs/testing'
 
 // Env vars that config reads at module-evaluation time
 if (!Bun.env.STRIPE_SECRET_KEY)
@@ -45,7 +45,7 @@ if (!Bun.env.APPLE_CLIENT_ID) {
     .toString()
 }
 
-setupTestEnvironment()
+await bootTestEnvironment()
 
 // One mail driver for the whole test process: the in-memory capture driver.
 //

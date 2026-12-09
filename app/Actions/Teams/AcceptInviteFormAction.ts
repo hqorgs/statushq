@@ -2,9 +2,9 @@ import type { RequestInstance } from '@stacksjs/types'
 import { Action } from '@stacksjs/actions'
 import { dispatch } from '@stacksjs/events'
 import { Auth, register } from '@stacksjs/auth'
+import { authCookie } from '@stacksjs/auth/cookie'
 import { Team, User } from '@stacksjs/orm'
 import TeamMember from '../../Models/TeamMember'
-import { buildAuthCookie } from '../../Support/authCookie'
 
 /**
  * Browser-facing team-invite acceptance: `POST /invite-forms/{uuid}/accept`,
@@ -99,7 +99,7 @@ export default new Action({
 
     return new Response(null, {
       status: 302,
-      headers: { 'Location': '/dashboard', 'Set-Cookie': buildAuthCookie(session.token, session.expiresIn) },
+      headers: { 'Location': '/dashboard', 'Set-Cookie': authCookie(session.token, session.expiresIn ? { maxAge: session.expiresIn } : undefined) },
     })
   },
 })

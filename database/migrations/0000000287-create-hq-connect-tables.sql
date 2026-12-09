@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS hq_connect_codes (
   status VARCHAR(16) NOT NULL,
   sealed_grant TEXT,
   claim CHAR(36),
+  failed_attempts INTEGER NOT NULL DEFAULT 0,
   expires_at BIGINT NOT NULL,
   PRIMARY KEY (code_hash)
 );

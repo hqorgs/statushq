@@ -3,11 +3,13 @@ import { Action } from '@stacksjs/actions'
 import { dispatch } from '@stacksjs/events'
 import { Auth, register } from '@stacksjs/auth'
 import { response } from '@stacksjs/router'
+import { authCookie } from '@stacksjs/auth/cookie'
+import { nameContainsLink } from '@stacksjs/forms/spam'
 import { schema } from '@stacksjs/validation'
 import TeamMember from '../../Models/TeamMember'
-import { buildAuthCookie } from '../../Support/authCookie'
-import { LINK_IN_NAME_MESSAGE, nameContainsLink } from '../../Support/signup-guard'
 import { createPersonalTeam } from '../../lib/teamContext'
+
+const LINK_IN_NAME_MESSAGE = 'A name can’t contain a link. Please enter just your name.'
 
 /**
  * Project override of the framework's default RegisterAction (registered
@@ -102,7 +104,7 @@ export default new Action({
             name: user?.name,
           },
         },
-        { status: 200, headers: { 'Set-Cookie': buildAuthCookie(result.token) } },
+        { status: 200, headers: { 'Set-Cookie': authCookie(result.token) } },
       )
     }
 

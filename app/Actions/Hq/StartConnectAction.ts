@@ -1,3 +1,4 @@
+import type { HqRequest } from '@stacksjs/hq/service'
 import { Action } from '@stacksjs/actions'
 import { hq } from '../../Hq/service'
 
@@ -13,13 +14,6 @@ export default new Action({
   description: 'Begin connecting an app to StatusHQ from the CLI',
 
   async handle(request) {
-    // The router has read the body already, so the package is handed what it
-    // parsed rather than a stream that is spent.
-    return hq.startConnect({
-      url: String(request.url),
-      method: 'POST',
-      headers: request.headers,
-      json: async () => ({ app: request.get('app') }),
-    })
+    return hq.startConnect(request as unknown as HqRequest)
   },
 })

@@ -1,3 +1,4 @@
+import type { HqRequest } from '@stacksjs/hq/service'
 import { Action } from '@stacksjs/actions'
 import { hq } from '../../Hq/service'
 
@@ -10,6 +11,6 @@ export default new Action({
   description: 'Collect the keys of an approved connect, once',
 
   async handle(request) {
-    return hq.pollConnect({ url: String(request.url), headers: request.headers }, String(request.get('code') ?? ''))
+    return hq.pollConnect(request as unknown as HqRequest)
   },
 })

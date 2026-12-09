@@ -2,7 +2,7 @@
 // https://bit.ly/..." registered against victims' addresses, so the welcome
 // email delivered the link. These pin the layers that stop it here.
 import { describe, expect, it } from 'bun:test'
-import { nameContainsLink } from '../../app/Support/signup-guard'
+import { nameContainsLink } from '@stacksjs/forms/spam'
 import { createHoneypot } from '../../resources/data/honeypot'
 
 const spamNames = [

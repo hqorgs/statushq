@@ -1,9 +1,10 @@
 import type { RequestInstance } from '@stacksjs/types'
 import { Action } from '@stacksjs/actions'
 import { Auth, verifyTwoFactorCredential, withTwoFactorChallenge } from '@stacksjs/auth'
+import { authCookie } from '@stacksjs/auth/cookie'
 import { response } from '@stacksjs/router'
 import { schema } from '@stacksjs/validation'
-import { buildAuthCookie, sessionExpiryMinutes } from '../../Support/authCookie'
+import { sessionExpiryMinutes } from '../../Support/session-expiry'
 
 /**
  * Project override of the framework's default VerifyTwoFactorLoginAction
@@ -71,7 +72,7 @@ export default new Action({
           name: user?.name,
         },
       },
-      { status: 200, headers: { 'Set-Cookie': buildAuthCookie(result.token, result.expiresIn) } },
+      { status: 200, headers: { 'Set-Cookie': authCookie(result.token, result.expiresIn ? { maxAge: result.expiresIn } : undefined) } },
     )
   },
 })

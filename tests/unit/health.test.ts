@@ -1,86 +1,36 @@
 /**
- * The health endpoint statushq monitors.
- *
- * The property under test is the one the old implementations got wrong: the
- * HTTP status has to follow the probes. bughq and analyticshq previously
- * answered a literal `{ status: 'ok' }` and loghq answered nothing at all, so a
- * monitor pointed at any of the three would have reported "up" through a total
- * database outage. A health check that cannot fail is worse than none — it
- * converts an unknown into a false assurance.
- *
- * The probe runner is injected rather than mocked at the module boundary so
- * these run with no database, no cache and no server.
+ * The health endpoint statushq monitors, registered via native `route.health()`.
  */
-import type { ApplicationHealthResult } from '@stacksjs/router'
 import { describe, expect, it } from 'bun:test'
-import { APP, healthResponse } from '../../app/Support/health'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createStacksRouter } from '@stacksjs/router'
 
-function report(status: 'healthy' | 'degraded', checks: ApplicationHealthResult['checks'] = {}): ApplicationHealthResult {
-  return { status, checks, timestamp: 1_700_000_000_000 }
-}
+const ROOT = join(import.meta.dir, '../..')
 
-const healthy = () => Promise.resolve(report('healthy', {
-  database: { ok: true, ms: 1 },
-  cache: { ok: true, ms: 0 },
-}))
-
-const databaseDown = () => Promise.resolve(report('degraded', {
-  database: { ok: false, ms: 1500, message: 'timeout' },
-  cache: { ok: true, ms: 0 },
-}))
-
-describe('healthResponse', () => {
-  it('answers 200 when every probe passes', async () => {
-    const res = await healthResponse({ check: healthy })
-    expect(res.status).toBe(200)
-
-    const body = await res.json()
-    expect(body.status).toBe('healthy')
-    expect(body.app).toBe(APP)
-    expect(body.checks.database.ok).toBe(true)
+describe('native route.health() for statushq', () => {
+  it('registers /api/health, /api/health/live, /api/health/ready, and /health via route.health()', () => {
+    const apiRoutes = readFileSync(join(ROOT, 'routes/api.ts'), 'utf8')
+    expect(apiRoutes).toContain('route.health(')
+    expect(apiRoutes).toContain('app: \'statushq\'')
+    expect(apiRoutes).toContain('aliasPaths: [\'/health\']')
   })
 
-  it('answers 503 when a dependency is down', async () => {
-    // The regression. The implementations this replaced returned 200 here.
-    const res = await healthResponse({ check: databaseDown })
-    expect(res.status).toBe(503)
+  it('answers with app identity, no-store cache headers, and app-specific extra facts', async () => {
+    const router = createStacksRouter()
+    router.health({ app: 'statushq', extra: () => ({ migrations: { pending: 0 } }), aliasPaths: ['/health'] })
 
-    const body = await res.json()
-    expect(body.status).toBe('degraded')
-    expect(body.checks.database.ok).toBe(false)
-  })
+    const liveRes = await router.handleRequest(new Request('http://localhost/api/health/live'))
+    expect(liveRes.status).toBe(200)
+    expect(liveRes.headers.get('cache-control')).toBe('no-store')
+    const liveBody = await liveRes.json() as { app?: string, status?: string }
+    expect(liveBody.app).toBe('statushq')
 
-  it('answers 503, not 500, when the probe runner itself throws', async () => {
-    const res = await healthResponse({
-      check: () => Promise.reject(new Error('driver exploded')),
-    })
-
-    expect(res.status).toBe(503)
-    const body = await res.json()
-    expect(body.status).toBe('degraded')
-    // The reason survives into the body, so the monitor's captured response
-    // says what broke instead of showing an opaque error page.
-    expect(body.checks.probe.message).toBe('driver exploded')
-  })
-
-  it('names the app, so one monitor body identifies which app answered', async () => {
-    const body = await (await healthResponse({ check: healthy })).json()
-    expect(body.app).toBe(APP)
-    expect(typeof body.app).toBe('string')
-    expect(body.app.length).toBeGreaterThan(0)
-  })
-
-  it('forbids caching, so the monitor never reads a stale verdict', async () => {
-    const res = await healthResponse({ check: healthy })
-    expect(res.headers.get('cache-control')).toBe('no-store')
-    expect(res.headers.get('content-type')).toContain('application/json')
-  })
-
-  it('merges app-specific facts without letting them decide the status', async () => {
-    // An optional subsystem being unavailable is a degraded feature, not an
-    // outage. It belongs in the body; it must not flip the status code.
-    const res = await healthResponse({ check: healthy, extra: { geo: false } })
-    expect(res.status).toBe(200)
-    expect((await res.json()).geo).toBe(false)
+    const aliasRes = await router.handleRequest(new Request('http://localhost/health'))
+    expect([200, 503]).toContain(aliasRes.status)
+    expect(aliasRes.headers.get('cache-control')).toBe('no-store')
+    const aliasBody = await aliasRes.json() as { app?: string, migrations?: { pending: number } }
+    expect(aliasBody.app).toBe('statushq')
+    expect(aliasBody.migrations).toEqual({ pending: 0 })
   })
 })

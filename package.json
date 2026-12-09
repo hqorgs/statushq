@@ -84,7 +84,7 @@
     "@ts-charts/shape": "^0.2.7",
     "bun-plugin-stx": "0.2.969",
     "bun-query-builder": "^0.6.5",
-    "stacks": "0.75.755",
+    "stacks": "^0.75.803",
     "stripe": "^23.0.0"
   },
   "devDependencies": {

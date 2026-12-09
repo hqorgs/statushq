@@ -2,9 +2,9 @@ import type { ResponseStatus } from '@stacksjs/bun-router'
 import { Action } from '@stacksjs/actions'
 import { Auth } from '@stacksjs/auth'
 import { db } from '@stacksjs/database'
+import { authCookie } from '@stacksjs/auth/cookie'
 import { log } from '@stacksjs/logging'
 import { response } from '@stacksjs/router'
-import { buildAuthCookie } from '../../Support/authCookie'
 import { base64urlToBytes, decodeClientData, parseAuthenticatorData, relyingParty, verifyAssertionSignature, verifyClientData, verifyRpIdHash } from '../../Support/webauthn'
 
 /**
@@ -101,7 +101,7 @@ export default new Action({
 
     const user = result.user
     const headers = new Headers()
-    headers.append('Set-Cookie', buildAuthCookie(result.token, result.expiresIn))
+    headers.append('Set-Cookie', authCookie(result.token, result.expiresIn ? { maxAge: result.expiresIn } : undefined))
     headers.append('Set-Cookie', clearChallengeCookie)
     headers.set('Content-Type', 'application/json')
 
