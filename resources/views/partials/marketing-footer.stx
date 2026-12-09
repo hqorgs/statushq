@@ -5,18 +5,18 @@
   the theme-toggle wiring so every page that includes it gets the toggle.
 -->
 <script server>
-import { authRequest } from '~/app/lib/authRequest'
+import { sessionCookie } from '~/app/lib/authRequest'
 
 // Same session test, and for the same reason, as partials/marketing-nav.stx
 // — see that file for why cookie presence is the whole check and why this
-// deliberately avoids resolveTeamContext(). Kept here rather than read from
+// deliberately avoids resolveTeamContext. Kept here rather than read from
 // the nav's binding because an include's server-block variables are local
 // to that include, so this partial cannot see the nav's.
 //
 // The footer flips too so the page does not contradict itself: a nav
 // reading "Dashboard" above a footer still offering "Sign in" looks like
 // the session is half-recognised.
-const IS_SIGNED_IN = !!authRequest(typeof cookies !== 'undefined' ? cookies : null).cookies.get('auth-token')
+const IS_SIGNED_IN = !!sessionCookie(typeof cookies !== 'undefined' ? cookies : null)
 </script>
 <footer class="site-footer site-shell">
   <div class="footer-grid">

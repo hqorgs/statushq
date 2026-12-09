@@ -1,7 +1,7 @@
 <script server>
 import { db } from '@stacksjs/database'
 import { cache } from '@stacksjs/cache'
-import { authRequest } from '~/app/lib/authRequest'
+import { sessionCookie } from '~/app/lib/authRequest'
 // require() destructured these under other names; `import { x as y }`
 // binds undefined in a server block, so the rename happens here.
 const statusDb = db
@@ -260,7 +260,7 @@ const appName = process.env.APP_NAME || 'StatusHQ'
 // why cookie presence is the whole check. Without it the homepage footer
 // would still offer "Sign in" to someone the nav directly above it has
 // already greeted with "Dashboard".
-const IS_SIGNED_IN = !!authRequest(typeof cookies !== 'undefined' ? cookies : null).cookies.get('auth-token')
+const IS_SIGNED_IN = !!sessionCookie(typeof cookies !== 'undefined' ? cookies : null)
 // Previously hardcoded literals ('coming-soon' / 'trailhead') that ignored
 // APP_COMING_SOON / APP_COMING_SOON_SECRET entirely — the env config had no
 // effect on what visitors to the bare app domain actually saw.

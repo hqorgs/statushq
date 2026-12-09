@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, test } from 'bun:test'
-import { authRequest } from '../../app/lib/authRequest'
+import { authCookieName } from '@stacksjs/auth/cookie'
+import { authRequest, sessionCookie } from '../../app/lib/authRequest'
 
 /**
  * How a dashboard page reads the session cookie.
@@ -94,6 +95,35 @@ describe('views read cookies from the server-block scope', () => {
         const source = readFileSync(file, 'utf8')
         return source.includes('resolveTeamContext(') && !source.includes('authRequest(')
       })
+      .map(file => file.slice(VIEWS.length + 1))
+
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('sessionCookie', () => {
+  afterEach(() => {
+    delete (globalThis as { requestContext?: unknown }).requestContext
+  })
+
+  // The name the framework's sign-in writes the cookie under, from
+  // config/auth.ts, which is what resolveTeamContext reads too.
+  test('reads the cookie under the framework\'s name for it', () => {
+    expect(authCookieName()).toBe('auth-token')
+    expect(sessionCookie({ 'auth-token': 'abc' })).toBe('abc')
+    expect(sessionCookie({ 'other': 'abc' })).toBeNull()
+  })
+
+  test('answers the same as authRequest does, shim and blanks included', () => {
+    expect(sessionCookie({ 'auth-token': '' })).toBeNull()
+    expect(sessionCookie(null)).toBeNull()
+    ;(globalThis as { requestContext?: unknown }).requestContext = { cookie: (n: string) => (n === 'auth-token' ? 'from-shim' : null) }
+    expect(sessionCookie(null)).toBe('from-shim')
+  })
+
+  test('no view names the cookie itself', () => {
+    const offenders = stxFiles(VIEWS)
+      .filter(file => /cookies\.get\(\s*['"]auth-token['"]/.test(readFileSync(file, 'utf8')))
       .map(file => file.slice(VIEWS.length + 1))
 
     expect(offenders).toEqual([])

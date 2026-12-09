@@ -4,7 +4,7 @@
   nav). Expects `appName` from the including page's server script.
 -->
 <script server>
-import { authRequest } from '~/app/lib/authRequest'
+import { sessionCookie } from '~/app/lib/authRequest'
 
 // This is the codebase's first server block in a PARTIAL, so: it works.
 // stx's include processor branches on the `server` attribute and runs
@@ -27,18 +27,18 @@ import { authRequest } from '~/app/lib/authRequest'
 // Signed-in visitors get a way back into the product instead of being
 // asked to sign in again. Presence of the cookie is the whole test: no
 // query, no token validation. That is sound rather than lazy here,
-// because buildAuthCookie stamps Max-Age from the same config value that
-// stamps the token row's expires_at, so the browser drops the cookie at
+// because the framework stamps the cookie's Max-Age from the same lifetime
+// that stamps the token row's expires_at, so the browser drops the cookie at
 // the moment the session dies. The two can only diverge when a session is
 // revoked early — logout elsewhere, a password change — and the cost of
 // being wrong is one bounce to /login, which is what an expired session
 // does anyway.
 //
-// Deliberately NOT resolveTeamContext() like the dashboard pages use:
+// Deliberately NOT resolveTeamContext, which the dashboard pages use:
 // this renders on every public marketing pageview, and getUserFromToken
 // WRITES (it bumps updated_at), which would put a database write on the
 // hot path of the most-trafficked pages on the site.
-const IS_SIGNED_IN = !!authRequest(typeof cookies !== 'undefined' ? cookies : null).cookies.get('auth-token')
+const IS_SIGNED_IN = !!sessionCookie(typeof cookies !== 'undefined' ? cookies : null)
 </script>
 <nav class="site-nav">
   <div class="nav-inner site-shell">

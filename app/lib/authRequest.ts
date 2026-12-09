@@ -1,3 +1,5 @@
+import { authCookieName } from '@stacksjs/auth/cookie'
+
 /**
  * The request shape `resolveTeamContext()` expects, built from what an stx
  * server block is actually handed.
@@ -38,4 +40,18 @@ export function authRequest(cookies?: CookieBag | null): CookieReadingRequest {
       },
     },
   }
+}
+
+/**
+ * The session token in the auth cookie the framework's sign-in sets, or null.
+ *
+ * Read under `authCookieName()`, the name config/auth.ts gives the cookie the
+ * framework writes, so a renamed cookie cannot leave a reader behind. Presence
+ * only: no lookup and no validation, for the marketing pages that only choose
+ * between "Dashboard" and "Sign in" (see partials/marketing-nav.stx for why
+ * that is sound there). Pages that need the user hand `authRequest(cookies)`
+ * to the framework's `resolveTeamContext`, which reads the same name.
+ */
+export function sessionCookie(cookies?: CookieBag | null): string | null {
+  return authRequest(cookies).cookies.get(authCookieName())
 }
