@@ -8,6 +8,7 @@
 
 import { generateKeyPairSync } from 'node:crypto'
 import { bootTestEnvironment } from '@stacksjs/testing'
+import { refreshDatabase } from '@stacksjs/testing/database'
 
 // Env vars that config reads at module-evaluation time
 if (!Bun.env.STRIPE_SECRET_KEY)
@@ -46,6 +47,13 @@ if (!Bun.env.APPLE_CLIENT_ID) {
 }
 
 await bootTestEnvironment()
+
+// bootTestEnvironment points the run at a throwaway SQLite file of its own and
+// leaves it empty; refreshDatabase() is what migrates it. The suite was written
+// when CI ran `buddy migrate` on the configured database first, so its files
+// assume the tables exist. Migrating here, once per run, keeps that true
+// without sending a single test near a database somebody uses.
+await refreshDatabase()
 
 // One mail driver for the whole test process: the in-memory capture driver.
 //
