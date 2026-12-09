@@ -17,6 +17,7 @@ export const actions = {
   'Actions/Cloud/SaveAwsCredentialsAction': '../../../app/Actions/Cloud/SaveAwsCredentialsAction.ts',
   'Actions/Heartbeats/ReceivePingAction': '../../../app/Actions/Heartbeats/ReceivePingAction.ts',
   'Actions/Hq/ApproveConnectAction': '../../../app/Actions/Hq/ApproveConnectAction.ts',
+  'Actions/Hq/MonitorsAction': '../../../app/Actions/Hq/MonitorsAction.ts',
   'Actions/Hq/PollConnectAction': '../../../app/Actions/Hq/PollConnectAction.ts',
   'Actions/Hq/StartConnectAction': '../../../app/Actions/Hq/StartConnectAction.ts',
   'Actions/Hq/SyncRoutesAction': '../../../app/Actions/Hq/SyncRoutesAction.ts',

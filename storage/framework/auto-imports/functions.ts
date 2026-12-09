@@ -2,6 +2,8 @@
 
 export { answerMessage } from '../../../resources/functions/auth-answer'
 export type { AuthAnswer } from '../../../resources/functions/auth-answer'
+export { openExternal, copyText, openSettingsWindow, installDesktopMenus, restartToFinishUpdate, onDeepLink, dragWindowFrom, readAppearance, resolveTheme, applyAppearance, persistAppearance, watchSystemAppearance, initialTheme, persistTheme, readPref, writePref, readQueryParam, broadcastSettingsChange, onSettingsChange, modifierLabel, focusSelector } from '../../../resources/functions/desktop-bridge'
+export type { AppearanceMode, SettingsSyncMessage, DesktopMenuOptions } from '../../../resources/functions/desktop-bridge'
 export { fetchWebAnalytics, fetchSalesAnalytics, fetchCampaignAnalytics, fetchEventAnalytics, recordAnalyticsEvent, useAnalytics } from '@stacksjs/defaults/functions/analytics.ts'
 export type { AnalyticsOverview, TrafficDataPoint, AnalyticsMetricPoint, PageData, ReferrerData, DeviceData, BrowserData, CountryData, AnalyticsRange, AnalyticsScope, WebAnalyticsResponse, SalesAnalyticsResponse, CampaignAnalyticsResponse, EventAnalyticsResponse, RecordAnalyticsEventInput } from '@stacksjs/defaults/functions/analytics.ts'
 export { resolveApiBaseUrl } from '@stacksjs/defaults/functions/api-url.ts'

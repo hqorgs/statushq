@@ -11,6 +11,27 @@ Object.assign(globalThis, autoImports)
 // TypeScript declarations
 declare global {
   const answerMessage: typeof autoImports.answerMessage
+  const openExternal: typeof autoImports.openExternal
+  const copyText: typeof autoImports.copyText
+  const openSettingsWindow: typeof autoImports.openSettingsWindow
+  const installDesktopMenus: typeof autoImports.installDesktopMenus
+  const restartToFinishUpdate: typeof autoImports.restartToFinishUpdate
+  const onDeepLink: typeof autoImports.onDeepLink
+  const dragWindowFrom: typeof autoImports.dragWindowFrom
+  const readAppearance: typeof autoImports.readAppearance
+  const resolveTheme: typeof autoImports.resolveTheme
+  const applyAppearance: typeof autoImports.applyAppearance
+  const persistAppearance: typeof autoImports.persistAppearance
+  const watchSystemAppearance: typeof autoImports.watchSystemAppearance
+  const initialTheme: typeof autoImports.initialTheme
+  const persistTheme: typeof autoImports.persistTheme
+  const readPref: typeof autoImports.readPref
+  const writePref: typeof autoImports.writePref
+  const readQueryParam: typeof autoImports.readQueryParam
+  const broadcastSettingsChange: typeof autoImports.broadcastSettingsChange
+  const onSettingsChange: typeof autoImports.onSettingsChange
+  const modifierLabel: typeof autoImports.modifierLabel
+  const focusSelector: typeof autoImports.focusSelector
 }
 
 export {}
