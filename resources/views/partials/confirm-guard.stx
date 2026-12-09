@@ -35,18 +35,18 @@
     // stx-strict-ignore-next-line document.addEventListener -- delegated, and must run without the runtime
     document.addEventListener('submit', function (event) {
       // A submit event's target is always the form.
-      var form = event.target as HTMLFormElement
+      const form = event.target as HTMLFormElement
       if (!form.matches('form[data-confirm]'))
         return
 
       event.preventDefault()
 
       // Never null: the selector above requires the attribute.
-      var body = form.getAttribute('data-confirm') || ''
-      var heading = form.getAttribute('data-confirm-title') || 'Are you sure?'
+      const body = form.getAttribute('data-confirm') || ''
+      const heading = form.getAttribute('data-confirm-title') || 'Are you sure?'
 
-      var ask = window.stxConfirm
-        ? window.stxConfirm(body, {
+      const ask = typeof stxConfirm === 'function'
+        ? stxConfirm(body, {
             title: heading,
             confirmText: form.getAttribute('data-confirm-action') || 'Continue',
             cancelText: form.getAttribute('data-confirm-cancel') || 'Cancel',

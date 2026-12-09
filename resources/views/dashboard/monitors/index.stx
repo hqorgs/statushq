@@ -384,13 +384,13 @@ const MONITOR_ROW_COUNT = __monitorRows.length
     // stx `{{ }}` in a script block emits JSON.stringify(value), so these
     // land as proper JS literals (a "uuid" string, a bare number/boolean)
     // — do not add surrounding quotes.
-    var TEAM_UUID = {{ TEAM_UUID }}
-    var RT = { enabled: {{ REALTIME.enabled }}, port: {{ REALTIME.port }}, scheme: {{ REALTIME.scheme }} }
+    const TEAM_UUID = {{ TEAM_UUID }}
+    const RT = { enabled: {{ REALTIME.enabled }}, port: {{ REALTIME.port }}, scheme: {{ REALTIME.scheme }} }
     if (!RT.enabled || !TEAM_UUID || typeof WebSocket === 'undefined') return
-    var TEAM_CHANNEL = 'team.' + TEAM_UUID + '.monitors'
+    const TEAM_CHANNEL = 'team.' + TEAM_UUID + '.monitors'
 
-    var rowsTable = useRef('rowsTable')
-    var liveDot = useRef('liveDot')
+    const rowsTable = useRef('rowsTable')
+    const liveDot = useRef('liveDot')
 
     function stClass(status: string) {
       if (status === 'up') return 'pill pill-up'
@@ -420,7 +420,7 @@ const MONITOR_ROW_COUNT = __monitorRows.length
     }
     function agoLabel(iso: string | null | undefined) {
       if (!iso) return 'never'
-      var s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
+      const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
       if (s < 60) return s + 's ago'
       if (s < 3600) return Math.floor(s / 60) + 'm ago'
       if (s < 86400) return Math.floor(s / 3600) + 'h ago'
@@ -429,24 +429,24 @@ const MONITOR_ROW_COUNT = __monitorRows.length
 
     /** A `monitor:updated` broadcast (app/Realtime/broadcastMonitorUpdate.ts). */
     function applyUpdate(data: { id: number, status: string, responseTimeMs?: number | null, lastCheckedAt?: string | null }) {
-      var container = rowsTable.current
+      const container = rowsTable.current
       if (!container) return
-      var row = container.querySelector('[data-monitor-id="' + data.id + '"]')
+      const row = container.querySelector('[data-monitor-id="' + data.id + '"]')
       if (!row) return
 
-      var cell = row.querySelector('[data-monitor-status]')
+      const cell = row.querySelector('[data-monitor-status]')
       if (cell) {
         cell.className = stClass(data.status)
         cell.setAttribute('value', data.status)
-        var label = cell.querySelector('[data-monitor-status-label]')
+        const label = cell.querySelector('[data-monitor-status-label]')
         if (label) label.textContent = stLabel(data.status)
       }
       if (data.responseTimeMs !== undefined) {
-        var resp = row.querySelector('[data-monitor-response]')
+        const resp = row.querySelector('[data-monitor-response]')
         if (resp) resp.textContent = fmtDuration(data.responseTimeMs)
       }
       if (data.lastCheckedAt !== undefined) {
-        var chk = row.querySelector('[data-monitor-checked]')
+        const chk = row.querySelector('[data-monitor-checked]')
         if (chk) { chk.setAttribute('datetime', data.lastCheckedAt || ''); chk.textContent = agoLabel(data.lastCheckedAt) }
       }
     }
@@ -458,29 +458,29 @@ const MONITOR_ROW_COUNT = __monitorRows.length
     // argument order here is load-bearing. It starts on creation and registers
     // an onDestroy pause of its own, which is a second line of defence behind
     // the stx:navigate teardown below.
-    var agoTimer = useInterval(function () {
-      var container = rowsTable.current
+    const agoTimer = useInterval(function () {
+      const container = rowsTable.current
       if (!container) return
-      var nodes = container.querySelectorAll('[data-monitor-checked]')
-      for (var i = 0; i < nodes.length; i++) {
-        var iso = nodes[i].getAttribute('datetime')
+      const nodes = container.querySelectorAll('[data-monitor-checked]')
+      for (let i = 0; i < nodes.length; i++) {
+        const iso = nodes[i].getAttribute('datetime')
         if (iso) nodes[i].textContent = agoLabel(iso)
       }
     }, 30000)
 
     // The broadcaster listens on RT.port on the same host serving the app;
     // over TLS it's expected to be reverse-proxied as wss on the page host.
-    var scheme = (location.protocol === 'https:') ? 'wss' : RT.scheme
-    var url = scheme + '://' + location.hostname + ':' + RT.port + '/ws'
-    var ws: WebSocket | null = null
-    var backoff = 1000
-    var closedByUs = false
+    const scheme = (location.protocol === 'https:') ? 'wss' : RT.scheme
+    const url = scheme + '://' + location.hostname + ':' + RT.port + '/ws'
+    let ws: WebSocket | null = null
+    let backoff = 1000
+    let closedByUs = false
 
     // Read through the ref on every call, not once at setup: this block's
     // top level runs before refs are populated, so capturing `.current` here
     // would have pinned a null and the live dot would never have appeared.
     function setLive(on: boolean) {
-      var el = liveDot.current
+      const el = liveDot.current
       if (el) el.hidden = !on
     }
 
@@ -495,7 +495,7 @@ const MONITOR_ROW_COUNT = __monitorRows.length
 
       ws.addEventListener('open', function () { backoff = 1000 })
       ws.addEventListener('message', function (ev) {
-        var msg
+        let msg
         try { msg = JSON.parse(ev.data) } catch (e) { return }
         if (msg.event === 'connection_established') {
           // Set: this handler is on the socket connect() just assigned.

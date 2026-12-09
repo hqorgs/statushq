@@ -411,7 +411,7 @@ useHead({ title: 'New monitor · StatusHQ', meta: [{ name: 'robots', content: 'n
   // server->client bridge collection (see monitors/index.stx) — it is
   // already being written here verbatim, and a second copy in the page
   // would just be dead weight.
-  var COPY = {{ __typeCopy }}
+  const COPY = {{ __typeCopy }}
 
   // Converted for stx-standards rule 8. Every element is reached through a
   // ref now, and the three document-wide queries below are scoped to the
@@ -422,15 +422,15 @@ useHead({ title: 'New monitor · StatusHQ', meta: [{ name: 'robots', content: 'n
   // level runs before refs are populated, so a captured `.current` would be
   // null forever and the whole progressive enhancement would silently do
   // nothing.
-  var formRoot = useRef('formRoot')
-  var typeSelect = useRef<HTMLSelectElement>('typeSelect')
-  var urlInput = useRef<HTMLInputElement>('urlInput')
-  var urlHelp = useRef('urlHelp')
-  var typeHint = useRef('typeHint')
-  var optionsSub = useRef('optionsSub')
+  const formRoot = useRef('formRoot')
+  const typeSelect = useRef<HTMLSelectElement>('typeSelect')
+  const urlInput = useRef<HTMLInputElement>('urlInput')
+  const urlHelp = useRef('urlHelp')
+  const typeHint = useRef('typeHint')
+  const optionsSub = useRef('optionsSub')
 
   function applies(el: Element, type: string) {
-    var want = el.getAttribute('data-types')
+    const want = el.getAttribute('data-types')
     // No data-types means "every type" (e.g. the server-metrics card).
     return !want || want.split(' ').indexOf(type) !== -1
   }
@@ -440,13 +440,13 @@ useHead({ title: 'New monitor · StatusHQ', meta: [{ name: 'robots', content: 'n
   }
 
   function sync() {
-    var picker = typeSelect.current
-    var url = urlInput.current
-    var root = formRoot.current
+    const picker = typeSelect.current
+    const url = urlInput.current
+    const root = formRoot.current
     if (!picker || !url || !root) return
 
-    var type = picker.value
-    var copy = COPY[type]
+    const type = picker.value
+    const copy = COPY[type]
 
     if (copy) {
       url.placeholder = copy.example
@@ -454,26 +454,26 @@ useHead({ title: 'New monitor · StatusHQ', meta: [{ name: 'robots', content: 'n
       if (typeHint.current) typeHint.current.textContent = copy.hint
     }
 
-    var fields = root.querySelectorAll<HTMLElement>('[data-types]')
-    for (var i = 0; i < fields.length; i++) show(fields[i], applies(fields[i], type))
+    const fields = root.querySelectorAll<HTMLElement>('[data-types]')
+    for (let i = 0; i < fields.length; i++) show(fields[i], applies(fields[i], type))
 
     // A .form-row is a two-up flex container; with both children hidden it
     // would still occupy its own gap, so collapse the row itself.
-    var rows = root.querySelectorAll<HTMLElement>('.form-row')
-    for (var r = 0; r < rows.length; r++) {
-      var kids = rows[r].querySelectorAll<HTMLElement>('.field')
-      var anyVisible = false
-      for (var k = 0; k < kids.length; k++) if (!kids[k].hidden) anyVisible = true
+    const rows = root.querySelectorAll<HTMLElement>('.form-row')
+    for (let r = 0; r < rows.length; r++) {
+      const kids = rows[r].querySelectorAll<HTMLElement>('.field')
+      let anyVisible = false
+      for (let k = 0; k < kids.length; k++) if (!kids[k].hidden) anyVisible = true
       show(rows[r], anyVisible || kids.length === 0)
     }
 
     // Same for a whole card: "Options for this type" is empty for types
     // like DNS or domain expiry, and an empty card reads as a bug.
-    var cards = root.querySelectorAll<HTMLElement>('[data-optional-card]')
-    for (var c = 0; c < cards.length; c++) {
+    const cards = root.querySelectorAll<HTMLElement>('[data-optional-card]')
+    for (let c = 0; c < cards.length; c++) {
       if (!applies(cards[c], type)) { show(cards[c], false); continue }
-      var body = cards[c].querySelector('.card-body')
-      var visible = body ? body.querySelectorAll('.field:not([hidden])').length : 0
+      const body = cards[c].querySelector('.card-body')
+      const visible = body ? body.querySelectorAll('.field:not([hidden])').length : 0
       show(cards[c], visible > 0)
     }
 
@@ -485,6 +485,6 @@ useHead({ title: 'New monitor · StatusHQ', meta: [{ name: 'robots', content: 'n
   // The change handler binds in the markup (@change), so no listener is
   // registered here. The first pass is deferred for the reason given above:
   // the refs are not populated when this line runs.
-  var syncSoon = useDebounce(sync, 20)
+  const syncSoon = useDebounce(sync, 20)
   syncSoon()
 </script>
