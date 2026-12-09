@@ -6,8 +6,9 @@ import SsoIdentity from '../../Models/SsoIdentity'
 import TeamMember from '../../Models/TeamMember'
 import { createPersonalTeam } from '../../lib/teamContext'
 import { createSocialProvider, ssoProvider } from '../../../config/sso'
-import { connectReturn, ssoFailureHref } from '../../../resources/data/connect-return'
+import { connectReturn } from '@stacksjs/hq/connect-return'
 import { clearFlowCookie, decodeJwtPayload, discover, randomToken, readFlowCookie, redirectUri } from '../../Support/oidc'
+import { ssoFailureHref } from '../../Support/sso-return'
 
 /**
  * Second leg of SSO login: GET (or, for Apple's form_post, POST)

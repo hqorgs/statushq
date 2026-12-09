@@ -1,7 +1,8 @@
 import { Action } from '@stacksjs/actions'
 import { createSocialProvider, ssoProvider } from '../../../config/sso'
-import { connectReturn, ssoFailureHref } from '../../../resources/data/connect-return'
+import { connectReturn } from '@stacksjs/hq/connect-return'
 import { buildFlowCookie, discover, pkceChallenge, randomToken, redirectUri } from '../../Support/oidc'
+import { ssoFailureHref } from '../../Support/sso-return'
 
 /**
  * First leg of SSO login: GET /api/auth/sso/{provider}. Generates

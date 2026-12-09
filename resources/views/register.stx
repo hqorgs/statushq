@@ -1,5 +1,6 @@
 <script server>
-import { connectReturn, withSsoReturn } from '../data/connect-return'
+import { connectReturn } from '@stacksjs/hq/connect-return'
+import { withSsoReturn } from '~/app/Support/sso-return'
 const appName = process.env.APP_NAME || 'StatusHQ'
 
 // SSO providers, mirroring config/sso.ts's env contract (this view is
@@ -43,7 +44,7 @@ useHead({
 
 
 <script client>
-import { connectReturn } from '../data/connect-return'
+import { connectReturn } from '@stacksjs/hq/connect-return'
 import { createHoneypot } from '../data/honeypot'
 import { answerMessage } from '../functions/auth-answer'
 

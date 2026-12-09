@@ -1,5 +1,5 @@
 <script server>
-import { withConnectReturn } from '../../data/connect-return'
+import { withConnectReturn } from '@stacksjs/hq/connect-return'
 /**
  * The approve page for `buddy hq:connect statushq` (routes/api.ts).
  *
@@ -67,7 +67,7 @@ if (signedIn && code) {
 </script>
 
 <script client>
-import { connectPath, withConnectReturn } from '../../data/connect-return'
+import { connectPath, withConnectReturn } from '@stacksjs/hq/connect-return'
 
 // The connect code is read from the address rather than handed over from the
 // server script, so no server value crosses into client code.

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { connectPath, connectReturn, ssoFailureHref, withConnectReturn, withSsoReturn } from '../../resources/data/connect-return'
+import { connectPath, connectReturn, withConnectReturn } from '@stacksjs/hq/connect-return'
+import { ssoFailureHref, withSsoReturn } from '../../app/Support/sso-return'
 
 /**
  * Signing in during `buddy hq:connect` comes back to the approve page.
@@ -73,7 +74,7 @@ describe('the pages that carry it', () => {
   test('sign-in and sign-up go back to it, and nowhere else the address bar names', async () => {
     for (const page of ['resources/views/login.stx', 'resources/views/register.stx']) {
       const view = await source(page)
-      expect(view).toContain('import { connectReturn } from \'../data/connect-return\'')
+      expect(view).toContain('import { connectReturn } from \'@stacksjs/hq/connect-return\'')
       // Every navigation after a successful sign-in asks for the return first.
       const navigations = view.match(/^\s*navigate\(.*$/gm) ?? []
       expect(navigations.length).toBeGreaterThan(0)
