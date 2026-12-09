@@ -1,11 +1,10 @@
 import { Action } from '@stacksjs/actions'
-import { Auth, register } from '@stacksjs/auth'
+import { Auth, authCookieForBrowserSession, register, resolveBrowserSessionPolicy } from '@stacksjs/auth'
 import { dispatch } from '@stacksjs/events'
 import { User } from '@stacksjs/orm'
 import SsoIdentity from '../../Models/SsoIdentity'
 import TeamMember from '../../Models/TeamMember'
 import { createPersonalTeam } from '../../lib/teamContext'
-import { authCookie } from '@stacksjs/auth/cookie'
 import { createSocialProvider, ssoProvider } from '../../../config/sso'
 import { connectReturn, ssoFailureHref } from '../../../resources/data/connect-return'
 import { clearFlowCookie, decodeJwtPayload, discover, randomToken, readFlowCookie, redirectUri } from '../../Support/oidc'
@@ -288,7 +287,10 @@ export default new Action({
       })
     }
 
-    const session = await Auth.loginUsingId(userId)
+    // The framework's browser session at its baseline (single sign-on has no
+    // "remember me"), so the cookie and the token row end together.
+    const policy = resolveBrowserSessionPolicy(undefined)
+    const session = await Auth.loginUsingId(userId, { expiresInMinutes: policy.expiresInMinutes, withRefreshToken: policy.withRefreshToken })
     if (!session)
       return fail('sso_login_failed', flow.next)
 
@@ -297,7 +299,7 @@ export default new Action({
     // Back to the `buddy hq:connect` approve page when that is where this
     // sign-in started; `connectReturn` answers nothing for any other value.
     const headers = new Headers({ Location: connectReturn(flow.next) || '/dashboard/monitors' })
-    headers.append('Set-Cookie', authCookie(session.token, session.expiresIn ? { maxAge: session.expiresIn } : undefined))
+    headers.append('Set-Cookie', authCookieForBrowserSession(session.token, session.expiresIn))
     headers.append('Set-Cookie', clearFlowCookie())
     return new Response(null, { status: 302, headers })
   },

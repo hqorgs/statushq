@@ -91,6 +91,8 @@ describe('single sign-on from the connect approve page', () => {
     const cookies = done.headers.getSetCookie()
     expect(cookies.some(c => c.startsWith('sso-flow=;'))).toBe(true)
     expect(cookies.some(c => !c.startsWith('sso-flow=') && c.includes('HttpOnly'))).toBe(true)
+    // The session is the framework's browser session at its baseline week.
+    expect(cookies.some(c => c.startsWith('auth-token=') && c.includes('Max-Age=604800'))).toBe(true)
   })
 
   test('lands on the dashboard when no return was asked for', async () => {

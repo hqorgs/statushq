@@ -153,8 +153,12 @@ describe('Passkey WebAuthn end-to-end (stacksjs/status#1 Phase 9 follow-up)', ()
     const pack = await loginVerify.json<{ token?: string, user?: { id: number } }>()
     expect(pack.token).toBeTruthy()
     expect(pack.user?.id).toBe(userId)
-    // Signs the user in via the auth cookie too.
-    expect(loginVerify.headers.get('set-cookie') || '').toContain('auth-token=')
+    // Signs the user in via the auth cookie too: the framework's browser
+    // session at its baseline week, with no refresh token beside it.
+    const cookie = loginVerify.headers.get('set-cookie') || ''
+    expect(cookie).toContain('auth-token=')
+    expect(cookie).toContain('Max-Age=604800')
+    expect((pack as { refresh_token?: string }).refresh_token).toBeUndefined()
     try { await db.deleteFrom('oauth_access_tokens').where('token', '=', String(pack.token).split('|').pop()).execute() }
     catch {}
   })

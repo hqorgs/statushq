@@ -1,8 +1,7 @@
 import type { ResponseStatus } from '@stacksjs/bun-router'
 import { Action } from '@stacksjs/actions'
-import { Auth } from '@stacksjs/auth'
+import { Auth, authCookieForBrowserSession, resolveBrowserSessionPolicy } from '@stacksjs/auth'
 import { db } from '@stacksjs/database'
-import { authCookie } from '@stacksjs/auth/cookie'
 import { log } from '@stacksjs/logging'
 import { response } from '@stacksjs/router'
 import { base64urlToBytes, decodeClientData, parseAuthenticatorData, relyingParty, verifyAssertionSignature, verifyClientData, verifyRpIdHash } from '../../Support/webauthn'
@@ -95,13 +94,16 @@ export default new Action({
       .where('id', '=', credentialId)
       .execute()
 
-    const result = await Auth.loginUsingId(Number(row.user_id))
+    // The framework's browser session at its baseline (the passkey button has
+    // no "remember me"), so the cookie and the token row end together.
+    const policy = resolveBrowserSessionPolicy(undefined)
+    const result = await Auth.loginUsingId(Number(row.user_id), { expiresInMinutes: policy.expiresInMinutes, withRefreshToken: policy.withRefreshToken })
     if (!result)
       return fail('Account not found for this passkey.')
 
     const user = result.user
     const headers = new Headers()
-    headers.append('Set-Cookie', authCookie(result.token, result.expiresIn ? { maxAge: result.expiresIn } : undefined))
+    headers.append('Set-Cookie', authCookieForBrowserSession(result.token, result.expiresIn))
     headers.append('Set-Cookie', clearChallengeCookie)
     headers.set('Content-Type', 'application/json')
 

@@ -1,8 +1,7 @@
 import type { RequestInstance } from '@stacksjs/types'
 import { Action } from '@stacksjs/actions'
 import { dispatch } from '@stacksjs/events'
-import { Auth, register } from '@stacksjs/auth'
-import { authCookie } from '@stacksjs/auth/cookie'
+import { Auth, authCookieForBrowserSession, register, resolveBrowserSessionPolicy } from '@stacksjs/auth'
 import { Team, User } from '@stacksjs/orm'
 import TeamMember from '../../Models/TeamMember'
 
@@ -92,14 +91,16 @@ export default new Action({
     }
 
     // Mint the same HttpOnly cookie session the dashboard reads during SSR,
-    // so the teammate lands signed in.
-    const session = await Auth.loginUsingId(userId)
+    // so the teammate lands signed in: the framework's browser session at its
+    // baseline (this form has no "remember me"), cookie and token row alike.
+    const policy = resolveBrowserSessionPolicy(undefined)
+    const session = await Auth.loginUsingId(userId, { expiresInMinutes: policy.expiresInMinutes, withRefreshToken: policy.withRefreshToken })
     if (!session)
       return new Response(null, { status: 302, headers: { Location: '/login?accepted=1' } })
 
     return new Response(null, {
       status: 302,
-      headers: { 'Location': '/dashboard', 'Set-Cookie': authCookie(session.token, session.expiresIn ? { maxAge: session.expiresIn } : undefined) },
+      headers: { 'Location': '/dashboard', 'Set-Cookie': authCookieForBrowserSession(session.token, session.expiresIn) },
     })
   },
 })
