@@ -267,17 +267,18 @@ route.post('/billing-forms/checkout', 'Actions/Billing/CreateCheckoutSessionActi
 route.post('/billing-forms/cancel', 'Actions/Billing/CancelSubscriptionAction')
 route.post('/billing-forms/webhook', 'Actions/Billing/StripeWebhookAction').name('billing.webhook').skipCsrf()
 
-// Auth overrides — user routes win over storage/framework/defaults/
-// routes/dashboard.ts's copies. Same login/2FA/logout flow, plus
-// mirroring the bearer into an HttpOnly cookie so the server-rendered
-// dashboard (resources/views/dashboard/*.stx) can resolve the current
-// user/team during SSR — see Actions/Auth/LoginAction's doc comment.
+// Sign-in, the two-factor step and sign-out are the framework's own actions,
+// resolved by string from @stacksjs/defaults; RegisterAction is the
+// framework's plus a personal team (app/Actions/Auth/RegisterAction.ts).
+// What they issue is decided in config/auth.ts: `browserSession` (a week, or
+// 30 days with "remember me") and `cookie` (the HttpOnly `auth-token` cookie
+// the server-rendered dashboard resolves the current user/team from).
 route.post('/login', 'Actions/Auth/LoginAction').rateLimit(5, 'minute')
 // This file is mounted at /api, so this is POST /api/register: it sits beside
 // the framework's POST /register (the one register.stx posts to, which also
 // resolves to app/Actions/Auth/RegisterAction) rather than replacing it.
 // Plain `honeypot`, not strict: scripts/e2e-smoke.ts registers here without
-// the trap and timing fields. The action refuses a link in the name either way.
+// the trap and timing fields. register() refuses a link in the name either way.
 route.post('/register', 'Actions/Auth/RegisterAction').middleware('honeypot').rateLimit(3, 'minute')
 route.post('/verify-two-factor-login', 'Actions/Auth/VerifyTwoFactorLoginAction').rateLimit(10, 'minute')
 route.post('/logout', 'Actions/Auth/LogoutAction').middleware('auth')
@@ -285,7 +286,7 @@ route.post('/logout', 'Actions/Auth/LogoutAction').middleware('auth')
 // Single sign-on (authorization code + PKCE). GET on purpose —
 // both legs are full-page browser navigations driven by the IdP, not
 // XHR calls, so they live outside the SPA token flow entirely and mint
-// the same HttpOnly cookie session LoginAction does. Providers are
+// the same HttpOnly cookie session the framework's sign-in does. Providers are
 // configured per install in config/sso.ts: social login via
 // @stacksjs/socials (Google, Apple, GitHub) and enterprise OIDC (Okta,
 // Entra ID, or any spec-compliant issuer via the generic entry).

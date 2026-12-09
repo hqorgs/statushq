@@ -1,5 +1,5 @@
 import { Auth } from '@stacksjs/auth'
-import { config } from '@stacksjs/config'
+import { authCookieName } from '@stacksjs/auth/cookie'
 import { HttpError } from '@stacksjs/error-handling'
 import { log } from '@stacksjs/logging'
 import { Middleware } from '@stacksjs/router'
@@ -36,16 +36,16 @@ export default new Middleware({
 
     // Check the login cookie (web auth, token driver). Plain server-rendered
     // <form method="POST"> actions — logout, and any other dashboard form on
-    // an auth-guarded route — carry the HttpOnly `auth-token` cookie that
-    // LoginAction sets (buildAuthCookie), but no Authorization header, so the
+    // an auth-guarded route — carry the HttpOnly `auth-token` cookie the
+    // framework's sign-in sets (config/auth.ts), but no Authorization header, so the
     // bearer check above misses them and the request 401s even though the
     // user is signed in. Validate that cookie as a token, mirroring
     // resolveTokenUser in @stacksjs/auth's team helper so every
     // cookie-authenticated entry point behaves identically. This is distinct
     // from the session_id branch below, which only applies to the `session`
-    // guard driver.
-    const tokenCookieName = config.auth?.defaultTokenName || 'auth-token'
-    const cookieToken = request.cookie(tokenCookieName)
+    // guard driver. The name is the one the framework's sign-in writes the
+    // cookie under (config.auth.cookie.name).
+    const cookieToken = request.cookie(authCookieName())
 
     if (cookieToken) {
       log.debug(`[middleware:auth] Validating login cookie`)

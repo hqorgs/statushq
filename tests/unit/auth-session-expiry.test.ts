@@ -3,12 +3,14 @@ import { authCookie } from '@stacksjs/auth/cookie'
 import authConfig from '../../config/auth'
 
 /**
- * `tokenExpiry` is the browser session length, not just an API-bearer TTL.
+ * `tokenExpiry` is the session length of every token issued without a browser
+ * session policy, and the same week as `browserSession.baselineLifetime`
+ * (tests/unit/browser-session.test.ts holds the browser tiers).
  *
- * LoginAction mirrors the issued access token into the HttpOnly `auth-token`
- * cookie because the dashboard is server-rendered stx with no client
- * hydration; both that cookie's Max-Age and the `oauth_access_tokens`
- * `expires_at` row come from this one number, and nothing extends either.
+ * The framework's sign-in mirrors the issued access token into the HttpOnly
+ * `auth-token` cookie because the dashboard is server-rendered stx with no
+ * client hydration; both that cookie's Max-Age and the `oauth_access_tokens`
+ * `expires_at` row come from one number, and nothing extends either.
  * At the old 1-hour default an operator was signed out mid-click an hour
  * after login no matter how actively they were using the dashboard.
  *

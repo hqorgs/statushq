@@ -43,6 +43,7 @@ useHead({
 
 <script client>
 import { connectReturn } from '../data/connect-return'
+import { answerMessage } from '../functions/auth-answer'
 
 // Read for `next`, which is honoured only when it is this site's connect
 // approve page; `connectReturn` explains why nothing else is followed.
@@ -92,9 +93,6 @@ const step = state('credentials')
 const challengeToken = state('')
 const passkeyBusy = state(false)
 const passkeyReady = state(false)
-// Captured at step one so the 2FA step -- a separate request -- issues the same
-// session tier the person chose, rather than silently downgrading it.
-const rememberChoice = state('0')
 
 const csrf = useCookie('X-CSRF-Token')
 
@@ -123,10 +121,15 @@ function ensureCsrf(): string {
   return token
 }
 
-/** What /login and /verify-two-factor-login answer with. */
+/**
+ * What /login and /verify-two-factor-login answer with. Both are the
+ * framework's actions; the session itself is the HttpOnly cookie they set
+ * (config/auth.ts), which this page never sees.
+ */
 interface LoginResponse {
   message?: string
   error?: string
+  errors?: Record<string, string[]>
   token?: string
   access_token?: string
   requires_two_factor?: boolean
@@ -195,8 +198,9 @@ async function handleSubmit(event: SubmitEvent): Promise<void> {
 
   loading.set(true)
   error.set('')
+  // The "remember me" choice travels on the two-factor challenge itself, so
+  // a 2FA account gets the tier chosen here without step two re-sending it.
   const remember = fieldChecked(form, 'remember') ? '1' : '0'
-  rememberChoice.set(remember)
 
   try {
     const { ok, data } = await post('/login', {
@@ -205,6 +209,7 @@ async function handleSubmit(event: SubmitEvent): Promise<void> {
       remember,
     })
 
+    // Checked before `ok`: the two-factor challenge is a 200 too.
     if (data.requires_two_factor) {
       challengeToken.set(data.challenge_token || '')
       step.set('twofa')
@@ -215,7 +220,7 @@ async function handleSubmit(event: SubmitEvent): Promise<void> {
       navigate(connectReturn(route.query.next) || REDIRECT, { reload: true })
       return
     }
-    error.set(data.message || data.error || 'Incorrect email or password.')
+    error.set(answerMessage(data, 'Incorrect email or password.'))
   }
   catch {
     error.set('Something went wrong. Please try again.')
@@ -240,14 +245,13 @@ async function handleTwoFactor(event: SubmitEvent): Promise<void> {
     const { ok, data } = await post('/verify-two-factor-login', {
       challenge_token: challengeToken(),
       code: fieldValue(form, 'code').trim(),
-      remember: rememberChoice(),
     })
 
     if (ok && (data.token || data.access_token)) {
       navigate(connectReturn(route.query.next) || REDIRECT, { reload: true })
       return
     }
-    error.set(data.message || data.error || 'Invalid code - please sign in again.')
+    error.set(answerMessage(data, 'Invalid code - please sign in again.'))
     // Challenge tokens are single-use, so a bad code goes back to step one
     // rather than retrying a spent challenge.
     step.set('credentials')
