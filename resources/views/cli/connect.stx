@@ -67,7 +67,7 @@ if (signedIn && code) {
 </script>
 
 <script client>
-import { withConnectReturn } from '../../data/connect-return'
+import { connectPath, withConnectReturn } from '../../data/connect-return'
 
 // The connect code is read from the address rather than handed over from the
 // server script, so no server value crosses into client code.
@@ -75,6 +75,23 @@ const error = state('')
 const loading = state(false)
 const connected = state('')
 const confirm = state('')
+
+// Somebody who signs in elsewhere (another tab, the dashboard, a password
+// manager's own window) comes back to a page still asking them to sign in, and
+// nothing on it says a refresh would move it on. Coming back to the tab asks
+// the server again. Loading this page creates nothing, so asking is free, and
+// it only happens while the sign-in prompt is what is on screen.
+//
+// The tab becoming visible, not the window gaining focus: focus also fires on
+// the mouse-down of a click that arrives from another app, and a reload then
+// would swallow the very click on "Sign in" it was meant to save.
+const signInPrompt = useRef('signin')
+useEventListener('visibilitychange', (event: Event) => {
+  const shown = (event.target as Document | null)?.visibilityState === 'visible'
+  const here = connectPath(useSearchParams().get('code'))
+  if (shown && signInPrompt.current && here)
+    navigate(here, { replace: true, reload: true })
+})
 
 async function approve(e: Event) {
   e.preventDefault()
@@ -124,8 +141,8 @@ async function approve(e: Event) {
       </StxLink>
 
       @if (!signedIn)
-        <h1>Sign in to connect your app</h1>
-        <p class="sub">Your terminal is waiting for you to approve this connection. Sign in and you will come straight back here to enter the confirmation code it is showing.</p>
+        <h1 ref="signin">Sign in to connect your app</h1>
+        <p class="sub">Your terminal is waiting for you to approve this connection. Sign in and you will come straight back here to enter the confirmation code it is showing. If you sign in in another tab instead, this page moves on when you come back to it.</p>
         <a class="button" href="{{ signInHref }}" data-no-router>Sign in</a>
         <p class="alt">No account yet? <a href="{{ registerHref }}" data-no-router>Create one</a></p>
       @endif

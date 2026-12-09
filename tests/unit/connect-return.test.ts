@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { connectPath, connectReturn, withConnectReturn } from '../../resources/data/connect-return'
+import { connectPath, connectReturn, ssoFailureHref, withConnectReturn, withSsoReturn } from '../../resources/data/connect-return'
 
 /**
  * Signing in during `buddy hq:connect` comes back to the approve page.
@@ -82,5 +82,44 @@ describe('the pages that carry it', () => {
       // The raw query value is never a destination.
       expect(view).not.toMatch(/navigate\(\s*route\.query/)
     }
+  })
+})
+
+describe('single sign-on keeps the return to the approve page', () => {
+  test('the start link carries it, and only it', () => {
+    expect(withSsoReturn('github', APPROVE)).toBe(`/api/auth/sso/github?next=${encodeURIComponent(APPROVE)}`)
+    expect(withSsoReturn('google', '')).toBe('/api/auth/sso/google')
+    expect(withSsoReturn('google', 'https://evil.test/cli/connect?code=' + CODE)).toBe('/api/auth/sso/google')
+    expect(withSsoReturn('google', '/dashboard')).toBe('/api/auth/sso/google')
+  })
+
+  test('a failed sign-on goes back to a sign-in page that still knows it', () => {
+    expect(ssoFailureHref('sso_denied', APPROVE)).toBe(`/login?error=sso_denied&next=${encodeURIComponent(APPROVE)}`)
+    expect(ssoFailureHref('sso_denied', undefined)).toBe('/login?error=sso_denied')
+    expect(ssoFailureHref('sso_denied', '//evil.test')).toBe('/login?error=sso_denied')
+    const back = new URL(ssoFailureHref('sso_denied', APPROVE), 'https://app.test')
+    expect(connectReturn(back.searchParams.get('next'))).toBe(APPROVE)
+  })
+
+  test('the sign-in pages hand it to every way on from them', async () => {
+    for (const page of ['resources/views/login.stx', 'resources/views/register.stx']) {
+      const view = await source(page)
+      expect(view).toContain('const ssoNext = connectReturn(authQuery.get(\'next\'))')
+      expect(view).toContain('href="{{ withSsoReturn(p.key, ssoNext) }}"')
+      // No single sign-on button is left that would forget the approve page.
+      expect(view).not.toContain('href="/api/auth/sso/{{ p.key }}"')
+    }
+    expect(await source('resources/views/login.stx')).toContain('<StxLink to="{{ registerHref }}">')
+    expect(await source('resources/views/register.stx')).toContain('<StxLink to="{{ loginHref }}">')
+  })
+
+  test('the approve page asks again when its tab is returned to', async () => {
+    const view = await source('resources/views/cli/connect.stx')
+    expect(view).toContain('<h1 ref="signin">')
+    expect(view).toContain('useEventListener(\'visibilitychange\'')
+    expect(view).toContain('if (shown && signInPrompt.current && here)')
+    // Window focus also fires on a click arriving from another app, and a
+    // reload there would swallow the click on "Sign in".
+    expect(view).not.toContain('useEventListener(\'focus\'')
   })
 })
