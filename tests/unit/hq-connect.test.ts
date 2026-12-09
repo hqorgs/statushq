@@ -171,9 +171,18 @@ describe('the keys', () => {
 describe('what ships with it', () => {
   const migration = read('database/migrations/0000000287-create-hq-connect-tables.sql')
 
-  test('the migration carries the package\'s connect-code table and the apps table', () => {
+  // 287 is applied in production and never edited again, so a column the
+  // package added later arrives in a migration of its own (317 for
+  // failed_attempts). Together they must build the package's table.
+  const addedLater = read('database/migrations/0000000317-add-hq-connect-failed-attempts.sql')
+
+  test('the migrations carry the package\'s connect-code table and the apps table', () => {
     const flat = (sql: string): string => sql.replace(/\s+/g, '').toLowerCase()
-    expect(flat(migration)).toContain(flat(connectCodesMigrationSql()[0]!))
+    const packageTable = flat(connectCodesMigrationSql()[0]!)
+    const column = 'failed_attemptsintegernotnulldefault0,'
+    expect(packageTable).toContain(column)
+    expect(flat(migration)).toContain(packageTable.replace(column, ''))
+    expect(flat(addedLater)).toContain('altertablehq_connect_codesaddcolumnfailed_attemptsintegernotnulldefault0')
     expect(migration).toContain('CREATE TABLE IF NOT EXISTS hq_apps')
     expect(migration).toContain('hq_apps_ingest_key_hash_unique')
   })
