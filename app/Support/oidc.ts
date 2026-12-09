@@ -79,6 +79,12 @@ export interface SsoFlowState {
   nonce: string
   verifier: string
   issuedAt: number
+  /**
+   * Where to land after signing in, when it is not the dashboard. Only ever
+   * the `buddy hq:connect` approve page: written through `connectReturn` and
+   * read through it again, so a cookie cannot send anyone elsewhere.
+   */
+  next?: string
 }
 
 function hmacKey(): string {

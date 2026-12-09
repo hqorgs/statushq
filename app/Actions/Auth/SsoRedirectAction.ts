@@ -1,5 +1,6 @@
 import { Action } from '@stacksjs/actions'
 import { createSocialProvider, ssoProvider } from '../../../config/sso'
+import { connectReturn, ssoFailureHref } from '../../../resources/data/connect-return'
 import { buildFlowCookie, discover, pkceChallenge, randomToken, redirectUri } from '../../Support/oidc'
 
 /**
@@ -27,6 +28,10 @@ export default new Action({
 
     const state = randomToken()
     const nonce = randomToken()
+    // Signing in from the `buddy hq:connect` approve page comes back to it.
+    // Anything else in `next` is dropped here, before it is ever stored.
+    const next = connectReturn(request.get('next'))
+    const returning = next ? { next } : {}
 
     if (provider.kind === 'social') {
       let authorizationUrl: string
@@ -47,7 +52,7 @@ export default new Action({
       catch (error) {
         // ConfigException (missing credentials) lands here too.
         console.error(`[SsoRedirectAction] could not build auth URL for ${providerKey}:`, error)
-        return new Response(null, { status: 302, headers: { Location: '/login?error=sso_misconfigured' } })
+        return new Response(null, { status: 302, headers: { Location: ssoFailureHref('sso_misconfigured', next) } })
       }
 
       return new Response(null, {
@@ -55,7 +60,7 @@ export default new Action({
         headers: {
           'Location': authorizationUrl,
           'Set-Cookie': buildFlowCookie(
-            { provider: providerKey, state, nonce, verifier: '', issuedAt: Date.now() },
+            { provider: providerKey, state, nonce, verifier: '', issuedAt: Date.now(), ...returning },
             { crossSitePost: providerKey === 'apple' },
           ),
         },
@@ -70,7 +75,7 @@ export default new Action({
     }
     catch (error) {
       console.error(`[SsoRedirectAction] discovery failed for ${providerKey}:`, error)
-      return new Response(null, { status: 302, headers: { Location: '/login?error=sso_discovery_failed' } })
+      return new Response(null, { status: 302, headers: { Location: ssoFailureHref('sso_discovery_failed', next) } })
     }
 
     const verifier = randomToken(48)
@@ -91,7 +96,7 @@ export default new Action({
       status: 302,
       headers: {
         'Location': `${authorizationEndpoint}?${params.toString()}`,
-        'Set-Cookie': buildFlowCookie({ provider: providerKey, state, nonce, verifier, issuedAt: Date.now() }),
+        'Set-Cookie': buildFlowCookie({ provider: providerKey, state, nonce, verifier, issuedAt: Date.now(), ...returning }),
       },
     })
   },

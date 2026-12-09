@@ -1,4 +1,5 @@
 <script server>
+import { connectReturn, withSsoReturn } from '../data/connect-return'
 const appName = process.env.APP_NAME || 'StatusHQ'
 
 // SSO providers, mirroring config/sso.ts's env contract (this view is
@@ -20,6 +21,14 @@ if (process.env.SSO_ENTRA_TENANT_ID && process.env.SSO_ENTRA_CLIENT_ID && proces
 if (process.env.SSO_OIDC_ISSUER && process.env.SSO_OIDC_CLIENT_ID && process.env.SSO_OIDC_CLIENT_SECRET)
   ssoProviders.push({ key: 'oidc', label: process.env.SSO_OIDC_LABEL || 'SSO' })
 const hasSso = ssoProviders.length > 0
+
+// Reached from the `buddy hq:connect` approve page, this page carries the way
+// back in `next`. Every way on from here keeps it: the single sign-on buttons
+// (which leave the site and return through a callback) and the link to the
+// other auth page. `connectReturn` answers nothing for any other value.
+const authQuery = (typeof __stxServeSearch !== 'undefined' && __stxServeSearch) ? new URLSearchParams(__stxServeSearch) : new URLSearchParams()
+const ssoNext = connectReturn(authQuery.get('next'))
+const loginHref = ssoNext ? '/login?next=' + encodeURIComponent(ssoNext) : '/login'
 
 // Head via useHead, not useSeoMeta (stx-standards 04): auth surfaces
 // are noindex, so deriving og/twitter tags for them would be noise.
@@ -197,13 +206,13 @@ async function handleSubmit(event: SubmitEvent): Promise<void> {
           <div class="sso-divider">or</div>
           <div class="sso-buttons">
             @foreach (ssoProviders as p)
-              <a class="button sso" href="/api/auth/sso/{{ p.key }}" data-no-router><span class="sso-icon sso-icon-{{ p.key }}"></span>Continue with {{ p.label }}</a>
+              <a class="button sso" href="{{ withSsoReturn(p.key, ssoNext) }}" data-no-router><span class="sso-icon sso-icon-{{ p.key }}"></span>Continue with {{ p.label }}</a>
             @endforeach
           </div>
         @endif
       </form>
 
-      <p class="alt">Already have an account? <StxLink to="/login">Sign in</StxLink></p>
+      <p class="alt">Already have an account? <StxLink to="{{ loginHref }}">Sign in</StxLink></p>
     </div>
 
 @endsection

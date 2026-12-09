@@ -40,6 +40,27 @@ export function connectReturn(next: unknown): string {
   return CONNECT_PATH.test(path) ? path : ''
 }
 
+/**
+ * A single sign-on link that comes back to the approve page afterwards.
+ *
+ * Signing in with Google or GitHub leaves the site and returns through the
+ * callback, which used to land on the dashboard whatever the sign-in page had
+ * been asked: the one way of signing in that still lost the approve page. The
+ * return rides in the signed flow cookie, and is checked again when read.
+ */
+export function withSsoReturn(provider: unknown, next: unknown): string {
+  const path = connectReturn(next)
+  const start = `/api/auth/sso/${encodeURIComponent(String(provider ?? ''))}`
+  return path ? `${start}?next=${encodeURIComponent(path)}` : start
+}
+
+/** The sign-in page for a failed single sign-on, still knowing where to return. */
+export function ssoFailureHref(reason: string, next: unknown): string {
+  const path = connectReturn(next)
+  const page = `/login?error=${encodeURIComponent(reason)}`
+  return path ? `${page}&next=${encodeURIComponent(path)}` : page
+}
+
 /** A sign-in or register link that comes back to the approve page afterwards. */
 export function withConnectReturn(page: '/login' | '/register', code: unknown): string {
   const path = connectPath(code)

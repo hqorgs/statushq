@@ -6,6 +6,7 @@ import SsoIdentity from '../../Models/SsoIdentity'
 import TeamMember from '../../Models/TeamMember'
 import { createPersonalTeam } from '../../lib/teamContext'
 import { createSocialProvider, ssoProvider } from '../../../config/sso'
+import { connectReturn, ssoFailureHref } from '../../../resources/data/connect-return'
 import { buildAuthCookie } from '../../Support/authCookie'
 import { clearFlowCookie, decodeJwtPayload, discover, randomToken, readFlowCookie, redirectUri } from '../../Support/oidc'
 
@@ -44,10 +45,10 @@ import { clearFlowCookie, decodeJwtPayload, discover, randomToken, readFlowCooki
  * because this is a full-page browser navigation.
  */
 
-function fail(reason: string): Response {
+function fail(reason: string, next?: unknown): Response {
   return new Response(null, {
     status: 302,
-    headers: { 'Location': `/login?error=${reason}`, 'Set-Cookie': clearFlowCookie() },
+    headers: { 'Location': ssoFailureHref(reason, next), 'Set-Cookie': clearFlowCookie() },
   })
 }
 
@@ -70,17 +71,21 @@ export default new Action({
     if (!provider)
       return fail('sso_unknown_provider')
 
+    // Read before anything can fail, so a cancelled or broken sign-in still
+    // knows it began on the connect approve page. The cookie is signed, and
+    // its `next` is only ever followed through `connectReturn`.
+    const flow = readFlowCookie(request.headers.get('cookie'))
+
     // IdPs report user cancellation / consent errors via ?error=.
     const idpError = request.get('error')
     if (idpError)
-      return fail('sso_denied')
+      return fail('sso_denied', flow?.next)
 
     const code = String(request.get('code') ?? '')
     const state = String(request.get('state') ?? '')
     if (!code || !state)
-      return fail('sso_missing_code')
+      return fail('sso_missing_code', flow?.next)
 
-    const flow = readFlowCookie(request.headers.get('cookie'))
     if (!flow || flow.provider !== providerKey || flow.state !== state)
       return fail('sso_state_mismatch')
 
@@ -90,7 +95,7 @@ export default new Action({
       // --- Code exchange via the @stacksjs/socials driver --------------
       const driver = createSocialProvider(providerKey)
       if (!driver)
-        return fail('sso_unknown_provider')
+        return fail('sso_unknown_provider', flow.next)
 
       let socialUser
       try {
@@ -100,12 +105,12 @@ export default new Action({
       }
       catch (error) {
         console.error(`[SsoCallbackAction] social exchange failed for ${providerKey}:`, error)
-        return fail('sso_exchange_failed')
+        return fail('sso_exchange_failed', flow.next)
       }
 
       // Apple echoes our nonce back in the id_token — reject replays.
       if (providerKey === 'apple' && socialUser.raw?.nonce !== flow.nonce)
-        return fail('sso_bad_id_token')
+        return fail('sso_bad_id_token', flow.next)
 
       let name = socialUser.name || ''
       if (providerKey === 'apple' && !name) {
@@ -137,7 +142,7 @@ export default new Action({
         discovery = await discover(provider.issuer!)
       }
       catch {
-        return fail('sso_discovery_failed')
+        return fail('sso_discovery_failed', flow.next)
       }
 
       let tokens: { id_token?: string, access_token?: string }
@@ -156,17 +161,17 @@ export default new Action({
         })
         if (!res.ok) {
           console.error(`[SsoCallbackAction] token exchange failed for ${providerKey}: HTTP ${res.status} ${await res.text()}`)
-          return fail('sso_exchange_failed')
+          return fail('sso_exchange_failed', flow.next)
         }
         tokens = await res.json() as typeof tokens
       }
       catch (error) {
         console.error(`[SsoCallbackAction] token exchange errored for ${providerKey}:`, error)
-        return fail('sso_exchange_failed')
+        return fail('sso_exchange_failed', flow.next)
       }
 
       if (!tokens.id_token)
-        return fail('sso_no_id_token')
+        return fail('sso_no_id_token', flow.next)
 
       // --- id_token claim validation ------------------------------------
       let claims: Record<string, unknown>
@@ -174,7 +179,7 @@ export default new Action({
         claims = decodeJwtPayload(tokens.id_token)
       }
       catch {
-        return fail('sso_bad_id_token')
+        return fail('sso_bad_id_token', flow.next)
       }
 
       const aud = claims.aud
@@ -183,11 +188,11 @@ export default new Action({
       const issOk = claims.iss === discovery.issuer
       const nonceOk = claims.nonce === flow.nonce
       if (!audOk || !expOk || !issOk || !nonceOk)
-        return fail('sso_bad_id_token')
+        return fail('sso_bad_id_token', flow.next)
 
       const subject = String(claims.sub ?? '')
       if (!subject)
-        return fail('sso_bad_id_token')
+        return fail('sso_bad_id_token', flow.next)
 
       let email = typeof claims.email === 'string' ? claims.email.toLowerCase() : ''
       let name = typeof claims.name === 'string' ? claims.name : ''
@@ -221,7 +226,7 @@ export default new Action({
     }
 
     if (!identity.email)
-      return fail('sso_no_email')
+      return fail('sso_no_email', flow.next)
 
     const { subject, email, name, emailVerified } = identity
 
@@ -238,7 +243,7 @@ export default new Action({
         // Linking an IdP identity to an existing local account by email
         // is only safe when the IdP vouches for the address.
         if (emailVerified === false)
-          return fail('sso_email_unverified')
+          return fail('sso_email_unverified', flow.next)
         userId = existing.id as number
       }
       else {
@@ -248,10 +253,10 @@ export default new Action({
         // possible only via the reset flow, which requires the inbox.
         const result = await register({ email, name: name || email.split('@')[0], password: randomToken(32) })
         if (!result)
-          return fail('sso_provisioning_failed')
+          return fail('sso_provisioning_failed', flow.next)
         const created = await User.where('email', email).first()
         if (!created)
-          return fail('sso_provisioning_failed')
+          return fail('sso_provisioning_failed', flow.next)
         userId = created.id as number
 
         // Give the new user a team to own, through the same helper as
@@ -285,11 +290,13 @@ export default new Action({
 
     const session = await Auth.loginUsingId(userId)
     if (!session)
-      return fail('sso_login_failed')
+      return fail('sso_login_failed', flow.next)
 
     // Two Set-Cookie headers (auth + flow clear) via Headers.append —
     // a plain object would collapse them into one.
-    const headers = new Headers({ Location: '/dashboard/monitors' })
+    // Back to the `buddy hq:connect` approve page when that is where this
+    // sign-in started; `connectReturn` answers nothing for any other value.
+    const headers = new Headers({ Location: connectReturn(flow.next) || '/dashboard/monitors' })
     headers.append('Set-Cookie', buildAuthCookie(session.token, session.expiresIn))
     headers.append('Set-Cookie', clearFlowCookie())
     return new Response(null, { status: 302, headers })
