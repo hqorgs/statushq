@@ -1,6 +1,4 @@
 import { route } from '@stacksjs/router'
-import { healthResponse } from '../app/Support/health'
-import { migrationStatus } from '../app/Support/migrations'
 
 /**
  * This file is the entry point for your application's API routes.
@@ -345,7 +343,5 @@ route.post('/team-forms/{id}/report-settings', 'Actions/Teams/DashboardUpdateRep
  * treats a pending migration as a failed deploy. See app/Support/migrations.ts
  * for why the existing database probe cannot catch this on its own.
  */
-const healthWithSchema = async () => healthResponse({ extra: { migrations: await migrationStatus() } })
-
-route.get('/health', healthWithSchema)
-route.get('/api/health', healthWithSchema)
+route.get('/health', 'Actions/HealthAction')
+route.get('/api/health', 'Actions/HealthAction')
