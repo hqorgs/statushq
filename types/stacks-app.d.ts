@@ -32,4 +32,16 @@ declare module '@stacksjs/types' {
   }
 }
 
+declare global {
+  /**
+   * The ambient request type the framework's own default actions are written
+   * against (they name `RequestInstance` without importing it; the framework
+   * declares it in storage/framework/types/orm-globals.d.ts, which this
+   * tsconfig excludes). app/Actions/Auth/RegisterAction.ts imports the default
+   * RegisterAction from @stacksjs/defaults, a .ts source file the compiler
+   * checks, so the name has to resolve here too. The same type, not a looser one.
+   */
+  type RequestInstance = import('@stacksjs/types').RequestInstance
+}
+
 export {}

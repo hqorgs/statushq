@@ -45,6 +45,7 @@ useHead({
 <script client>
 import { connectReturn } from '../data/connect-return'
 import { createHoneypot } from '../data/honeypot'
+import { answerMessage } from '../functions/auth-answer'
 
 // Read for `next`, which is honoured only when it is this site's connect
 // approve page; `connectReturn` explains why nothing else is followed.
@@ -108,17 +109,6 @@ function fieldValue(form: HTMLFormElement, name: string): string {
   return el instanceof HTMLInputElement ? el.value : ''
 }
 
-/** The first message out of a validation error map, if there is one. */
-function firstValidationMessage(errors: Record<string, string | string[]> | undefined): string {
-  if (!errors)
-    return ''
-  const firstKey = Object.keys(errors)[0]
-  if (!firstKey)
-    return ''
-  const value = errors[firstKey]
-  return Array.isArray(value) ? String(value[0] ?? '') : String(value ?? '')
-}
-
 async function handleSubmit(event: SubmitEvent): Promise<void> {
   event.preventDefault()
   if (loading())
@@ -155,7 +145,10 @@ async function handleSubmit(event: SubmitEvent): Promise<void> {
       navigate(connectReturn(route.query.next) || REDIRECT, { reload: true })
       return
     }
-    error.set(data.message || data.error || firstValidationMessage(data.errors) || 'Could not create your account. Please try again.')
+    // The framework's RegisterAction answers a refusal it decided with
+    // `{ message }` or `{ error }`, and one its validation decided with the
+    // useful sentence under `errors`; answerMessage reads either.
+    error.set(answerMessage(data, 'Could not create your account. Please try again.'))
   }
   catch {
     error.set('Something went wrong. Please try again.')
@@ -197,8 +190,8 @@ async function handleSubmit(event: SubmitEvent): Promise<void> {
         </div>
         <div class="field">
           <label for="password">Password</label>
-          <input id="password" name="password" :aria-invalid="error() ? 'true' : 'false'" type="password" autocomplete="new-password" placeholder="Create a password" minlength="6" required aria-describedby="error">
-          <p class="hint">At least 6 characters.</p>
+          <input id="password" name="password" :aria-invalid="error() ? 'true' : 'false'" type="password" autocomplete="new-password" placeholder="Create a password" minlength="8" required aria-describedby="error">
+          <p class="hint">At least 8 characters.</p>
         </div>
         <button class="button" type="submit" :disabled="loading()" :aria-busy="loading()">{{ loading() ? 'Creating account…' : 'Create account' }}</button>
 

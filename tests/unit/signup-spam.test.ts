@@ -2,7 +2,7 @@
 // https://bit.ly/..." registered against victims' addresses, so the welcome
 // email delivered the link. These pin the layers that stop it here.
 import { describe, expect, it } from 'bun:test'
-import { nameContainsLink } from '@stacksjs/forms/spam'
+import { displayNameProblem } from '@stacksjs/auth'
 import { createHoneypot } from '../../resources/data/honeypot'
 
 const spamNames = [
@@ -13,9 +13,11 @@ const spamNames = [
 const realNames = ['Ada Lovelace', 'J.R.R. Tolkien', 'Mary-Jane O\'Neil', 'Zoë Saldaña', 'Glenn Michael Torregosa', 'E2E Smoke']
 
 describe('signup spam', () => {
-  it('spots a link in a name and leaves real names alone', () => {
-    for (const name of spamNames) expect(nameContainsLink(name)).toBe(true)
-    for (const name of realNames) expect(nameContainsLink(name)).toBe(false)
+  // The framework's register() refuses these before it writes anything, so
+  // `user:registered` (and with it the welcome email) never fires for them.
+  it('refuses a link in a name and leaves real names alone', () => {
+    for (const name of spamNames) expect(displayNameProblem(name)).toBe('link')
+    for (const name of realNames) expect(displayNameProblem(name)).toBeNull()
   })
 
   it('reports the trap value and how long the form was open', () => {
@@ -36,10 +38,14 @@ describe('signup spam', () => {
     expect(await Bun.file('app/Middleware.ts').text()).toContain('\'honeypot\': \'Honeypot\'')
   })
 
-  it('checks the name before registering, so no welcome email goes out', async () => {
+  // The app's RegisterAction is the framework's, then a team. Nothing of its
+  // own runs before the framework has accepted the name.
+  it('registers through the framework action before doing anything of its own', async () => {
     const action = await Bun.file('app/Actions/Auth/RegisterAction.ts').text()
-    expect(action.indexOf('nameContainsLink(name)')).toBeGreaterThan(-1)
-    expect(action.indexOf('nameContainsLink(name)')).toBeLessThan(action.indexOf('await register('))
+    expect(action).toContain('from \'@stacksjs/defaults/app/Actions/Auth/RegisterAction.ts\'')
+    expect(action).not.toContain('await register(')
+    expect(action.indexOf('FrameworkRegisterAction.handle(request)')).toBeGreaterThan(-1)
+    expect(action.indexOf('FrameworkRegisterAction.handle(request)')).toBeLessThan(action.indexOf('createPersonalTeam('))
   })
 
   it('sends the trap and timing fields from the signup page', async () => {

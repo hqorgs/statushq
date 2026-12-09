@@ -10,6 +10,7 @@ Object.assign(globalThis, autoImports)
 
 // TypeScript declarations
 declare global {
+  const answerMessage: typeof autoImports.answerMessage
 }
 
 export {}
