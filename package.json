@@ -74,7 +74,7 @@
     "typecheck:views": "./buddy generate:db-types -q && bunx --bun stx typecheck 'resources/**/*.stx' --lib storage/framework/types/request-context.d.ts --lib types/render-context.d.ts --lib database/types.d.ts",
     "bench": "bun --no-env-file --config=scripts/performance/bunfig.toml scripts/performance/run.ts",
     "bench:compare": "bun --no-env-file --config=scripts/performance/bunfig.toml scripts/performance/compare.ts",
-    "bench:test": "bun --no-env-file --config=scripts/performance/bunfig.toml test ./scripts/performance/compare.test.ts"
+    "bench:test": "bun --no-env-file --config=scripts/performance/bunfig.toml test ./tests/performance/compare.test.ts"
   },
   "dependencies": {
     "@bughq/stacks": "^0.2.2",
