@@ -1,0 +1,715 @@
+<script client>
+import {
+  applyAppearance,
+  broadcastSettingsChange,
+  copyText,
+  dragWindowFrom,
+  modifierLabel,
+  onSettingsChange,
+  openExternal,
+  persistAppearance,
+  readAppearance,
+  readPref,
+  readQueryParam,
+  restartToFinishUpdate,
+  watchSystemAppearance,
+  writePref,
+} from '../functions/desktop-bridge'
+
+const CHANNEL = 'statushq-settings'
+const MOD = modifierLabel()
+
+const pane = state(readQueryParam('pane') || 'general')
+const appearance = state(readAppearance())
+const autoRefresh = state(readPref('statushq:autoRefresh', true))
+const refreshInterval = state(String(readPref('statushq:refreshInterval', 30)))
+const defaultSort = state(String(readPref('statushq:defaultSort', 'status')))
+
+const connected = state(false)
+const hostUrl = state('https://statushq.org')
+const keyHint = state('')
+const projectName = state('')
+const appVersion = state('1.0.2')
+const profiles = state([])
+const activeProfileId = state('')
+
+const formUrl = state('https://statushq.org')
+const formKey = state('')
+const saving = state(false)
+const statusMessage = state('')
+const errorMessage = state('')
+const connectFlow = state(null)
+let pollTimer = null
+
+const updateStatus = state({ state: 'idle', currentVersion: '1.0.2', selfUpdating: true })
+
+const REFRESH_OPTIONS = [
+  { value: '15', label: 'Every 15 seconds' },
+  { value: '30', label: 'Every 30 seconds' },
+  { value: '60', label: 'Every minute' },
+  { value: '300', label: 'Every 5 minutes' },
+]
+
+const SORT_OPTIONS = [
+  { value: 'status', label: 'Health status' },
+  { value: 'latency', label: 'Slowest latency' },
+  { value: 'uptime', label: 'Lowest uptime' },
+  { value: 'name', label: 'Alphabetical' },
+]
+
+const SHORTCUTS = [
+  { label: 'Settings', keys: `${MOD},`, note: 'Open this System Settings window' },
+  { label: 'Overview', keys: `${MOD}1`, note: 'Switch to Overview dashboard' },
+  { label: 'Monitors', keys: `${MOD}2`, note: 'Open Monitors directory' },
+  { label: 'Incidents', keys: `${MOD}3`, note: 'Open Incidents feed' },
+  { label: 'Usage & Connect', keys: `${MOD}4`, note: 'View plan meters and connection' },
+  { label: 'Refresh Now', keys: `${MOD}R`, note: 'Reload monitors, incidents, and usage' },
+  { label: 'Search Monitors', keys: '/', note: 'Focus monitor search filter' },
+  { label: 'Search Settings', keys: `${MOD}F`, note: 'Search settings in this window' },
+]
+
+function showNotice(text) {
+  statusMessage.set(text)
+  setTimeout(() => {
+    if (statusMessage() === text)
+      statusMessage.set('')
+  }, 3500)
+}
+
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+async function apiJson(path, init = {}) {
+  const res = await fetch(path, {
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    ...init,
+  })
+  const text = await res.text()
+  let data = {}
+  try {
+    data = text ? JSON.parse(text) : {}
+  }
+  catch {
+    data = { error: text }
+  }
+  if (!res.ok)
+    throw new Error(data.error || `Request failed (${res.status})`)
+  return data
+}
+
+async function loadState() {
+  try {
+    const data = await apiJson('/__desktop/state')
+    connected.set(Boolean(data.connected))
+    if (data.url) {
+      hostUrl.set(data.url)
+      formUrl.set(data.url)
+    }
+    keyHint.set(data.keyHint || '')
+    projectName.set(data.projectName || '')
+    if (data.appVersion)
+      appVersion.set(data.appVersion)
+    profiles.set(Array.isArray(data.profiles) ? data.profiles : [])
+    activeProfileId.set(data.activeProfileId || '')
+  }
+  catch { /* ignore initial load error */ }
+}
+
+async function loadUpdate() {
+  try {
+    const res = await fetch('/__desktop/update', { credentials: 'same-origin' })
+    if (res.ok)
+      updateStatus.set(await res.json())
+  }
+  catch { /* ignore */ }
+}
+
+async function checkForUpdate() {
+  try {
+    const res = await fetch('/__desktop/update', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'check' }),
+    })
+    if (res.ok)
+      updateStatus.set(await res.json())
+  }
+  catch { /* ignore */ }
+}
+
+async function installUpdate() {
+  try {
+    const res = await fetch('/__desktop/update', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'install', acknowledge: true }),
+    })
+    if (res.ok)
+      updateStatus.set(await res.json())
+  }
+  catch { /* ignore */ }
+}
+
+async function relaunchApp() {
+  await restartToFinishUpdate()
+}
+
+function setAppearance(mode) {
+  const next = (mode === 'light' || mode === 'dark' || mode === 'auto') ? mode : 'auto'
+  appearance.set(next)
+  persistAppearance(next)
+  broadcastSettingsChange(CHANNEL, { type: 'appearance', appearance: next })
+}
+
+function setAutoRefresh(next) {
+  const enabled = Boolean(next)
+  autoRefresh.set(enabled)
+  writePref('statushq:autoRefresh', enabled)
+  broadcastSettingsChange(CHANNEL, { type: 'preferences' })
+}
+
+function setRefreshInterval(value) {
+  const seconds = Number(value) || 30
+  refreshInterval.set(String(seconds))
+  writePref('statushq:refreshInterval', seconds)
+  broadcastSettingsChange(CHANNEL, { type: 'preferences' })
+}
+
+function setDefaultSort(value) {
+  const next = String(value || 'status')
+  defaultSort.set(next)
+  writePref('statushq:defaultSort', next)
+  broadcastSettingsChange(CHANNEL, { type: 'preferences' })
+}
+
+async function switchWorkspace(id) {
+  errorMessage.set('')
+  try {
+    await apiJson('/__desktop/profiles/select', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    })
+    await loadState()
+    broadcastSettingsChange(CHANNEL, { type: 'workspace' })
+    showNotice('Switched active workspace.')
+  }
+  catch (err) {
+    errorMessage.set(err instanceof Error ? err.message : 'Unable to switch workspace.')
+  }
+}
+
+async function saveCredentials() {
+  errorMessage.set('')
+  saving.set(true)
+  try {
+    await apiJson('/__desktop/config', {
+      method: 'POST',
+      body: JSON.stringify({
+        url: formUrl().trim(),
+        readKey: formKey().trim(),
+      }),
+    })
+    formKey.set('')
+    await loadState()
+    broadcastSettingsChange(CHANNEL, { type: 'workspace' })
+    showNotice('Workspace credentials verified and saved.')
+  }
+  catch (err) {
+    errorMessage.set(err instanceof Error ? err.message : 'Failed to save credentials.')
+  }
+  finally {
+    saving.set(false)
+  }
+}
+
+async function disconnectWorkspace() {
+  errorMessage.set('')
+  stopPolling()
+  connectFlow.set(null)
+  try {
+    await apiJson('/__desktop/config', { method: 'DELETE' })
+    await loadState()
+    broadcastSettingsChange(CHANNEL, { type: 'workspace' })
+    showNotice('Disconnected from StatusHQ.')
+  }
+  catch (err) {
+    errorMessage.set(err instanceof Error ? err.message : 'Failed to disconnect.')
+  }
+}
+
+async function startBrowserConnect() {
+  errorMessage.set('')
+  stopPolling()
+  try {
+    const flow = await apiJson('/__desktop/connect/start', {
+      method: 'POST',
+      body: JSON.stringify({ url: formUrl().trim() || hostUrl() }),
+    })
+    connectFlow.set(flow)
+    if (flow.approveUrl)
+      void openExternal(flow.approveUrl)
+    pollTimer = setInterval(async () => {
+      try {
+        const res = await apiJson(`/__desktop/connect/poll?code=${encodeURIComponent(flow.code)}`)
+        if (res.status === 'approved') {
+          stopPolling()
+          connectFlow.set(null)
+          await loadState()
+          broadcastSettingsChange(CHANNEL, { type: 'workspace' })
+          showNotice('Connected via browser approval.')
+        }
+        else if (res.status === 'expired' || res.status === 'error') {
+          stopPolling()
+          connectFlow.set(null)
+          errorMessage.set(res.error || 'Connection code expired. Try again.')
+        }
+      }
+      catch { /* keep polling */ }
+    }, 2000)
+  }
+  catch (err) {
+    errorMessage.set(err instanceof Error ? err.message : 'Could not start browser sign-in.')
+  }
+}
+
+function appearanceDescription() {
+  const mode = appearance()
+  if (mode === 'auto')
+    return 'Automatically switches between Light and Dark to match macOS System Settings.'
+  return mode === 'dark' ? 'Always uses Dark appearance.' : 'Always uses Light appearance.'
+}
+
+function hostLabel() {
+  try {
+    return new URL(hostUrl()).host
+  }
+  catch {
+    return hostUrl()
+  }
+}
+
+let stopSync = null
+let stopMedia = null
+
+onMount(() => {
+  applyAppearance(appearance())
+  dragWindowFrom('[data-window-drag]')
+  void loadState()
+  void loadUpdate()
+
+  stopMedia = watchSystemAppearance(() => {
+    if (appearance() === 'auto')
+      applyAppearance('auto')
+  })
+
+  stopSync = onSettingsChange(CHANNEL, (msg) => {
+    if (msg.type === 'appearance' && msg.appearance) {
+      appearance.set(msg.appearance)
+      applyAppearance(msg.appearance)
+    }
+    else if (msg.type === 'workspace') {
+      void loadState()
+    }
+    else if (msg.type === 'reveal-pane' && msg.pane) {
+      pane.set(msg.pane)
+    }
+  })
+})
+
+onDestroy(() => {
+  stopPolling()
+  if (stopSync)
+    stopSync()
+  if (stopMedia)
+    stopMedia()
+})
+</script>
+
+@nolayout
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>StatusHQ Settings</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        -webkit-font-smoothing: antialiased;
+      }
+      .hq-account-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 7px 8px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--stx-mac-ink);
+        font: inherit;
+        text-align: left;
+        cursor: default;
+      }
+      .hq-account-btn:hover {
+        background: var(--stx-mac-hover);
+      }
+      .hq-account-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 9999px;
+        background: linear-gradient(145deg, #10b981, #059669);
+        color: #ffffff;
+        font-size: 16px;
+        flex: none;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .hq-account-meta {
+        min-width: 0;
+        flex: 1;
+      }
+      .hq-account-name {
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.25;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hq-account-sub {
+        font-size: 11px;
+        color: var(--stx-mac-ink-secondary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hq-mac-kbd {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: var(--stx-mac-well);
+        color: var(--stx-mac-ink);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .hq-mac-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .hq-mac-badge-ok {
+        background: color-mix(in srgb, #34c759 18%, transparent);
+        color: #1b8a3a;
+      }
+      .dark .hq-mac-badge-ok {
+        color: #4cd964;
+      }
+      .hq-mac-badge-muted {
+        background: var(--stx-mac-well);
+        color: var(--stx-mac-ink-secondary);
+      }
+      .hq-mac-value {
+        color: var(--stx-mac-ink-secondary);
+        font-size: 12.5px;
+      }
+      .hq-mac-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        color: var(--stx-mac-ink-secondary);
+      }
+      .hq-mac-field-wrap {
+        width: 240px;
+      }
+      .hq-mac-banner {
+        margin-bottom: 12px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      .hq-mac-banner-ok {
+        background: color-mix(in srgb, #34c759 16%, transparent);
+        color: #166534;
+      }
+      .dark .hq-mac-banner-ok {
+        color: #86efac;
+      }
+      .hq-mac-banner-err {
+        background: color-mix(in srgb, #ff3b30 15%, transparent);
+        color: #b91c1c;
+      }
+      .dark .hq-mac-banner-err {
+        color: #fca5a5;
+      }
+    </style>
+  </head>
+  <body>
+    <SettingsWindow id="statushq-settings" title="StatusHQ Settings" storageKey="statushq-settings" v-model:pane="pane">
+      <template #account>
+        <button type="button" class="hq-account-btn" @click="pane.set('connection')">
+          <span class="hq-account-avatar" aria-hidden="true">
+            <span class="i-f7-waveform-path-ecg"></span>
+          </span>
+          <span class="hq-account-meta">
+            <span class="hq-account-name block">{{ projectName() || 'StatusHQ' }}</span>
+            <span class="hq-account-sub block">{{ connected() ? hostLabel() : 'Not Connected' }}</span>
+          </span>
+        </button>
+      </template>
+
+      <template #sidebar>
+        <SettingsSidebarGroup>
+          <SettingsSidebarItem id="general" label="General" icon="i-f7-gear-alt-fill" symbol="gearshape.fill" tone="grey" keywords="refresh interval sort shortcuts" />
+          <SettingsSidebarItem id="appearance" label="Appearance" icon="i-f7-circle-lefthalf-fill" symbol="circle.lefthalf.filled" tone="ink" keywords="theme light dark auto" />
+        </SettingsSidebarGroup>
+        <SettingsSidebarGroup>
+          <SettingsSidebarItem id="workspaces" label="Workspaces" icon="i-f7-rectangle-stack-fill" symbol="square.stack.3d.up.fill" tone="indigo" keywords="profiles switch buddy project" />
+          <SettingsSidebarItem id="connection" label="Connection" icon="i-f7-link" symbol="link" tone="green" keywords="api read key token server host sign in" />
+        </SettingsSidebarGroup>
+        <SettingsSidebarGroup>
+          <SettingsSidebarItem id="updates" label="Software Update" icon="i-f7-arrow-down-circle-fill" symbol="arrow.down.circle.fill" tone="blue" keywords="version upgrade release ed25519" />
+          <SettingsSidebarItem id="about" label="About" icon="i-f7-info-circle-fill" symbol="info.circle.fill" tone="grey" keywords="version bundle scheme pantry craft" />
+        </SettingsSidebarGroup>
+      </template>
+
+      <SettingsPane id="general" title="General" active>
+        <SettingsPaneHeader
+          icon="i-f7-gear-alt-fill"
+          symbol="gearshape.fill"
+          tone="grey"
+          title="General"
+          description="Control background polling, default monitor sorting, and keyboard shortcuts."
+        />
+
+        <SettingsGroup header="Sync & Refresh" footer="Live uptime, latency percentiles, and open incidents refresh automatically in the background.">
+          <SettingsRow label="Auto-refresh dashboard" setting="auto-refresh" keywords="poll sync live background">
+            <Switch variant="mac" :checked="autoRefresh()" @change="setAutoRefresh($event)" />
+          </SettingsRow>
+          <SettingsRow label="Refresh interval" setting="refresh-interval" keywords="seconds frequency polling">
+            <Select variant="mac" :value="refreshInterval()" :options="REFRESH_OPTIONS" @change="setRefreshInterval($event)" />
+          </SettingsRow>
+          <SettingsRow label="Default monitor sort" setting="default-sort" keywords="order health latency uptime">
+            <Select variant="mac" :value="defaultSort()" :options="SORT_OPTIONS" @change="setDefaultSort($event)" />
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup header="Shortcuts">
+          <SettingsRow label="Keyboard Shortcuts" description="View all macOS shortcuts for StatusHQ." setting="shortcuts" keywords="keys cmd command hotkeys" to="shortcuts" value="8" />
+        </SettingsGroup>
+      </SettingsPane>
+
+      <SettingsPane id="shortcuts" title="Keyboard Shortcuts" parent="general">
+        <SettingsGroup header="Navigation & Actions" footer="Shortcuts work anywhere in the main StatusHQ window.">
+          <SettingsRow :for="s in SHORTCUTS" :key="s.label" :label="s.label" :description="s.note">
+            <span class="hq-mac-kbd">{{ s.keys }}</span>
+          </SettingsRow>
+        </SettingsGroup>
+      </SettingsPane>
+
+      <SettingsPane id="appearance" title="Appearance">
+        <SettingsPaneHeader
+          icon="i-f7-circle-lefthalf-fill"
+          symbol="circle.lefthalf.filled"
+          tone="ink"
+          title="Appearance"
+          description="Choose whether StatusHQ follows macOS or stays in Light or Dark mode."
+        />
+
+        <SettingsGroup :footer="appearanceDescription()">
+          <SettingsRow label="Appearance" setting="appearance" keywords="theme light dark auto system" layout="stacked">
+            <AppearancePicker :value="appearance()" label="Appearance" @change="setAppearance($event)" />
+          </SettingsRow>
+        </SettingsGroup>
+      </SettingsPane>
+
+      <SettingsPane id="workspaces" title="Workspaces">
+        <SettingsPaneHeader
+          icon="i-f7-rectangle-stack-fill"
+          symbol="square.stack.3d.up.fill"
+          tone="indigo"
+          title="Workspaces"
+          description="Switch between StatusHQ projects synced from Stacks apps via buddy hq:open."
+        />
+
+        @if(statusMessage())
+          <div class="hq-mac-banner hq-mac-banner-ok">{{ statusMessage() }}</div>
+        @endif
+        @if(errorMessage())
+          <div class="hq-mac-banner hq-mac-banner-err">{{ errorMessage() }}</div>
+        @endif
+
+        <SettingsGroup header="Available Workspaces" footer="Run `buddy hq:open --sync` in any Stacks project to register its read-only profile in ~/.config/stacks/hq-desktop.json.">
+          <SettingsRow :if="profiles().length === 0" label="No saved workspaces" description="Connect a workspace in Connection or run buddy hq:open --sync." />
+          <SettingsRow
+            :for="p in profiles()"
+            :key="p.id"
+            :label="p.name || 'StatusHQ'"
+            :description="`${p.url} (${p.source || 'saved'})`"
+            multiline
+          >
+            @if(activeProfileId() === p.id)
+              <span class="hq-mac-badge hq-mac-badge-ok">Active</span>
+            @else
+              <Button appearance="mac" @click="switchWorkspace(p.id)">Switch</Button>
+            @endif
+          </SettingsRow>
+        </SettingsGroup>
+      </SettingsPane>
+
+      <SettingsPane id="connection" title="Connection">
+        <SettingsPaneHeader
+          icon="i-f7-link"
+          symbol="link"
+          tone="green"
+          title="Connection"
+          description="Connect StatusHQ with a read-only API key stored locally with 0600 permissions."
+        />
+
+        @if(statusMessage())
+          <div class="hq-mac-banner hq-mac-banner-ok">{{ statusMessage() }}</div>
+        @endif
+        @if(errorMessage())
+          <div class="hq-mac-banner hq-mac-banner-err">{{ errorMessage() }}</div>
+        @endif
+
+        <SettingsGroup header="Status">
+          <SettingsRow label="Connection" setting="connection-status" keywords="linked online">
+            <span class="hq-mac-badge" :class="connected() ? 'hq-mac-badge-ok' : 'hq-mac-badge-muted'">
+              {{ connected() ? 'Connected' : 'Not Connected' }}
+            </span>
+          </SettingsRow>
+          <SettingsRow :if="connected()" label="Active Key" setting="key-hint" keywords="token secret masked">
+            <span class="hq-mac-mono">{{ keyHint() || 'Configured' }}</span>
+          </SettingsRow>
+          <SettingsRow label="Sign in with Browser" description="Approve a read-only desktop key in your browser." setting="browser-connect" keywords="oauth login approve" multiline>
+            <Button appearance="mac" variant="primary" @click="startBrowserConnect()">
+              {{ connectFlow() ? 'Waiting…' : 'Sign In…' }}
+            </Button>
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup header="Manual Credentials" footer="Read keys can inspect monitors, uptime, and incidents but never modify production checks.">
+          <SettingsRow label="Server URL" setting="server-url" keywords="host endpoint">
+            <div class="hq-mac-field-wrap">
+              <TextInput variant="mac" :value="formUrl()" placeholder="https://statushq.org" @input="formUrl.set($event)" />
+            </div>
+          </SettingsRow>
+          <SettingsRow label="Read Key" setting="read-key" keywords="api key token secret">
+            <div class="hq-mac-field-wrap">
+              <PasswordInput variant="mac" :value="formKey()" :placeholder="keyHint() || 'shq_read_…'" @input="formKey.set($event)" />
+            </div>
+          </SettingsRow>
+          <SettingsRow label="Verify & Save" description="Validate against the StatusHQ API and persist locally.">
+            <Button appearance="mac" variant="primary" :disabled="saving() || !formKey().trim()" @click="saveCredentials()">
+              {{ saving() ? 'Saving…' : 'Save Key' }}
+            </Button>
+          </SettingsRow>
+        </SettingsGroup>
+
+        @if(connected())
+          <SettingsGroup>
+            <SettingsRow label="Disconnect Workspace" description="Removes the locally stored read key from this Mac." setting="disconnect" destructive>
+              <Button appearance="mac" variant="danger" @click="disconnectWorkspace()">Disconnect</Button>
+            </SettingsRow>
+          </SettingsGroup>
+        @endif
+      </SettingsPane>
+
+      <SettingsPane id="updates" title="Software Update">
+        <SettingsPaneHeader
+          icon="i-f7-arrow-down-circle-fill"
+          symbol="arrow.down.circle.fill"
+          tone="blue"
+          title="Software Update"
+          description="Signed Ed25519 manifests verified against the embedded public key before installation."
+        />
+
+        <SettingsGroup>
+          <SettingsUpdateRow
+            appName="StatusHQ"
+            :status="updateStatus()"
+            @check="checkForUpdate()"
+            @install="installUpdate()"
+            @relaunch="relaunchApp()"
+          />
+        </SettingsGroup>
+
+        <SettingsGroup header="Release Feed" footer="Automatic checks run every 12 hours while StatusHQ is open.">
+          <SettingsRow label="Channel" setting="update-channel" keywords="stable beta">
+            <span class="hq-mac-value">Stable</span>
+          </SettingsRow>
+          <SettingsRow label="Signature" setting="update-signature" keywords="ed25519 developer id">
+            <span class="hq-mac-value">Ed25519 + Developer ID</span>
+          </SettingsRow>
+          <SettingsRow label="Feed URL" setting="update-feed" keywords="endpoint url">
+            <span class="hq-mac-mono">statushq.org/api/updates</span>
+          </SettingsRow>
+        </SettingsGroup>
+      </SettingsPane>
+
+      <SettingsPane id="about" title="About">
+        <SettingsPaneHeader
+          icon="i-f7-waveform-path-ecg"
+          symbol="waveform.path.ecg"
+          tone="green"
+          title="StatusHQ"
+          description="Native uptime monitoring, latency telemetry, and incident console for macOS."
+        />
+
+        <SettingsGroup>
+          <SettingsRow label="Version" setting="version" keywords="build release">
+            <span class="hq-mac-value">{{ appVersion() }}</span>
+          </SettingsRow>
+          <SettingsRow label="Bundle Identifier" setting="bundle-id" keywords="macos app id">
+            <span class="hq-mac-mono">org.statushq.desktop</span>
+          </SettingsRow>
+          <SettingsRow label="URL Scheme" setting="url-scheme" keywords="deep link protocol">
+            <span class="hq-mac-mono">statushq://</span>
+          </SettingsRow>
+          <SettingsRow label="Distribution" setting="distribution" keywords="pantry registry">
+            <span class="hq-mac-value">Pantry (registry.pantry.dev)</span>
+          </SettingsRow>
+          <SettingsRow label="Acknowledgements" to="acknowledgements" />
+        </SettingsGroup>
+
+        <SettingsGroup>
+          <SettingsRow label="Web Dashboard" description="Open StatusHQ in your default browser." setting="web-dashboard">
+            <Button appearance="mac" @click="openExternal(hostUrl() + '/dashboard')">Open…</Button>
+          </SettingsRow>
+          <SettingsRow label="Copy Diagnostics" description="Copy version and host summary to the clipboard." setting="copy-diagnostics">
+            <Button appearance="mac" @click="copyText(`StatusHQ ${appVersion()} (${hostUrl()})`).then(() => showNotice('Copied diagnostics.'))">Copy</Button>
+          </SettingsRow>
+        </SettingsGroup>
+      </SettingsPane>
+
+      <SettingsPane id="acknowledgements" title="Acknowledgements" parent="about">
+        <SettingsGroup header="Built With">
+          <SettingsRow label="Stacks Framework" description="Full-stack TypeScript runtime and desktop builder" />
+          <SettingsRow label="STX & @stacksjs/components" description="macOS 26 System Settings UI family and signals runtime" />
+          <SettingsRow label="Craft" description="Native WKWebView windowing, vibrancy, and AppKit bridge" />
+          <SettingsRow label="Pantry" description="Binary distribution and malware-scanned package delivery" />
+        </SettingsGroup>
+      </SettingsPane>
+    </SettingsWindow>
+  </body>
+</html>

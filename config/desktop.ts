@@ -1,0 +1,79 @@
+import type { DesktopConfig } from '@stacksjs/types'
+import process from 'node:process'
+
+const envVars = typeof Bun !== 'undefined' ? Bun.env : process.env
+
+const config: DesktopConfig = {
+  macos: {
+    appName: 'StatusHQ',
+    bundleId: 'org.statushq.app',
+    teamId: envVars.APPLE_TEAM_ID || '3JJRNQW6B7',
+    version: envVars.MACOS_APP_VERSION || '1.0.0',
+    buildNumber: envVars.APPLE_BUILD_NUMBER || '1',
+    minimumSystemVersion: '13.0',
+    category: 'public.app-category.developer-tools',
+    url: envVars.STATUSHQ_URL || 'https://statushq.org',
+    nativeScreens: ['Main'],
+    nativeScreensDir: 'resources/native/desktop',
+    initialScreen: 'Main',
+    urlSchemes: ['statushq'],
+    window: { width: 1180, height: 760, minWidth: 840, minHeight: 540 },
+    icon: 'resources/desktop/icon.png',
+    sandbox: true,
+    privacy: {
+      tracking: false,
+      collectedDataTypes: [],
+      accessedApiTypes: [
+        {
+          type: 'NSPrivacyAccessedAPICategoryUserDefaults',
+          reasons: ['CA92.1'],
+        },
+      ],
+    },
+  },
+  webview: {
+    appName: 'StatusHQ',
+    appId: 'org.statushq.desktop',
+    version: '1.0.2',
+    description: 'Native uptime monitoring, latency telemetry, and incident response dashboard for StatusHQ.',
+    homepage: 'https://statushq.org',
+    icon: 'resources/desktop/icon.png',
+    window: {
+      title: 'StatusHQ',
+      width: 1280,
+      height: 820,
+      titlebarHidden: true,
+      arguments: [
+        '--frame-autosave', 'statushq-main',
+        '--persistent-storage',
+        '--no-web-chrome-controls',
+        '--web-sidebar-material',
+        '--web-sidebar-width', '224',
+      ],
+    },
+    agent: {
+      entry: 'app/Desktop/Agent.ts',
+      views: 'resources/desktop',
+    },
+    urlSchemes: ['statushq'],
+    updates: {
+      feedUrl: 'https://statushq.org/api/updates',
+      publicKeys: {
+        main: 'ed25519-public:MCowBQYDK2VwAyEA6xdCbPmPCuEMJ3J76t_T53REpevj0XXmIGH1BSsJ1MI',
+      },
+      channel: 'stable',
+      disk: 'local',
+      checkEveryHours: 12,
+    },
+    macos: {
+      bundleId: 'org.statushq.desktop',
+      minimumSystemVersion: '15.0',
+      category: 'public.app-category.developer-tools',
+    },
+    linux: {
+      categories: ['Development', 'Network'],
+    },
+  },
+}
+
+export default config

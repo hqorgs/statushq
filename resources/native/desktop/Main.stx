@@ -1,0 +1,272 @@
+<script client>
+import type { StatusIncident, StatusMonitor, StatusProfile, StatusSummary, StatusUsageMeter } from '../status-client'
+import {
+  activeProfile,
+  DEFAULT_STATUS_URL,
+  fetchStatusDashboard,
+  formatCount,
+  loadProfiles,
+  maskStatusKey,
+  openExternalUrl,
+  pollBrowserConnect,
+  readEventText,
+  removeProfile,
+  selectProfile,
+  startBrowserConnect,
+  verifyAndSaveKey,
+} from '../status-client'
+
+const activeSection = state<'monitors' | 'incidents' | 'quotas' | 'settings'>('monitors')
+const profile = state<StatusProfile | null>(activeProfile())
+const profiles = state<StatusProfile[]>(loadProfiles().profiles)
+const loading = state(false)
+const errorText = state('')
+const fetchedAt = state('')
+const monitors = state<StatusMonitor[]>([])
+const incidents = state<StatusIncident[]>([])
+const usage = state<StatusUsageMeter[]>([])
+const summary = state<StatusSummary>({ total: 0, up: 0, degraded: 0, down: 0, avgUptimePercent: null, avgResponseMs: null, openIncidents: 0 })
+
+const formUrl = state(profile()?.url || DEFAULT_STATUS_URL)
+const formName = state('')
+const formKey = state('')
+const formNotice = state('')
+let pollTimer: ReturnType<typeof setInterval> | null = null
+
+const sidebarSections = derived(() => [
+  {
+    id: 'workspace',
+    title: 'StatusHQ',
+    items: [
+      { id: 'monitors', title: 'Monitors', symbol: 'waveform.path.ecg' },
+      { id: 'incidents', title: 'Incidents', symbol: 'exclamationmark.triangle.fill' },
+      { id: 'quotas', title: 'Quotas', symbol: 'gauge.with.dots.needle.67percent' },
+      { id: 'settings', title: 'Connection', symbol: 'gearshape.fill' },
+    ],
+  },
+])
+
+function stopPolling(): void {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+async function refresh(): Promise<void> {
+  const current = activeProfile()
+  profile.set(current)
+  profiles.set(loadProfiles().profiles)
+  if (!current)
+    return
+  loading.set(true)
+  errorText.set('')
+  try {
+    const data = await fetchStatusDashboard(current)
+    monitors.set(data.monitors)
+    incidents.set(data.incidents)
+    summary.set(data.summary)
+    usage.set(data.usage)
+    fetchedAt.set(data.fetchedAt)
+  }
+  catch (err) {
+    errorText.set(err instanceof Error ? err.message : 'Failed to load StatusHQ monitors.')
+  }
+  finally {
+    loading.set(false)
+  }
+}
+
+async function saveManualKey(): Promise<void> {
+  formNotice.set('')
+  try {
+    const res = await verifyAndSaveKey(formUrl(), formKey(), formName())
+    profile.set(res.profile)
+    profiles.set(loadProfiles().profiles)
+    formKey.set('')
+    formNotice.set(`Connected to ${res.profile.url}`)
+    activeSection.set('monitors')
+    await refresh()
+  }
+  catch (err) {
+    formNotice.set(err instanceof Error ? err.message : 'Could not connect.')
+  }
+}
+
+async function beginConnect(): Promise<void> {
+  formNotice.set('')
+  stopPolling()
+  try {
+    const session = await startBrowserConnect(formUrl(), 'StatusHQ macOS')
+    openExternalUrl(session.approveUrl)
+    formNotice.set(`Opened browser approval (code ${session.code})...`)
+    pollTimer = setInterval(async () => {
+      const res = await pollBrowserConnect(session)
+      if (res.status === 'approved' && res.profile) {
+        stopPolling()
+        profile.set(res.profile)
+        profiles.set(loadProfiles().profiles)
+        formNotice.set(`Connected to ${res.profile.url}`)
+        activeSection.set('monitors')
+        await refresh()
+      }
+      else if (res.status === 'expired') {
+        stopPolling()
+        formNotice.set('Browser sign-in expired. Try again.')
+      }
+    }, 2500)
+  }
+  catch (err) {
+    formNotice.set(err instanceof Error ? err.message : 'Could not start browser sign-in.')
+  }
+}
+
+function pickSection(event: unknown): void {
+  const val = readEventText(event)
+  if (val === 'monitors' || val === 'incidents' || val === 'quotas' || val === 'settings')
+    activeSection.set(val)
+}
+
+function chooseProfile(id: string): void {
+  selectProfile(id)
+  void refresh()
+}
+
+function disconnectProfile(id: string): void {
+  removeProfile(id)
+  profile.set(activeProfile())
+  profiles.set(loadProfiles().profiles)
+  if (profile())
+    void refresh()
+}
+
+onMount(() => {
+  if (profile())
+    void refresh()
+  return () => stopPolling()
+})
+</script>
+
+<View class="flex-1 flex-row" testID="statushq-main">
+  <View class="flex-col shrink-0 w-[224px] border-r" style="border-color: separator" material="sidebar">
+    <View class="flex-row gap-[8px] items-center px-[16px] pt-[16px] pb-[8px]">
+      <Icon symbol="waveform.path.ecg" class="h-[18px] w-[18px]" style="color: #10b981" />
+      <Text class="font-bold text-[15px]" :text="'StatusHQ'" />
+    </View>
+    <NativeSidebar class="flex-1" rowHeight="28" labelFontSize="14" :sections="sidebarSections()" :selected="activeSection()" @change="pickSection($event)" />
+    <View class="flex-row items-center px-[12px] h-[40px] border-t" style="border-color: separator">
+      <Text class="flex-1 text-[11px]" style="color: secondaryLabel" :numberOfLines="1" :text="profile() ? profile()!.name : 'Not connected'" />
+      <Button title="Refresh" symbol="arrow.clockwise" variant="ghost" class="text-[12px]" @click="refresh()" />
+    </View>
+  </View>
+
+  <ScrollView class="flex-1">
+    <View class="flex-col gap-[16px] p-[28px]">
+      <View class="flex-row items-center justify-between">
+        <View class="flex-col gap-[2px]">
+          <Text class="font-bold text-[22px]" :text="activeSection() === 'monitors' ? 'Uptime Monitors' : activeSection() === 'incidents' ? 'Incidents' : activeSection() === 'quotas' ? 'Quotas' : 'Connection'" />
+          <Text class="text-[12px]" style="color: secondaryLabel" :text="fetchedAt() ? ('Updated ' + fetchedAt()) : (profile() ? profile()!.url : 'Connect your StatusHQ workspace')" />
+        </View>
+        <Button :if="profile()" title="Refresh" symbol="arrow.clockwise" @click="refresh()" />
+      </View>
+
+      <View :if="errorText()" class="p-[12px] border rounded-[10px]" style="border-color: #ef4444">
+        <Text class="text-[13px]" style="color: #ef4444" :text="errorText()" />
+      </View>
+
+      <View :if="!profile() && activeSection() !== 'settings'" class="flex-col gap-[10px] p-[20px] border rounded-[12px]" style="border-color: separator">
+        <Text class="font-semibold text-[15px]" :text="'Connect your StatusHQ workspace'" />
+        <Text class="text-[13px]" style="color: secondaryLabel" :text="'Sign in with your browser or paste a shq_read_ key to monitor endpoint uptime, latency, and active incidents.'" />
+        <View class="flex-row gap-[8px] pt-[4px]">
+          <Button title="Sign In with Browser" symbol="safari" @click="beginConnect()" />
+          <Button title="Enter Read Key" symbol="key.fill" variant="ghost" @click="activeSection.set('settings')" />
+        </View>
+      </View>
+
+      <View :if="profile() && activeSection() === 'monitors'" class="flex-col gap-[14px]">
+        <View class="flex-row gap-[12px]">
+          <View class="flex-1 flex-col gap-[4px] p-[16px] border rounded-[12px]" style="border-color: separator">
+            <Text class="text-[12px]" style="color: secondaryLabel" :text="'Up'" />
+            <Text class="font-bold text-[24px]" style="color: #10b981" :text="String(summary().up)" />
+          </View>
+          <View class="flex-1 flex-col gap-[4px] p-[16px] border rounded-[12px]" style="border-color: separator">
+            <Text class="text-[12px]" style="color: secondaryLabel" :text="'Down'" />
+            <Text class="font-bold text-[24px]" :style="{ color: summary().down > 0 ? '#ef4444' : 'label' }" :text="String(summary().down)" />
+          </View>
+          <View class="flex-1 flex-col gap-[4px] p-[16px] border rounded-[12px]" style="border-color: separator">
+            <Text class="text-[12px]" style="color: secondaryLabel" :text="'Avg Uptime'" />
+            <Text class="font-bold text-[24px]" :text="summary().avgUptimePercent !== null ? (summary().avgUptimePercent + '%') : '--'" />
+          </View>
+          <View class="flex-1 flex-col gap-[4px] p-[16px] border rounded-[12px]" style="border-color: separator">
+            <Text class="text-[12px]" style="color: secondaryLabel" :text="'Latency'" />
+            <Text class="font-bold text-[24px]" :text="summary().avgResponseMs !== null ? (summary().avgResponseMs + 'ms') : '--'" />
+          </View>
+        </View>
+
+        <View class="flex-col gap-[8px] p-[16px] border rounded-[12px]" style="border-color: separator">
+          <Text class="font-semibold text-[14px]" :text="'Monitored Endpoints'" />
+          <Text :if="monitors().length === 0" class="text-[13px]" style="color: secondaryLabel" :text="'No monitors configured yet.'" />
+          <View :for="mon in monitors()" :key="mon.id" class="flex-row items-center justify-between py-[8px] border-t" style="border-color: separator">
+            <View class="flex-col flex-1 min-w-0 pr-[12px]">
+              <Text class="font-medium text-[13px]" :numberOfLines="1" :text="mon.name" />
+              <Text class="text-[11px]" style="color: secondaryLabel" :numberOfLines="1" :text="mon.url" />
+            </View>
+            <Text class="text-[12px] font-semibold" :style="{ color: mon.status === 'up' ? '#10b981' : mon.status === 'down' ? '#ef4444' : '#f59e0b' }" :text="mon.status.toUpperCase() + (mon.lastResponseMs !== null ? (' · ' + mon.lastResponseMs + 'ms') : '')" />
+          </View>
+        </View>
+      </View>
+
+      <View :if="profile() && activeSection() === 'incidents'" class="flex-col gap-[8px] p-[16px] border rounded-[12px]" style="border-color: separator">
+        <Text class="font-semibold text-[14px]" :text="'Recent Incidents'" />
+        <Text :if="incidents().length === 0" class="text-[13px]" style="color: secondaryLabel" :text="'All systems operational — no incidents.'" />
+        <View :for="inc in incidents()" :key="inc.id" class="flex-row items-center justify-between py-[8px] border-t" style="border-color: separator">
+          <View class="flex-col flex-1 min-w-0 pr-[12px]">
+            <Text class="font-medium text-[13px]" :numberOfLines="1" :text="inc.monitorName" />
+            <Text class="text-[11px]" style="color: secondaryLabel" :numberOfLines="1" :text="inc.cause || inc.status" />
+          </View>
+          <Text class="text-[12px]" style="color: #ef4444" :text="inc.status" />
+        </View>
+      </View>
+
+      <View :if="profile() && activeSection() === 'quotas'" class="flex-col gap-[8px] p-[16px] border rounded-[12px]" style="border-color: separator">
+        <Text class="font-semibold text-[14px]" :text="'Workspace Quotas'" />
+        <Text :if="usage().length === 0" class="text-[13px]" style="color: secondaryLabel" :text="'No usage meters reported yet.'" />
+        <View :for="m in usage()" :key="m.label" class="flex-row items-center justify-between py-[8px] border-t" style="border-color: separator">
+          <Text class="font-medium text-[13px]" :text="m.label" />
+          <Text class="text-[13px]" style="color: secondaryLabel" :text="m.limit !== null ? (formatCount(m.used) + ' / ' + formatCount(m.limit)) : formatCount(m.used)" />
+        </View>
+      </View>
+
+      <View :if="activeSection() === 'settings'" class="flex-col gap-[14px]">
+        <View class="flex-col gap-[10px] p-[16px] border rounded-[12px]" style="border-color: separator">
+          <Text class="font-semibold text-[14px]" :text="'Connect StatusHQ Workspace'" />
+          <Text class="text-[12px]" style="color: secondaryLabel" :text="'Host URL'" />
+          <TextInput class="h-[32px] text-[13px]" placeholder="https://statushq.org" :value="formUrl()" @input="formUrl.set(readEventText($event))" />
+          <Text class="text-[12px]" style="color: secondaryLabel" :text="'Workspace Name (optional)'" />
+          <TextInput class="h-[32px] text-[13px]" placeholder="Production" :value="formName()" @input="formName.set(readEventText($event))" />
+          <Text class="text-[12px]" style="color: secondaryLabel" :text="'Read Key (shq_read_...)'" />
+          <TextInput class="h-[32px] text-[13px]" placeholder="shq_read_..." :value="formKey()" @input="formKey.set(readEventText($event))" />
+          <View class="flex-row gap-[8px] pt-[6px]">
+            <Button title="Save Key" symbol="checkmark.circle.fill" @click="saveManualKey()" />
+            <Button title="Browser Sign-In" symbol="safari" variant="ghost" @click="beginConnect()" />
+          </View>
+          <Text :if="formNotice()" class="text-[12px]" style="color: secondaryLabel" :text="formNotice()" />
+        </View>
+
+        <View :if="profiles().length > 0" class="flex-col gap-[8px] p-[16px] border rounded-[12px]" style="border-color: separator">
+          <Text class="font-semibold text-[14px]" :text="'Saved Workspaces'" />
+          <View :for="item in profiles()" :key="item.id" class="flex-row items-center justify-between py-[8px] border-t" style="border-color: separator">
+            <View class="flex-col">
+              <Text class="font-medium text-[13px]" :text="item.name" />
+              <Text class="text-[11px]" style="color: secondaryLabel" :text="item.url + ' · ' + maskStatusKey(item.readKey)" />
+            </View>
+            <View class="flex-row gap-[8px]">
+              <Button title="Use" variant="ghost" @click="chooseProfile(item.id)" />
+              <Button title="Remove" variant="ghost" @click="disconnectProfile(item.id)" />
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+  </ScrollView>
+</View>

@@ -1,0 +1,327 @@
+export interface StatusProfile {
+  id: string
+  name: string
+  url: string
+  readKey: string
+  createdAt: string
+}
+
+export interface StatusMonitor {
+  id: string
+  name: string
+  url: string
+  status: string
+  uptimePercent: number | null
+  avgResponseMs: number | null
+  lastResponseMs: number | null
+}
+
+export interface StatusIncident {
+  id: string
+  monitorName: string
+  status: string
+  cause: string | null
+  startedAt: string | null
+}
+
+export interface StatusSummary {
+  total: number
+  up: number
+  degraded: number
+  down: number
+  avgUptimePercent: number | null
+  avgResponseMs: number | null
+  openIncidents: number
+}
+
+export interface StatusUsageMeter {
+  label: string
+  used: number
+  limit: number | null
+}
+
+export interface StatusConnectSession {
+  host: string
+  code: string
+  approveUrl: string
+}
+
+export const DEFAULT_STATUS_URL = 'https://statushq.org'
+const STORAGE_KEY = 'statushq.native.profiles.v1'
+
+interface StoredProfiles {
+  activeId: string
+  profiles: StatusProfile[]
+}
+
+function craftHandle(): any {
+  return (globalThis as Record<string, any>).craft ?? null
+}
+
+function readRawStorage(key: string): string | null {
+  try {
+    const craft = craftHandle()
+    if (craft?.storage?.get) {
+      const val = craft.storage.get(key)
+      if (typeof val === 'string' && val.length > 0)
+        return val
+    }
+    if (typeof localStorage !== 'undefined')
+      return localStorage.getItem(key)
+  }
+  catch {}
+  return null
+}
+
+function writeRawStorage(key: string, value: string): void {
+  try {
+    const craft = craftHandle()
+    if (craft?.storage?.set)
+      craft.storage.set(key, value)
+    if (typeof localStorage !== 'undefined')
+      localStorage.setItem(key, value)
+  }
+  catch {}
+}
+
+export function normalizeStatusHost(raw: string | undefined | null): string {
+  const trimmed = String(raw ?? '').trim() || DEFAULT_STATUS_URL
+  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  const parsed = new URL(withProto)
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')
+    throw new Error('URL must start with https:// or http://')
+  return parsed.origin
+}
+
+export function maskStatusKey(key: string): string {
+  const k = key.trim()
+  if (k.length <= 12)
+    return k ? `${k.slice(0, 4)}...` : ''
+  return `${k.slice(0, 10)}...${k.slice(-4)}`
+}
+
+export function loadProfiles(): StoredProfiles {
+  const raw = readRawStorage(STORAGE_KEY)
+  if (!raw)
+    return { activeId: '', profiles: [] }
+  try {
+    const parsed = JSON.parse(raw) as Partial<StoredProfiles>
+    const profiles = Array.isArray(parsed.profiles) ? parsed.profiles.filter(p => p && p.id && p.url && p.readKey) : []
+    const activeId = parsed.activeId && profiles.some(p => p.id === parsed.activeId)
+      ? parsed.activeId
+      : (profiles[0]?.id ?? '')
+    return { activeId, profiles }
+  }
+  catch {
+    return { activeId: '', profiles: [] }
+  }
+}
+
+export function saveProfiles(store: StoredProfiles): void {
+  writeRawStorage(STORAGE_KEY, JSON.stringify(store))
+}
+
+export function activeProfile(): StatusProfile | null {
+  const store = loadProfiles()
+  return store.profiles.find(p => p.id === store.activeId) ?? store.profiles[0] ?? null
+}
+
+export function upsertProfile(input: { url: string, readKey: string, name?: string }): StatusProfile {
+  const url = normalizeStatusHost(input.url)
+  const readKey = input.readKey.trim()
+  const name = (input.name ?? '').trim() || new URL(url).hostname
+  const store = loadProfiles()
+  const existing = store.profiles.find(p => p.url === url)
+  if (existing) {
+    existing.readKey = readKey
+    existing.name = name
+    store.activeId = existing.id
+    saveProfiles(store)
+    return existing
+  }
+  const created: StatusProfile = {
+    id: `shq-${Date.now().toString(36)}`,
+    name,
+    url,
+    readKey,
+    createdAt: new Date().toISOString(),
+  }
+  store.profiles.push(created)
+  store.activeId = created.id
+  saveProfiles(store)
+  return created
+}
+
+export function selectProfile(id: string): StatusProfile | null {
+  const store = loadProfiles()
+  const target = store.profiles.find(p => p.id === id)
+  if (!target)
+    return null
+  store.activeId = target.id
+  saveProfiles(store)
+  return target
+}
+
+export function removeProfile(id?: string): void {
+  const store = loadProfiles()
+  const targetId = id || store.activeId
+  store.profiles = store.profiles.filter(p => p.id !== targetId)
+  store.activeId = store.profiles[0]?.id ?? ''
+  saveProfiles(store)
+}
+
+export function triggerHaptic(kind: 'selection' | 'success' | 'error' = 'selection'): void {
+  try {
+    const haptics = craftHandle()?.haptics
+    if (!haptics)
+      return
+    if (kind === 'selection' && haptics.selection)
+      haptics.selection()
+    else if (kind === 'success' && haptics.notification)
+      haptics.notification('success')
+    else if (kind === 'error' && haptics.notification)
+      haptics.notification('error')
+  }
+  catch {}
+}
+
+export function openExternalUrl(url: string): void {
+  try {
+    const craft = craftHandle()
+    if (craft?.browser?.open) {
+      craft.browser.open(url)
+      return
+    }
+    if (craft?.shell?.openExternal) {
+      craft.shell.openExternal(url)
+      return
+    }
+    if (typeof window !== 'undefined' && window.open)
+      window.open(url, '_blank')
+  }
+  catch {}
+}
+
+export function readEventText(e: unknown): string {
+  if (typeof e === 'string')
+    return e
+  const obj = e as { value?: string, text?: string, target?: { value?: string } } | null
+  return String(obj?.value ?? obj?.text ?? obj?.target?.value ?? '')
+}
+
+async function apiGet(host: string, path: string, readKey: string, fetcher: typeof fetch = globalThis.fetch): Promise<{ ok: boolean, status: number, body: any }> {
+  const res = await fetcher(`${host}${path}`, {
+    headers: { Authorization: `Bearer ${readKey}`, Accept: 'application/json' },
+  })
+  const body = await res.json().catch(() => null)
+  return { ok: res.ok, status: res.status, body }
+}
+
+export function parseUsageMeters(payload: any): StatusUsageMeter[] {
+  const list = Array.isArray(payload?.meters) ? payload.meters : (Array.isArray(payload?.usage) ? payload.usage : null)
+  if (!list)
+    return []
+  return list.map((m: any) => ({
+    label: String(m.label ?? m.name ?? m.key ?? 'Meter'),
+    used: Number(m.used ?? m.current ?? 0) || 0,
+    limit: m.limit != null ? Number(m.limit) : null,
+  }))
+}
+
+export async function verifyAndSaveKey(
+  urlInput: string,
+  readKey: string,
+  name?: string,
+  fetcher: typeof fetch = globalThis.fetch,
+): Promise<{ profile: StatusProfile, usage: StatusUsageMeter[] }> {
+  const host = normalizeStatusHost(urlInput)
+  const key = readKey.trim()
+  if (!key)
+    throw new Error('StatusHQ read key is required (shq_read_...).')
+  const check = await apiGet(host, '/api/v1/usage', key, fetcher)
+  if (!check.ok) {
+    if (check.status === 401)
+      throw new Error('StatusHQ rejected that read key.')
+    throw new Error(check.body?.error || `Could not reach StatusHQ (HTTP ${check.status}).`)
+  }
+  return { profile: upsertProfile({ url: host, readKey: key, name }), usage: parseUsageMeters(check.body) }
+}
+
+export async function startBrowserConnect(
+  urlInput: string,
+  appLabel = 'StatusHQ Native',
+  fetcher: typeof fetch = globalThis.fetch,
+): Promise<StatusConnectSession> {
+  const host = normalizeStatusHost(urlInput)
+  const res = await fetcher(`${host}/api/cli/connect`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ app: appLabel }),
+  })
+  const body = await res.json().catch(() => null) as any
+  if (!res.ok || !body?.code)
+    throw new Error(body?.error || `Connect request failed (HTTP ${res.status}).`)
+  const code = String(body.code)
+  return { host, code, approveUrl: String(body.approveUrl || `${host}/connect/${code}`) }
+}
+
+export async function pollBrowserConnect(
+  session: StatusConnectSession,
+  fetcher: typeof fetch = globalThis.fetch,
+): Promise<{ status: 'pending' | 'approved' | 'expired', profile?: StatusProfile }> {
+  const res = await fetcher(`${session.host}/api/cli/connect/${encodeURIComponent(session.code)}`, {
+    headers: { Accept: 'application/json' },
+  })
+  const body = await res.json().catch(() => null) as any
+  if (!res.ok)
+    return { status: res.status === 404 || res.status === 410 ? 'expired' : 'pending' }
+  const readKey = String(body?.readKey || body?.read_key || body?.token || '').trim()
+  if (readKey) {
+    const profile = upsertProfile({
+      url: session.host,
+      readKey,
+      name: body?.teamName || body?.workspaceName || 'StatusHQ',
+    })
+    return { status: 'approved', profile }
+  }
+  return { status: body?.status === 'expired' ? 'expired' : 'pending' }
+}
+
+export async function fetchStatusDashboard(
+  profile: StatusProfile,
+  fetcher: typeof fetch = globalThis.fetch,
+): Promise<{ monitors: StatusMonitor[], incidents: StatusIncident[], summary: StatusSummary, usage: StatusUsageMeter[], fetchedAt: string }> {
+  const [usageRes, monRes] = await Promise.all([
+    apiGet(profile.url, '/api/v1/usage', profile.readKey, fetcher),
+    apiGet(profile.url, '/api/v1/monitors', profile.readKey, fetcher).catch(() => ({ ok: false, status: 0, body: null })),
+  ])
+  if (!usageRes.ok)
+    throw new Error(usageRes.body?.error || `StatusHQ returned HTTP ${usageRes.status}.`)
+  const m = monRes.ok && monRes.body ? monRes.body : {}
+  const monitors: StatusMonitor[] = Array.isArray(m.monitors) ? m.monitors : []
+  const incidents: StatusIncident[] = Array.isArray(m.incidents) ? m.incidents : []
+  const s = m.summary || {}
+  return {
+    monitors,
+    incidents,
+    summary: {
+      total: Number(s.total ?? monitors.length) || 0,
+      up: Number(s.up ?? monitors.filter(x => x.status === 'up').length) || 0,
+      degraded: Number(s.degraded ?? 0) || 0,
+      down: Number(s.down ?? monitors.filter(x => x.status === 'down').length) || 0,
+      avgUptimePercent: s.avgUptimePercent != null ? Number(s.avgUptimePercent) : null,
+      avgResponseMs: s.avgResponseMs != null ? Number(s.avgResponseMs) : null,
+      openIncidents: Number(s.openIncidents ?? 0) || 0,
+    },
+    usage: parseUsageMeters(usageRes.body),
+    fetchedAt: new Date().toLocaleTimeString(),
+  }
+}
+
+export function formatCount(n: number): string {
+  if (n >= 1_000_000)
+    return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1_000)
+    return `${(n / 1_000).toFixed(1)}k`
+  return String(n)
+}
