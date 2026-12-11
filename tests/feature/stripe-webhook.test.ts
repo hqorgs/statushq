@@ -91,6 +91,7 @@ describe('Stripe webhook (stacksjs/status#1 Phase 9 — import-crash regression)
     const body = subscriptionEvent('sub_created_90011', 'active')
     const res = await featureTest().withHeaders({ 'stripe-signature': signed(body) }).post('/api/billing-forms/webhook', body)
     expect(res.status).toBe(200)
+    expect((await res.json() as { errors?: string[] }).errors).toBeUndefined()
 
     const row = await db.selectFrom('subscriptions').where('provider_id', '=', 'sub_created_90011').selectAll().executeTakeFirst() as { user_id?: number, provider_status?: string, plan?: string } | undefined
     expect(row).toBeTruthy()
@@ -103,6 +104,7 @@ describe('Stripe webhook (stacksjs/status#1 Phase 9 — import-crash regression)
     const body = subscriptionEvent('sub_created_90011', 'canceled', 'evt_sub_created_90011_canceled')
     const res = await featureTest().withHeaders({ 'stripe-signature': signed(body) }).post('/api/billing-forms/webhook', body)
     expect(res.status).toBe(200)
+    expect((await res.json() as { errors?: string[] }).errors).toBeUndefined()
 
     const rows = await db.selectFrom('subscriptions').where('provider_id', '=', 'sub_created_90011').selectAll().execute() as Array<{ provider_status?: string }>
     expect(rows).toHaveLength(1)

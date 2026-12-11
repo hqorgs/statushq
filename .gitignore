@@ -106,3 +106,6 @@ database/types.d.ts
 # Migration scratch the ORM writes during a local `buddy migrate`. The schema
 # of record is database/migrations; this directory is derived.
 storage/framework/database/
+
+# Local performance measurements
+/storage/benchmarks/

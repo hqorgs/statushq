@@ -150,6 +150,7 @@ describe('Billing checkout (stacksjs/status#1 Phase 9)', () => {
 
       const result = await handleWebhookEvent(event)
       expect(result.handled).toBe(true)
+      expect(result.errors).toBeUndefined()
 
       const row = await db.selectFrom('subscriptions').where('provider_id', '=', providerId).selectAll().executeTakeFirst()
       expect(row?.plan).toBe('pro')

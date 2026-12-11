@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { awaitConfig, config } from '@stacksjs/config'
 import { CaptureEmailDriver } from '@stacksjs/email/drivers/capture'
 import { emitter } from '@stacksjs/events'
+import { waitFor } from '@stacksjs/testing/browser'
 import SendStatusReportUpdateNotification from '../../app/Actions/Notifications/SendStatusReportUpdateNotification'
 import CreateStatusReportUpdateAction from '../../app/Actions/StatusPages/CreateStatusReportUpdateAction'
 import appEvents from '../../app/Events'
@@ -119,9 +120,8 @@ describe('Status report subscriber notifications (stacksjs/status#1 Phase 12 fol
   // ModelInstance, whose column properties are undefined — the whole
   // feature silently no-oped), app/Events.ts must map that event to the
   // listener this file imports, and the real emitted payload must drive
-  // the listener end to end. Listeners themselves are only registered by
-  // the API server entrypoint, so the wildcard hookup is the one link a
-  // test process cannot exercise.
+  // the listener end to end. bootTestEnvironment registers the real app
+  // listeners, so observing the event must not dispatch the action again.
   test('creating an update through the ORM emits the wired event whose payload drives the emails', async () => {
     const monitor = await makeMonitor('Report-notify chain')
     const covered = await makePageWithSubscriber('report-notify-chain', 'chain@example.com', [monitor.id])
@@ -149,8 +149,7 @@ describe('Status report subscriber notifications (stacksjs/status#1 Phase 12 fol
       // app/Events.ts wires this exact event name to the listener action
       // imported at the top of this file.
       expect(appEvents['statusreportupdate:created']).toContain('Notifications/SendStatusReportUpdateNotification')
-
-      await SendStatusReportUpdateNotification.handle(received[0] as { status_report_id: number, message: string, status: string })
+      await waitFor(() => CaptureEmailDriver.all().length > 0, 2000, { label: 'status report subscriber email' })
 
       const sent = CaptureEmailDriver.all()
       expect(sent).toHaveLength(1)
