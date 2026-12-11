@@ -17,7 +17,7 @@ const config: DesktopConfig = {
     nativeScreensDir: 'resources/native/desktop',
     initialScreen: 'Main',
     urlSchemes: ['statushq'],
-    window: { width: 1180, height: 760, minWidth: 840, minHeight: 540 },
+    window: { width: 1220, height: 780, minWidth: 920, minHeight: 580, titlebarStyle: 'transparent', trafficLights: [16, 16] },
     icon: 'resources/desktop/icon.png',
     sandbox: true,
     privacy: {
