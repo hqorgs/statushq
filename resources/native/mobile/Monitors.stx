@@ -1,0 +1,95 @@
+<script client>
+import type { StatusMonitor, StatusProfile, StatusSummary } from '../status-client'
+import { activeProfile, DEFAULT_STATUS_URL, fetchStatusDashboard, openExternalUrl, triggerHaptic } from '../status-client'
+
+const profile = state<StatusProfile | null>(activeProfile())
+const loading = state(false)
+const errorText = state('')
+const fetchedAt = state('')
+const monitors = state<StatusMonitor[]>([])
+const summary = state<StatusSummary>({ total: 0, up: 0, degraded: 0, down: 0, avgUptimePercent: null, avgResponseMs: null, openIncidents: 0 })
+
+async function refresh(): Promise<void> {
+  triggerHaptic('selection')
+  const current = activeProfile()
+  profile.set(current)
+  if (!current)
+    return
+  loading.set(true)
+  errorText.set('')
+  try {
+    const data = await fetchStatusDashboard(current)
+    monitors.set(data.monitors)
+    summary.set(data.summary)
+    fetchedAt.set(data.fetchedAt)
+    triggerHaptic('success')
+  }
+  catch (err) {
+    errorText.set(err instanceof Error ? err.message : 'Unable to load monitors.')
+    triggerHaptic('error')
+  }
+  finally {
+    loading.set(false)
+  }
+}
+
+onMount(() => {
+  if (profile())
+    void refresh()
+})
+</script>
+
+<scroll-view class="flex-1 bg-stone-100 dark:bg-neutral-950 px-4">
+  <view class="pt-4 pb-3 flex-row items-center justify-between">
+    <view>
+      <text class="font-bold text-2xl text-neutral-900 dark:text-white">StatusHQ</text>
+      <text class="text-xs text-neutral-500 dark:text-neutral-400" :text="fetchedAt() ? ('Updated ' + fetchedAt()) : (profile() ? profile()!.url : 'Uptime & latency telemetry')"></text>
+    </view>
+    <a class="px-3.5 py-2 bg-emerald-600 rounded-xl" @click="refresh">
+      <text class="font-semibold text-xs text-white" :text="loading() ? 'Syncing...' : 'Refresh'"></text>
+    </a>
+  </view>
+
+  @if(errorText())
+    <view class="mb-3 p-3.5 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-2xl">
+      <text class="text-xs text-red-700 dark:text-red-200" :text="errorText()"></text>
+    </view>
+  @endif
+
+  @if(!profile())
+    <view class="p-5 bg-white dark:bg-neutral-900 rounded-2xl gap-2.5">
+      <text class="font-semibold text-base text-neutral-900 dark:text-white">Connect your StatusHQ workspace</text>
+      <text class="text-sm text-neutral-500 dark:text-neutral-400">Open Settings to sign in via browser or enter a shq_read_ key.</text>
+      <a class="mt-2 items-center py-3 bg-emerald-600 rounded-xl" @click="openExternalUrl(DEFAULT_STATUS_URL)">
+        <text class="font-semibold text-sm text-white">Open statushq.org</text>
+      </a>
+    </view>
+  @else
+    <view class="flex-row gap-3 mb-4">
+      <view class="flex-1 p-4 bg-white dark:bg-neutral-900 rounded-2xl">
+        <text class="text-xs text-neutral-500 dark:text-neutral-400">Operational</text>
+        <text class="mt-1 font-bold text-2xl text-emerald-600 dark:text-emerald-400" :text="String(summary().up) + ' / ' + String(summary().total)"></text>
+      </view>
+      <view class="flex-1 p-4 bg-white dark:bg-neutral-900 rounded-2xl">
+        <text class="text-xs text-neutral-500 dark:text-neutral-400">Avg Latency</text>
+        <text class="mt-1 font-bold text-2xl text-neutral-900 dark:text-white" :text="summary().avgResponseMs !== null ? (summary().avgResponseMs + 'ms') : '--'"></text>
+      </view>
+    </view>
+
+    <view class="bg-white dark:bg-neutral-900 rounded-2xl overflow-hidden mb-6">
+      @if(monitors().length === 0)
+        <view class="p-4"><text class="text-sm text-neutral-500 dark:text-neutral-400">No monitors configured yet.</text></view>
+      @else
+        @foreach(monitors() as mon)
+          <view class="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex-row items-center justify-between">
+            <view class="flex-1 pr-3">
+              <text class="font-semibold text-sm text-neutral-900 dark:text-white" :text="mon.name"></text>
+              <text class="text-xs text-neutral-500 dark:text-neutral-400" :text="mon.url"></text>
+            </view>
+            <text class="text-xs font-semibold text-emerald-600 dark:text-emerald-400" :text="mon.status.toUpperCase()"></text>
+          </view>
+        @endforeach
+      @endif
+    </view>
+  @endif
+</scroll-view>

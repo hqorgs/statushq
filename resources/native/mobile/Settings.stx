@@ -1,0 +1,160 @@
+<script client>
+import type { StatusProfile } from '../status-client'
+import {
+  activeProfile,
+  DEFAULT_STATUS_URL,
+  loadProfiles,
+  maskStatusKey,
+  openExternalUrl,
+  pollBrowserConnect,
+  readEventText,
+  removeProfile,
+  selectProfile,
+  startBrowserConnect,
+  triggerHaptic,
+  verifyAndSaveKey,
+} from '../status-client'
+
+const profile = state<StatusProfile | null>(activeProfile())
+const profiles = state<StatusProfile[]>(loadProfiles().profiles)
+const hostUrl = state(profile()?.url || DEFAULT_STATUS_URL)
+const workspaceName = state('')
+const readKey = state('')
+const busy = state(false)
+const notice = state('')
+let pollTimer: ReturnType<typeof setInterval> | null = null
+
+function stopPolling(): void {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+async function saveKey(): Promise<void> {
+  triggerHaptic('selection')
+  busy.set(true)
+  notice.set('')
+  try {
+    const res = await verifyAndSaveKey(hostUrl(), readKey(), workspaceName())
+    profile.set(res.profile)
+    profiles.set(loadProfiles().profiles)
+    readKey.set('')
+    notice.set(`Connected to ${res.profile.url}`)
+    triggerHaptic('success')
+  }
+  catch (err) {
+    notice.set(err instanceof Error ? err.message : 'Unable to save key.')
+    triggerHaptic('error')
+  }
+  finally {
+    busy.set(false)
+  }
+}
+
+async function connectWithBrowser(): Promise<void> {
+  triggerHaptic('selection')
+  busy.set(true)
+  notice.set('')
+  stopPolling()
+  try {
+    const session = await startBrowserConnect(hostUrl(), 'StatusHQ Mobile')
+    openExternalUrl(session.approveUrl)
+    notice.set(`Approve code ${session.code} in your browser...`)
+    pollTimer = setInterval(async () => {
+      const res = await pollBrowserConnect(session)
+      if (res.status === 'approved' && res.profile) {
+        stopPolling()
+        profile.set(res.profile)
+        profiles.set(loadProfiles().profiles)
+        notice.set(`Connected to ${res.profile.url}`)
+        triggerHaptic('success')
+      }
+      else if (res.status === 'expired') {
+        stopPolling()
+        notice.set('Approval code expired. Try again.')
+      }
+    }, 2500)
+  }
+  catch (err) {
+    notice.set(err instanceof Error ? err.message : 'Could not start browser sign-in.')
+    triggerHaptic('error')
+  }
+  finally {
+    busy.set(false)
+  }
+}
+
+function useProfile(id: string): void {
+  triggerHaptic('selection')
+  profile.set(selectProfile(id))
+  profiles.set(loadProfiles().profiles)
+  notice.set('Switched active workspace.')
+}
+
+function deleteProfile(id: string): void {
+  triggerHaptic('selection')
+  removeProfile(id)
+  profile.set(activeProfile())
+  profiles.set(loadProfiles().profiles)
+  notice.set('Removed workspace.')
+}
+
+onMount(() => () => stopPolling())
+</script>
+
+<div data-native="KeyboardAvoidingView" class="flex-1 bg-stone-100 dark:bg-neutral-950">
+  <scroll-view class="flex-1 px-4">
+    <text class="pb-2 pt-4 px-1 font-medium text-neutral-500 text-xs tracking-wide uppercase dark:text-neutral-400">Connect Workspace</text>
+    <view class="overflow-hidden bg-white dark:bg-neutral-900 rounded-2xl">
+      <view class="px-4 py-3">
+        <text class="pb-1 text-neutral-500 text-xs dark:text-neutral-400">StatusHQ URL</text>
+        <text-input class="px-3.5 py-2.5 text-neutral-900 text-xs dark:text-neutral-100 bg-stone-100 dark:bg-neutral-800 rounded-xl" placeholder="https://statushq.org" :value="hostUrl()" @change="hostUrl.set(readEventText($event))"></text-input>
+      </view>
+      <view class="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
+        <text class="pb-1 text-neutral-500 text-xs dark:text-neutral-400">Workspace Name (optional)</text>
+        <text-input class="px-3.5 py-2.5 text-neutral-900 text-xs dark:text-neutral-100 bg-stone-100 dark:bg-neutral-800 rounded-xl" placeholder="Production" :value="workspaceName()" @change="workspaceName.set(readEventText($event))"></text-input>
+      </view>
+      <view class="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
+        <text class="pb-1 text-neutral-500 text-xs dark:text-neutral-400">Read Key (shq_read_...)</text>
+        <text-input class="px-3.5 py-2.5 text-neutral-900 text-xs dark:text-neutral-100 bg-stone-100 dark:bg-neutral-800 rounded-xl" placeholder="shq_read_..." :value="readKey()" @change="readKey.set(readEventText($event))"></text-input>
+      </view>
+      <view class="flex-row gap-2 px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
+        <a class="flex-1 items-center py-2.5 bg-emerald-600 rounded-xl" @click="saveKey">
+          <text class="font-semibold text-sm text-white" :text="busy() ? 'Saving...' : 'Save Key'"></text>
+        </a>
+        <a class="items-center px-3.5 py-2.5 bg-stone-100 dark:bg-neutral-800 rounded-xl" @click="connectWithBrowser">
+          <text class="font-medium text-neutral-900 text-xs dark:text-neutral-100">Browser Sign-In</text>
+        </a>
+      </view>
+    </view>
+
+    @if(notice())
+      <view class="mt-3 p-3 bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 rounded-2xl dark:border-emerald-800">
+        <text class="text-emerald-900 text-xs dark:text-emerald-100" :text="notice()"></text>
+      </view>
+    @endif
+
+    @if(profiles().length > 0)
+      <text class="pb-2 pt-5 px-1 font-medium text-neutral-500 text-xs tracking-wide uppercase dark:text-neutral-400">Saved Workspaces</text>
+      <view class="overflow-hidden bg-white dark:bg-neutral-900 rounded-2xl mb-6">
+        @foreach(profiles() as item)
+          <view class="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex-row items-center justify-between">
+            <view class="flex-1 pr-3">
+              <text class="font-semibold text-sm text-neutral-900 dark:text-white" :text="item.name"></text>
+              <text class="text-xs text-neutral-500 dark:text-neutral-400" :text="item.url + ' · ' + maskStatusKey(item.readKey)"></text>
+            </view>
+            <view class="flex-row gap-2">
+              <a class="px-3 py-1.5 bg-stone-100 dark:bg-neutral-800 rounded-lg" @click="useProfile(item.id)">
+                <text class="text-xs font-medium text-neutral-900 dark:text-white">Use</text>
+              </a>
+              <a class="px-3 py-1.5 bg-red-50 dark:bg-red-950 rounded-lg" @click="deleteProfile(item.id)">
+                <text class="text-xs font-medium text-red-600 dark:text-red-300">Remove</text>
+              </a>
+            </view>
+          </view>
+        @endforeach
+      </view>
+    @endif
+  </scroll-view>
+</div>
