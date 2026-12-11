@@ -13,9 +13,18 @@ const config: DesktopConfig = {
     minimumSystemVersion: '13.0',
     category: 'public.app-category.developer-tools',
     url: envVars.STATUSHQ_URL || 'https://statushq.org',
-    nativeScreens: ['Main'],
+    nativeScreens: ['Main', 'Settings'],
     nativeScreensDir: 'resources/native/desktop',
     initialScreen: 'Main',
+    ...(envVars.DESKTOP_DISTRIBUTION === 'app-store' || envVars.MACOS_NATIVE_AGENT === '0'
+      ? {}
+      : {
+          agent: {
+            entry: 'app/Desktop/NativeAgent.ts',
+            appRoutes: false,
+            port: 47905,
+          },
+        }),
     urlSchemes: ['statushq'],
     window: { width: 1220, height: 780, minWidth: 920, minHeight: 580, titlebarStyle: 'transparent', trafficLights: [16, 16] },
     icon: 'resources/desktop/icon.png',

@@ -1,0 +1,507 @@
+<script client>
+import type { StatusProfile } from '../status-client'
+import {
+  activeProfile,
+  DEFAULT_STATUS_URL,
+  loadProfiles,
+  maskStatusKey,
+  openExternalUrl,
+  pollBrowserConnect,
+  readEventText,
+  removeProfile,
+  selectProfile,
+  startBrowserConnect,
+  syncLocalStatusProjects,
+  updateStatusDiscoverySettings,
+  verifyAndSaveKey,
+} from '../status-client'
+import {
+  getAppVersionLabel,
+  getInitialWindowParam,
+  getLaunchAtLogin,
+  getRefreshIntervalSec,
+  notifyOtherWindows,
+  onDesktopMessage,
+  setLaunchAtLogin,
+  setRefreshIntervalSec,
+  sourceLabel,
+} from '../desktop-sync'
+
+const initialPaneParam = getInitialWindowParam('pane') || 'workspaces'
+const currentPane = state(initialPaneParam)
+
+const profile = state<StatusProfile | null>(activeProfile())
+const profiles = state<StatusProfile[]>(loadProfiles().profiles)
+const scanRoots = state<string[]>(['~/Code', '~/Code/Apps'])
+const autoScan = state(true)
+const stacksRegistryPath = state('~/.config/stacks/hq-desktop.json')
+const stacksRegistryExists = state(false)
+const agentAvailable = state(false)
+const scanning = state(false)
+const statusNotice = state('')
+
+const newRootInput = state('')
+const refreshIntervalSec = state(getRefreshIntervalSec())
+const launchAtLogin = state(false)
+const appVersion = getAppVersionLabel()
+
+const formUrl = state(profile()?.url || DEFAULT_STATUS_URL)
+const formKey = state('')
+const formName = state('')
+const connectBusy = state(false)
+const connectNotice = state('')
+const connectCode = state('')
+let pollTimer: ReturnType<typeof setInterval> | null = null
+
+const activeWorkspaceLabel = derived(() => profile()?.name || 'No workspace connected')
+const activeWorkspaceDesc = derived(() => {
+  const p = profile()
+  if (!p)
+    return 'Select a discovered local project below or connect manually.'
+  const parts = [p.url.replace(/^https?:\/\//, '')]
+  if (p.localPath)
+    parts.push(p.localPath)
+  return parts.filter(Boolean).join(' - ')
+})
+const activeSourceText = derived(() => (profile() ? sourceLabel(profile()?.source) : 'Offline'))
+const discoveredCountLabel = derived(() => `${profiles().length} project${profiles().length === 1 ? '' : 's'} ready`)
+const stacksRegistryDesc = derived(() => {
+  if (!agentAvailable())
+    return 'Available in the direct macOS desktop build.'
+  return stacksRegistryExists()
+    ? `Detected at ${stacksRegistryPath()}`
+    : `Not found at ${stacksRegistryPath()}`
+})
+const dashboardUrl = derived(() => `${profile()?.url || DEFAULT_STATUS_URL}/dashboard`)
+
+function stopPolling(): void {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+function rowDescription(item: StatusProfile): string {
+  const parts: string[] = [sourceLabel(item.source)]
+  if (item.localPath)
+    parts.push(item.localPath)
+  else
+    parts.push(item.url.replace(/^https?:\/\//, ''))
+  return parts.join(' - ')
+}
+
+function isProfileActive(item: StatusProfile): boolean {
+  return profile()?.id === item.id
+}
+
+function isManualProfile(item: StatusProfile): boolean {
+  return !item.source || item.source === 'saved'
+}
+
+async function refreshDiscovery(forceRescan = false): Promise<void> {
+  scanning.set(true)
+  statusNotice.set('')
+  try {
+    const { store, snapshot } = await syncLocalStatusProjects(forceRescan)
+    profiles.set(store.profiles)
+    profile.set(activeProfile())
+    scanRoots.set(snapshot.scanRoots)
+    autoScan.set(snapshot.autoScan)
+    stacksRegistryPath.set(snapshot.stacksRegistryPath)
+    stacksRegistryExists.set(snapshot.stacksRegistryExists)
+    agentAvailable.set(snapshot.agentAvailable)
+    if (typeof snapshot.refreshIntervalSec === 'number')
+      refreshIntervalSec.set(snapshot.refreshIntervalSec)
+    if (forceRescan) {
+      statusNotice.set(`Scanned local folders and found ${store.profiles.length} StatusHQ project${store.profiles.length === 1 ? '' : 's'}.`)
+      notifyOtherWindows({ type: 'hq:sync', reason: 'rescan' })
+    }
+  }
+  finally {
+    scanning.set(false)
+  }
+}
+
+function chooseWorkspace(id: string): void {
+  const picked = selectProfile(id)
+  if (!picked)
+    return
+  profile.set(picked)
+  profiles.set(loadProfiles().profiles)
+  statusNotice.set(`Switched to ${picked.name}.`)
+}
+
+function removeWorkspace(id: string): void {
+  removeProfile(id)
+  profile.set(activeProfile())
+  profiles.set(loadProfiles().profiles)
+  statusNotice.set('Removed saved workspace.')
+}
+
+async function toggleAutoScan(nextVal: boolean): Promise<void> {
+  autoScan.set(nextVal)
+  const { store, snapshot } = await updateStatusDiscoverySettings({ autoScan: nextVal })
+  profiles.set(store.profiles)
+  profile.set(activeProfile())
+  scanRoots.set(snapshot.scanRoots)
+}
+
+async function addScanRoot(): Promise<void> {
+  const candidate = newRootInput().trim()
+  if (!candidate)
+    return
+  const nextRoots = [...scanRoots(), candidate]
+  newRootInput.set('')
+  const { store, snapshot } = await updateStatusDiscoverySettings({ scanRoots: nextRoots })
+  profiles.set(store.profiles)
+  profile.set(activeProfile())
+  scanRoots.set(snapshot.scanRoots)
+  statusNotice.set(`Added folder ${candidate}.`)
+}
+
+async function removeScanRoot(root: string): Promise<void> {
+  const nextRoots = scanRoots().filter(r => r !== root)
+  const { store, snapshot } = await updateStatusDiscoverySettings({
+    ...(nextRoots.length > 0 ? { scanRoots: nextRoots } : { resetRoots: true }),
+  })
+  profiles.set(store.profiles)
+  profile.set(activeProfile())
+  scanRoots.set(snapshot.scanRoots)
+}
+
+async function resetScanRoots(): Promise<void> {
+  const { store, snapshot } = await updateStatusDiscoverySettings({ resetRoots: true })
+  profiles.set(store.profiles)
+  profile.set(activeProfile())
+  scanRoots.set(snapshot.scanRoots)
+  statusNotice.set('Restored default Stacks project folders.')
+}
+
+async function setRefreshSec(sec: number): Promise<void> {
+  refreshIntervalSec.set(sec)
+  setRefreshIntervalSec(sec)
+  await updateStatusDiscoverySettings({ refreshIntervalSec: sec })
+}
+
+async function toggleLaunchAtLogin(nextVal: boolean): Promise<void> {
+  const actual = await setLaunchAtLogin(nextVal)
+  launchAtLogin.set(actual)
+}
+
+async function saveManualKey(): Promise<void> {
+  connectNotice.set('')
+  connectBusy.set(true)
+  try {
+    const res = await verifyAndSaveKey(formUrl(), formKey(), formName())
+    profile.set(res.profile)
+    profiles.set(loadProfiles().profiles)
+    formKey.set('')
+    connectNotice.set(`Connected to ${res.profile.name}.`)
+    currentPane.set('workspaces')
+  }
+  catch (err) {
+    connectNotice.set(err instanceof Error ? err.message : 'Could not verify StatusHQ workspace.')
+  }
+  finally {
+    connectBusy.set(false)
+  }
+}
+
+async function beginBrowserSignIn(): Promise<void> {
+  connectNotice.set('')
+  stopPolling()
+  try {
+    const session = await startBrowserConnect(formUrl(), 'StatusHQ macOS')
+    connectCode.set(session.code)
+    openExternalUrl(session.approveUrl)
+    connectNotice.set(`Approve code ${session.code} in your browser to finish signing in.`)
+    pollTimer = setInterval(async () => {
+      const res = await pollBrowserConnect(session)
+      if (res.status === 'approved' && res.profile) {
+        stopPolling()
+        connectCode.set('')
+        profile.set(res.profile)
+        profiles.set(loadProfiles().profiles)
+        connectNotice.set(`Connected to ${res.profile.name}.`)
+        currentPane.set('workspaces')
+      }
+      else if (res.status === 'expired') {
+        stopPolling()
+        connectCode.set('')
+        connectNotice.set('Browser sign-in expired. Click Sign In to try again.')
+      }
+    }, 2200)
+  }
+  catch (err) {
+    connectNotice.set(err instanceof Error ? err.message : 'Could not start browser sign-in.')
+  }
+}
+
+onMount(() => {
+  void refreshDiscovery(false)
+  void getLaunchAtLogin().then(val => launchAtLogin.set(val))
+  const stopMessages = onDesktopMessage((msg) => {
+    if (msg.type === 'hq:settings-pane' && typeof msg.pane === 'string' && msg.pane)
+      currentPane.set(msg.pane)
+    if (msg.type === 'hq:sync') {
+      profiles.set(loadProfiles().profiles)
+      profile.set(activeProfile())
+    }
+  })
+  return () => {
+    stopPolling()
+    stopMessages()
+  }
+})
+</script>
+
+<SettingsWindow title="StatusHQ Settings" :pane="currentPane()" initialPane="workspaces" storageKey="statushq-settings">
+  <template #sidebar>
+    <SettingsSidebarGroup>
+      <SettingsSidebarItem id="workspaces" label="Workspaces" symbol="folder.fill" tone="green" keywords="projects switch local env stacks" />
+      <SettingsSidebarItem id="connect" label="Connect" symbol="key.fill" tone="green" keywords="sign in browser token api key host" />
+      <SettingsSidebarItem id="discovery" label="Local Projects" symbol="magnifyingglass.circle.fill" tone="green" keywords="dotenv folders auto scan stacks" />
+    </SettingsSidebarGroup>
+    <SettingsSidebarGroup>
+      <SettingsSidebarItem id="general" label="General" symbol="gearshape.fill" tone="grey" keywords="refresh interval login startup about" />
+    </SettingsSidebarGroup>
+  </template>
+
+  <SettingsPane id="workspaces" title="Workspaces" :active="true" keywords="projects switch active">
+    <SettingsPaneHeader
+      symbol="waveform.path.ecg"
+      tone="green"
+      title="StatusHQ Workspaces"
+      description="Switch between auto-discovered local Stacks projects or manually connected StatusHQ workspaces."
+    />
+
+    <SettingsGroup header="Active Workspace">
+      <SettingsRow
+        :label="activeWorkspaceLabel()"
+        :description="activeWorkspaceDesc()"
+        symbol="checkmark.circle.fill"
+        tone="green"
+        setting="active-workspace"
+        keywords="active current project"
+      >
+        <Text class="text-[12px] font-medium" style="color: secondaryLabel" :text="activeSourceText()" />
+      </SettingsRow>
+      <SettingsRow
+        :if="profile()"
+        label="Read key"
+        :description="profile() ? maskStatusKey(profile()?.readKey || '') : ''"
+        setting="active-key"
+        keywords="read key token"
+      >
+        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center" style="background-color: #059669" @click="refreshDiscovery(true)">
+          <Text class="text-[12px] font-medium" style="color: #ffffff" :text="scanning() ? 'Scanning...' : 'Rescan'" />
+        </Pressable>
+      </SettingsRow>
+    </SettingsGroup>
+
+    <SettingsGroup header="Available Projects" :footer="statusNotice() || discoveredCountLabel()">
+      <SettingsRow
+        :if="profiles().length === 0"
+        label="No StatusHQ projects found yet"
+        description="Add STATUSHQ_READ_KEY to a local .env file or connect in the Connect pane."
+        setting="empty-workspaces"
+        multiline
+      >
+        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center" style="background-color: #059669" @click="currentPane.set('connect')">
+          <Text class="text-[12px] font-medium" style="color: #ffffff" :text="'Connect'" />
+        </Pressable>
+      </SettingsRow>
+
+      <SettingsRow
+        :for="item in profiles()"
+        :key="item.id"
+        :label="item.name"
+        :description="rowDescription(item)"
+        :setting="'workspace-' + item.id"
+        keywords="workspace project switch"
+      >
+        <View class="flex-row items-center gap-[8px]">
+          <Pressable
+            :if="!isProfileActive(item)"
+            class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border"
+            style="border-color: separator"
+            @click="chooseWorkspace(item.id)"
+          >
+            <Text class="text-[12px] font-medium" style="color: label" :text="'Use'" />
+          </Pressable>
+          <View :if="isProfileActive(item)" class="h-[24px] px-[9px] rounded-full items-center justify-center" style="background-color: #05966920">
+            <Text class="text-[11px] font-semibold" style="color: #059669" :text="'Active'" />
+          </View>
+          <Pressable
+            :if="isManualProfile(item)"
+            class="h-[26px] px-[8px] rounded-[6px] items-center justify-center"
+            @click="removeWorkspace(item.id)"
+          >
+            <Text class="text-[12px]" style="color: #059669" :text="'Remove'" />
+          </Pressable>
+        </View>
+      </SettingsRow>
+    </SettingsGroup>
+  </SettingsPane>
+
+  <SettingsPane id="connect" title="Connect" keywords="browser sign in read key token host">
+    <SettingsGroup header="Sign In with Browser" footer="Opens your browser to approve this Mac without pasting a read key.">
+      <SettingsRow
+        label="Browser Sign-In"
+        :description="connectCode() ? ('Waiting for browser approval of code ' + connectCode()) : 'Approve StatusHQ access from your signed-in browser session.'"
+        symbol="safari.fill"
+        tone="green"
+        setting="browser-connect"
+        keywords="oauth browser login"
+      >
+        <Pressable class="h-[28px] px-[12px] rounded-[6px] items-center justify-center" style="background-color: #059669" @click="beginBrowserSignIn()">
+          <Text class="text-[12px] font-semibold" style="color: #ffffff" :text="connectCode() ? 'Re-open Browser' : 'Sign In with Browser'" />
+        </Pressable>
+      </SettingsRow>
+    </SettingsGroup>
+
+    <SettingsGroup header="Manual Connection" :footer="connectNotice() || 'Verified directly against your StatusHQ server before saving.'">
+      <SettingsRow label="Host URL" setting="manual-host" keywords="url server host">
+        <TextInput
+          class="w-[240px] h-[28px] px-[8px] rounded-[6px] border text-[12px]"
+          style="border-color: separator"
+          placeholder="https://statushq.org"
+          :value="formUrl()"
+          @input="formUrl.set(readEventText($event))"
+        />
+      </SettingsRow>
+      <SettingsRow label="Read Key" setting="manual-key" keywords="read key token secret">
+        <TextInput
+          class="w-[240px] h-[28px] px-[8px] rounded-[6px] border text-[12px]"
+          style="border-color: separator"
+          placeholder="shq_read_..."
+          :secure="true"
+          :value="formKey()"
+          @input="formKey.set(readEventText($event))"
+        />
+      </SettingsRow>
+      <SettingsRow label="Display Name" description="Optional label shown in the sidebar." setting="manual-name" keywords="name label">
+        <TextInput
+          class="w-[240px] h-[28px] px-[8px] rounded-[6px] border text-[12px]"
+          style="border-color: separator"
+          placeholder="My App"
+          :value="formName()"
+          @input="formName.set(readEventText($event))"
+        />
+      </SettingsRow>
+      <SettingsRow label="Verify & Save" setting="manual-save">
+        <Pressable class="h-[28px] px-[14px] rounded-[6px] items-center justify-center" style="background-color: #059669" @click="saveManualKey()">
+          <Text class="text-[12px] font-semibold" style="color: #ffffff" :text="connectBusy() ? 'Verifying...' : 'Connect Workspace'" />
+        </Pressable>
+      </SettingsRow>
+    </SettingsGroup>
+  </SettingsPane>
+
+  <SettingsPane id="discovery" title="Local Projects" keywords="dotenv env folders scan stacks">
+    <SettingsGroup header="Automatic Discovery" footer="Reads STATUSHQ_READ_KEY from .env, .env.local, and decrypted .env.production files.">
+      <SettingsRow
+        label="Auto-discover local Stacks projects"
+        description="Scan local project folders and the Stacks HQ registry on launch."
+        symbol="sparkle.magnifyingglass"
+        tone="green"
+        setting="auto-scan"
+        keywords="auto scan launch dotenv"
+      >
+        <Switch variant="mac" :checked="autoScan()" @change="toggleAutoScan($event)" />
+      </SettingsRow>
+      <SettingsRow
+        label="Stacks HQ Registry"
+        :description="stacksRegistryDesc()"
+        setting="stacks-registry"
+        keywords="hq-desktop.json registry"
+      >
+        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" style="border-color: separator" @click="refreshDiscovery(true)">
+          <Text class="text-[12px] font-medium" style="color: label" :text="scanning() ? 'Scanning...' : 'Rescan Now'" />
+        </Pressable>
+      </SettingsRow>
+    </SettingsGroup>
+
+    <SettingsGroup header="Watched Folders" footer="Depth-limited scan that skips node_modules, .git, storage, and build directories.">
+      <SettingsRow
+        :for="root in scanRoots()"
+        :key="root"
+        :label="root"
+        symbol="folder.fill"
+        tone="grey"
+        :setting="'root-' + root"
+      >
+        <Pressable class="h-[24px] px-[8px] rounded-[6px] items-center justify-center" @click="removeScanRoot(root)">
+          <Text class="text-[12px]" style="color: #059669" :text="'Remove'" />
+        </Pressable>
+      </SettingsRow>
+      <SettingsRow label="Add folder" description="Path such as ~/Code or ~/Work" setting="add-root" keywords="add folder path">
+        <View class="flex-row items-center gap-[6px]">
+          <TextInput
+            class="w-[180px] h-[26px] px-[8px] rounded-[6px] border text-[12px]"
+            style="border-color: separator"
+            placeholder="~/Code/Clients"
+            :value="newRootInput()"
+            @input="newRootInput.set(readEventText($event))"
+          />
+          <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center" style="background-color: #059669" @click="addScanRoot()">
+            <Text class="text-[12px] font-medium" style="color: #ffffff" :text="'Add'" />
+          </Pressable>
+        </View>
+      </SettingsRow>
+      <SettingsRow label="Reset default folders" setting="reset-roots">
+        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" style="border-color: separator" @click="resetScanRoots()">
+          <Text class="text-[12px] font-medium" style="color: label" :text="'Restore Defaults'" />
+        </Pressable>
+      </SettingsRow>
+    </SettingsGroup>
+  </SettingsPane>
+
+  <SettingsPane id="general" title="General" keywords="refresh interval login startup version">
+    <SettingsGroup header="Sync & Startup">
+      <SettingsRow label="Auto-refresh interval" description="Keep monitor uptime and incident status updated while StatusHQ is open." setting="refresh-interval" keywords="poll refresh interval">
+        <View class="flex-row items-center gap-[4px]">
+          <Pressable
+            class="h-[26px] px-[9px] rounded-[6px] items-center justify-center"
+            :style="refreshIntervalSec() === 0 ? 'background-color: #059669' : 'background-color: #80808020'"
+            @click="setRefreshSec(0)"
+          >
+            <Text class="text-[11px] font-medium" :style="refreshIntervalSec() === 0 ? 'color: #ffffff' : 'color: label'" :text="'Off'" />
+          </Pressable>
+          <Pressable
+            class="h-[26px] px-[9px] rounded-[6px] items-center justify-center"
+            :style="refreshIntervalSec() === 30 ? 'background-color: #059669' : 'background-color: #80808020'"
+            @click="setRefreshSec(30)"
+          >
+            <Text class="text-[11px] font-medium" :style="refreshIntervalSec() === 30 ? 'color: #ffffff' : 'color: label'" :text="'30s'" />
+          </Pressable>
+          <Pressable
+            class="h-[26px] px-[9px] rounded-[6px] items-center justify-center"
+            :style="refreshIntervalSec() === 60 ? 'background-color: #059669' : 'background-color: #80808020'"
+            @click="setRefreshSec(60)"
+          >
+            <Text class="text-[11px] font-medium" :style="refreshIntervalSec() === 60 ? 'color: #ffffff' : 'color: label'" :text="'60s'" />
+          </Pressable>
+          <Pressable
+            class="h-[26px] px-[9px] rounded-[6px] items-center justify-center"
+            :style="refreshIntervalSec() === 300 ? 'background-color: #059669' : 'background-color: #80808020'"
+            @click="setRefreshSec(300)"
+          >
+            <Text class="text-[11px] font-medium" :style="refreshIntervalSec() === 300 ? 'color: #ffffff' : 'color: label'" :text="'5m'" />
+          </Pressable>
+        </View>
+      </SettingsRow>
+      <SettingsRow label="Launch StatusHQ at login" description="Start StatusHQ automatically when you sign in to macOS." setting="launch-at-login" keywords="login startup">
+        <Switch variant="mac" :checked="launchAtLogin()" @change="toggleLaunchAtLogin($event)" />
+      </SettingsRow>
+    </SettingsGroup>
+
+    <SettingsGroup header="About">
+      <SettingsRow label="Version" :description="appVersion" setting="version" keywords="version build" />
+      <SettingsRow label="StatusHQ Web Dashboard" description="Open the full StatusHQ web console in your browser." setting="web-dashboard">
+        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" style="border-color: separator" @click="openExternalUrl(dashboardUrl())">
+          <Text class="text-[12px] font-medium" style="color: label" :text="'Open Web'" />
+        </Pressable>
+      </SettingsRow>
+    </SettingsGroup>
+  </SettingsPane>
+</SettingsWindow>

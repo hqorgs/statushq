@@ -8,13 +8,21 @@ import {
   loadProfiles,
   maskStatusKey,
   openExternalUrl,
+  openStatusSettings,
   pollBrowserConnect,
   readEventText,
   removeProfile,
   selectProfile,
   startBrowserConnect,
+  syncLocalStatusProjects,
   verifyAndSaveKey,
 } from '../status-client'
+import {
+  getRefreshIntervalSec,
+  onDesktopCommand,
+  onDesktopMessage,
+  sourceLabel,
+} from '../desktop-sync'
 
 type Section = 'overview' | 'monitors' | 'incidents' | 'quotas' | 'settings'
 
@@ -51,9 +59,11 @@ const connectCode = state('')
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const profileName = derived(() => profile()?.name || 'StatusHQ Workspace')
+const quickProfiles = derived(() => profiles().slice(0, 5))
+const extraProfileCount = derived(() => Math.max(0, profiles().length - 5))
 const profileHost = derived(() => {
   const p = profile()
-  return p ? p.url.replace(/^https?:\/\//, '') : 'Sign in to sync StatusHQ'
+  return p ? (p.localPath || p.url.replace(/^https?:\/\//, '')) : 'Sign in to sync StatusHQ'
 })
 const profileDashboardUrl = derived(() => `${profile()?.url || DEFAULT_STATUS_URL}/dashboard`)
 
@@ -216,10 +226,49 @@ async function beginConnect(): Promise<void> {
   }
 }
 
+let autoRefreshTimer: ReturnType<typeof setInterval> | null = null
+
+function openSettings(pane = 'workspaces'): void {
+  if (!openStatusSettings(pane))
+    activeSection.set('settings')
+}
+
+function resetAutoRefreshTimer(): void {
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer)
+    autoRefreshTimer = null
+  }
+  const sec = getRefreshIntervalSec()
+  if (sec > 0) {
+    autoRefreshTimer = setInterval(() => {
+      if (profile() && !loading())
+        void refresh()
+    }, sec * 1000)
+  }
+}
+
+async function syncAndRefresh(forceRescan = false): Promise<void> {
+  const { store } = await syncLocalStatusProjects(forceRescan)
+  profiles.set(store.profiles)
+  const nextActive = activeProfile()
+  const changed = nextActive?.id !== profile()?.id
+  profile.set(nextActive)
+  if (changed)
+    selectedMonitor.set(null)
+  resetAutoRefreshTimer()
+  if (nextActive)
+    await refresh()
+  else
+    monitors.set([])
+}
+
 function chooseProfile(id: string): void {
-  selectProfile(id)
+  const picked = selectProfile(id)
+  if (!picked)
+    return
+  profile.set(picked)
+  profiles.set(loadProfiles().profiles)
   selectedMonitor.set(null)
-  activeSection.set('overview')
   void refresh()
 }
 
@@ -235,9 +284,36 @@ function disconnectProfile(id: string): void {
 }
 
 onMount(() => {
-  if (profile())
-    void refresh()
-  return () => stopPolling()
+  const stopCommands = onDesktopCommand((id) => {
+    if (id === 'settings')
+      openSettings('workspaces')
+    else if (id === 'refresh')
+      void refresh()
+  })
+  const stopMessages = onDesktopMessage((msg) => {
+    if (msg.type === 'hq:sync') {
+      const store = loadProfiles()
+      profiles.set(store.profiles)
+      const nextActive = activeProfile()
+      const changed = nextActive?.id !== profile()?.id
+      profile.set(nextActive)
+      if (changed)
+        selectedMonitor.set(null)
+      resetAutoRefreshTimer()
+      if (nextActive)
+        void refresh()
+      else
+        monitors.set([])
+    }
+  })
+  void syncAndRefresh(false)
+  return () => {
+    stopPolling()
+    stopCommands()
+    stopMessages()
+    if (autoRefreshTimer)
+      clearInterval(autoRefreshTimer)
+  }
 })
 </script>
 
@@ -298,6 +374,34 @@ onMount(() => {
           <Text class="flex-1 text-[13px] font-medium" style="color: #ffffff" :text="'Quotas'" />
         </Pressable>
       </View>
+      <!-- Auto-discovered Local Projects Quick Switcher -->
+      <View :if="profiles().length > 1" class="flex-col gap-[2px] mt-[14px]">
+        <View class="flex-row items-center justify-between px-[8px] pb-[4px]">
+          <Text class="text-[10px] font-bold tracking-wider" style="color: #ffffff80" :text="'PROJECTS'" />
+          <Pressable @click="openSettings('workspaces')">
+            <Text class="text-[10px] font-semibold" style="color: #ffffffa8" :text="String(profiles().length)" />
+          </Pressable>
+        </View>
+        <Pressable
+          :for="item in quickProfiles()"
+          :key="item.id"
+          class="flex-row items-center gap-[8px] h-[28px] px-[8px] rounded-[7px]"
+          :style="profile()?.id === item.id ? 'background-color: #ffffff26' : 'background-color: transparent'"
+          @click="chooseProfile(item.id)"
+        >
+          <View class="w-[6px] h-[6px] rounded-full" :style="profile()?.id === item.id ? 'background-color: #ffffff' : 'background-color: #ffffff44'" />
+          <Text class="flex-1 text-[12px] font-medium" :style="profile()?.id === item.id ? 'color: #ffffff' : 'color: #ffffffc8'" :numberOfLines="1" :text="item.name" />
+          <Text class="text-[9px] font-semibold" style="color: #ffffff80" :text="sourceLabel(item.source)" />
+        </Pressable>
+        <Pressable
+          :if="extraProfileCount() > 0"
+          class="flex-row items-center gap-[6px] h-[26px] px-[8px] rounded-[7px]"
+          @click="openSettings('workspaces')"
+        >
+          <Icon symbol="ellipsis.circle" class="w-[11px] h-[11px]" style="color: #ffffff88" />
+          <Text class="text-[11px] font-medium" style="color: #ffffff99" :text="'+' + extraProfileCount() + ' more in Settings'" />
+        </Pressable>
+      </View>
     </View>
 
     <!-- Sidebar Footer -->
@@ -305,17 +409,18 @@ onMount(() => {
       <Pressable
         class="flex-row items-center gap-[10px] h-[34px] px-[10px] rounded-[9px]"
         :style="activeSection() === 'settings' ? 'background-color: #ffffff2e' : 'background-color: transparent'"
-        @click="activeSection.set('settings')"
+        @click="openSettings('workspaces')"
       >
         <View class="w-[28px] items-center justify-center">
           <Icon symbol="gearshape.fill" class="w-[14px] h-[14px]" style="color: #ffffffc8" />
         </View>
         <Text class="flex-1 text-[13px] font-medium" style="color: #ffffffe0" :text="'Settings'" />
+        <Text class="text-[10px] font-medium" style="color: #ffffff78" :text="'⌘,'" />
       </Pressable>
 
       <View class="h-[1px] mx-[4px]" style="background-color: #ffffff20" />
 
-      <Pressable class="flex-col gap-[6px] p-[10px] rounded-[12px]" style="background-color: #ffffff18" @click="activeSection.set('settings')">
+      <Pressable class="flex-col gap-[6px] p-[10px] rounded-[12px]" style="background-color: #ffffff18" @click="openSettings('workspaces')">
         <View class="flex-row items-center justify-between gap-[6px]">
           <Text class="flex-1 text-[11px] font-semibold" style="color: #ffffff" :numberOfLines="1" :text="profileName()" />
           <Text class="text-[10px]" style="color: #ffffffb8" :text="profile() ? primaryQuota().value : 'Offline'" />
@@ -342,8 +447,8 @@ onMount(() => {
           <Icon symbol="arrow.clockwise" class="w-[12px] h-[12px]" style="color: #ffffff" />
           <Text class="text-[12px] font-medium" style="color: #ffffff" :text="loading() ? 'Syncing' : 'Refresh'" />
         </Pressable>
-        <Pressable class="flex-row items-center gap-[6px] h-[28px] px-[12px] rounded-full" style="background-color: #ffffff1c" @click="activeSection.set('settings')">
-          <Icon symbol="person.crop.circle.fill" class="w-[13px] h-[13px]" style="color: #ffffff" />
+        <Pressable class="flex-row items-center gap-[6px] h-[28px] px-[12px] rounded-full" style="background-color: #ffffff1c" @click="openSettings('workspaces')">
+          <Icon symbol="folder.fill" class="w-[12px] h-[12px]" style="color: #ffffff" />
           <Text class="text-[12px] font-medium" style="color: #ffffff" :text="profile() ? profileName() : 'Connect'" />
         </Pressable>
       </View>
@@ -353,7 +458,7 @@ onMount(() => {
       <View class="flex-col gap-[24px] px-[32px] pt-[12px] pb-[32px]">
         <View :if="errorText()" class="flex-row items-center justify-between p-[12px] rounded-[12px] border" style="background-color: #00000033; border-color: #ffffff38">
           <Text class="text-[12px] flex-1" style="color: #ffffff" :text="errorText()" />
-          <Pressable class="px-[10px] py-[4px] rounded-full" style="background-color: #ffffff24" @click="activeSection.set('settings')">
+          <Pressable class="px-[10px] py-[4px] rounded-full" style="background-color: #ffffff24" @click="openSettings('workspaces')">
             <Text class="text-[11px] font-semibold" style="color: #ffffff" :text="'Settings'" />
           </Pressable>
         </View>
