@@ -7,8 +7,6 @@
  */
 
 import { generateKeyPairSync } from 'node:crypto'
-import { bootTestEnvironment } from '@stacksjs/testing'
-import { refreshDatabase } from '@stacksjs/testing/database'
 
 // Env vars that config reads at module-evaluation time
 if (!Bun.env.STRIPE_SECRET_KEY)
@@ -46,6 +44,9 @@ if (!Bun.env.APPLE_CLIENT_ID) {
     .toString()
 }
 
+// Load the framework only after the fixture credentials exist. Static
+// imports evaluate before this file's assignments and can latch empty config.
+const { bootTestEnvironment } = await import('@stacksjs/testing')
 await bootTestEnvironment()
 
 // bootTestEnvironment points the run at a throwaway SQLite file of its own and
@@ -53,6 +54,7 @@ await bootTestEnvironment()
 // when CI ran `buddy migrate` on the configured database first, so its files
 // assume the tables exist. Migrating here, once per run, keeps that true
 // without sending a single test near a database somebody uses.
+const { refreshDatabase } = await import('@stacksjs/testing/database')
 await refreshDatabase()
 
 // One mail driver for the whole test process: the in-memory capture driver.

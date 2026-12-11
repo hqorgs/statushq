@@ -8,6 +8,10 @@ import type { SaasConfig } from '@stacksjs/types'
  * you have any questions, feel free to reach out via Discord or GitHub Discussions.
  */
 export default {
+  // StripeWebhookAction owns subscription writes and the app's plan names.
+  // Framework auto-sync would refetch and write the same row using a different
+  // ownership schema before running that handler.
+  syncSubscriptions: false,
   plans: [
     {
       productName: 'Stacks Hobby',

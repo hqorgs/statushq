@@ -91,8 +91,13 @@ describe('single sign-on from the connect approve page', () => {
     const cookies = done.headers.getSetCookie()
     expect(cookies.some(c => c.startsWith('sso-flow=;'))).toBe(true)
     expect(cookies.some(c => !c.startsWith('sso-flow=') && c.includes('HttpOnly'))).toBe(true)
-    // The session is the framework's browser session at its baseline week.
-    expect(cookies.some(c => c.startsWith('auth-token=') && c.includes('Max-Age=604800'))).toBe(true)
+    // The session is the baseline week. MySQL stores whole-second expiry
+    // timestamps, so token issuance can round the returned lifetime down by
+    // one second; the cookie must preserve that issued lifetime.
+    const sessionCookie = cookies.find(cookie => cookie.startsWith('auth-token='))
+    const maxAge = Number(sessionCookie?.match(/Max-Age=(\d+)/)?.[1])
+    expect(maxAge).toBeGreaterThanOrEqual(604799)
+    expect(maxAge).toBeLessThanOrEqual(604800)
   })
 
   test('lands on the dashboard when no return was asked for', async () => {

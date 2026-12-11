@@ -4,7 +4,7 @@ import { CaptureEmailDriver } from '@stacksjs/email/drivers/capture'
 import { emitter } from '@stacksjs/events'
 import { db } from '@stacksjs/database'
 import { featureTest } from '@stacksjs/testing'
-import SendStatusReportUpdateNotification from '../../app/Actions/Notifications/SendStatusReportUpdateNotification'
+import { waitFor } from '@stacksjs/testing/browser'
 import Monitor from '../../app/Models/Monitor'
 import StatusPage from '../../app/Models/StatusPage'
 import StatusPageMonitor from '../../app/Models/StatusPageMonitor'
@@ -29,17 +29,10 @@ describe('Status report authoring (stacksjs/status#1 Phase 12 follow-up)', () =>
   let statusPage: { id: number, slug: string }
   const reportIds: number[] = []
 
-  // Wire just the observe listener to the real notification action so a
-  // dashboard update-post exercises the full path (observe -> action ->
-  // job -> subscriber email). The wildcard app/Events.ts wiring only runs
-  // in the API server process, not under bun test.
-  //
-  // The listener is asynchronous and nothing in the request waits for it: the
-  // write returns its row where it is written, so the response can be back
-  // before the fan-out has sent. Each run is kept so a test can wait for the
-  // notification itself instead of for the timing of the request around it.
-  const notifying: Array<Promise<unknown>> = []
-  const observeListener = (e: unknown) => { notifying.push(Promise.resolve(SendStatusReportUpdateNotification.handle(e as never))) }
+  // bootTestEnvironment registers the real app listeners. Observe the event
+  // without invoking the notification action a second time.
+  const notified: unknown[] = []
+  const observeListener = (event: unknown) => { notified.push(event) }
 
   beforeAll(async () => {
     await awaitConfig()
@@ -68,10 +61,11 @@ describe('Status report authoring (stacksjs/status#1 Phase 12 follow-up)', () =>
   })
 
   afterEach(async () => {
-    // Let any fan-out still in flight land before the outbox is cleared, so
-    // it cannot arrive in the next test or the next file.
-    await Promise.allSettled(notifying)
-    notifying.length = 0
+    // Every update in this file covers the subscribed page. Let its real
+    // asynchronous listener finish before clearing mail for the next test.
+    if (notified.length > 0)
+      await waitFor(() => CaptureEmailDriver.all().length > 0, 2000, { label: 'status report subscriber email' })
+    notified.length = 0
     CaptureEmailDriver.clear()
   })
 
@@ -130,8 +124,8 @@ describe('Status report authoring (stacksjs/status#1 Phase 12 follow-up)', () =>
     const bumped = await StatusReport.find(report!.id)
     expect(bumped!.status).toBe('monitoring')
 
-    expect(notifying).toHaveLength(1)
-    await Promise.all(notifying)
+    expect(notified).toHaveLength(1)
+    await waitFor(() => CaptureEmailDriver.all().length > 0, 2000, { label: 'status report subscriber email' })
     const sent = CaptureEmailDriver.all()
     expect(sent).toHaveLength(1)
     expect(sent[0]!.to).toBe('watcher-90009@example.com')
