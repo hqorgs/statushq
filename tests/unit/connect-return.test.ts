@@ -61,13 +61,15 @@ describe('the pages that carry it', () => {
     const view = await source('resources/views/cli/connect.stx')
     expect(view).toContain('withConnectReturn(\'/login\', code)')
     expect(view).toContain('withConnectReturn(\'/register\', code)')
-    expect(view).toContain('href="{{ signInHref }}"')
-    expect(view).toContain('href="{{ registerHref }}"')
+    expect(view).toContain('to="{{ signInHref }}"')
+    expect(view).toContain('to="{{ registerHref }}"')
     // A new tab is how the approve page got left behind.
     expect(view).not.toContain('target="_blank"')
     // No bare sign-in link or redirect is left that would forget the code.
     expect(view).not.toContain('href="/login"')
     expect(view).not.toContain('href="/register"')
+    expect(view).not.toContain('to="/login"')
+    expect(view).not.toContain('to="/register"')
     expect(view).not.toContain('navigate(\'/login\'')
   })
 

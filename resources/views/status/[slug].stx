@@ -60,9 +60,15 @@ if (!statusPage)
 // server block could not import TS under app/. It can (migration Phase 5), so
 // this now calls the tested one.
 const accessGranted = statusPage
-  ? await isStatusPageAccessGranted(statusPage, {
-      cookies: typeof cookies !== 'undefined' ? cookies : undefined,
+  ? await isStatusPageAccessGranted({
+      accessType: statusPage.access_type,
+      statusPageId: statusPage.id,
+      allowedIpRanges: statusPage.allowed_ip_ranges,
+      passwordHash: statusPage.password_hash,
       ip: typeof ip !== 'undefined' ? ip : '',
+      unlockCookie: (typeof cookies !== 'undefined' && cookies)
+        ? cookies[`status_unlock_${statusPage.slug}`]
+        : undefined,
     })
   : true
 

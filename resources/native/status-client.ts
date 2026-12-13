@@ -224,6 +224,7 @@ function mergeDiscoveredProfiles(snapshot: LocalDiscoverySnapshot): StoredProfil
   return next
 }
 
+// eslint-disable-next-line pickier/no-unused-vars
 export async function syncLocalStatusProjects(forceRescan = false): Promise<{
   store: StoredProfiles
   snapshot: LocalDiscoverySnapshot

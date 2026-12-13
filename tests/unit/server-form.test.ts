@@ -178,7 +178,8 @@ describe('the server actions are team-scoped', () => {
     const minting = ['CreateServerAction', 'DashboardCreateServerAction', 'DashboardRotateServerTokenAction']
     for (const name of actions) {
       const src = code(`app/Actions/Servers/${name}.ts`)
-      expect(`${name}: ${src.includes('randomUUIDv7')}`).toBe(`${name}: ${minting.includes(name)}`)
+      expect(`${name}: ${src.includes('generateSecretToken')}`).toBe(`${name}: ${minting.includes(name)}`)
+      expect(`${name}: ${src.includes('randomUUIDv7')}`).toBe(`${name}: false`)
     }
   })
 

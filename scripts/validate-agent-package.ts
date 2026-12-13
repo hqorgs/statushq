@@ -57,8 +57,10 @@ const help = await run([resolve(packageRoot, manifest.bin!['statushq-agent']!), 
 if (!help.includes('Usage:') || !help.includes('statushq-agent report'))
   throw new Error('The packaged CLI did not execute under Node.')
 
-const pack = JSON.parse(await run(['npm', 'pack', '--ignore-scripts', '--dry-run', '--json'], packageRoot)) as Array<{ files?: Array<{ path: string }> }>
-const packedFiles = pack[0]?.files?.map(file => file.path) ?? []
+const pack = JSON.parse(await run(['npm', 'pack', '--ignore-scripts', '--dry-run', '--json'], packageRoot)) as
+  Array<{ files?: Array<{ path: string }> }> | Record<string, { files?: Array<{ path: string }> }>
+const packEntry = Array.isArray(pack) ? pack[0] : Object.values(pack)[0]
+const packedFiles = packEntry?.files?.map(file => file.path) ?? []
 if (!packedFiles.some(path => path === 'dist/index.js') || packedFiles.some(path => path.startsWith('src/')))
   throw new Error('npm pack does not contain the expected compiled-only payload.')
 

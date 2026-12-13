@@ -215,6 +215,7 @@ function sectionTitle(): string {
 
 function stopPolling(): void {
   if (pollTimer) {
+    // stx-strict-ignore-next-line clearInterval -- Craft native JSC runtime (no web timer composables)
     clearInterval(pollTimer)
     pollTimer = null
   }
@@ -291,6 +292,7 @@ async function beginConnect(): Promise<void> {
     formNotice.set(`Enter confirmation code ${displayCode} in your browser to finish signing in.`)
     const deadline = Date.now() + 10 * 60_000
     let inFlight = false
+    // stx-strict-ignore-next-line setInterval -- Craft native JSC runtime (no web timer composables)
     pollTimer = setInterval(async () => {
       if (inFlight)
         return
@@ -334,11 +336,13 @@ function openSettings(pane = 'workspaces'): void {
 
 function resetAutoRefreshTimer(): void {
   if (autoRefreshTimer) {
+    // stx-strict-ignore-next-line clearInterval -- Craft native JSC runtime (no web timer composables)
     clearInterval(autoRefreshTimer)
     autoRefreshTimer = null
   }
   const sec = getRefreshIntervalSec()
   if (sec > 0) {
+    // stx-strict-ignore-next-line setInterval -- Craft native JSC runtime (no web timer composables)
     autoRefreshTimer = setInterval(() => {
       if (profile() && !loading())
         void refresh()
@@ -468,6 +472,7 @@ onMount(() => {
     stopCommands()
     stopMessages()
     if (autoRefreshTimer)
+      // stx-strict-ignore-next-line clearInterval -- Craft native JSC runtime (no web timer composables)
       clearInterval(autoRefreshTimer)
   }
 })

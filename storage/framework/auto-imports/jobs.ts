@@ -7,7 +7,6 @@ export { default as CheckWorkerHealth } from '../../../app/Jobs/CheckWorkerHealt
 export { default as DeliverWebhook } from '../../../app/Jobs/DeliverWebhook'
 export { default as DispatchDueChecks } from '../../../app/Jobs/DispatchDueChecks'
 export { default as EvaluateMonitorConsensus } from '../../../app/Jobs/EvaluateMonitorConsensus'
-export { default as Inspire } from '../../../app/Jobs/Inspire'
 export { default as NotifyStatusPageSubscribers } from '../../../app/Jobs/NotifyStatusPageSubscribers'
 export { default as NotifyStatusReportSubscribers } from '../../../app/Jobs/NotifyStatusReportSubscribers'
 export { default as NotifyUpcomingMaintenance } from '../../../app/Jobs/NotifyUpcomingMaintenance'

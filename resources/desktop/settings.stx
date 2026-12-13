@@ -30,7 +30,7 @@ const hostUrl = state('https://statushq.org')
 const keyHint = state('')
 const projectName = state('')
 const appVersion = state('1.0.2')
-const profiles = state([])
+const profiles = state<Array<{ id: string, name: string, source?: string }>>([])
 const activeProfileId = state('')
 
 const formUrl = state('https://statushq.org')
@@ -38,10 +38,10 @@ const formKey = state('')
 const saving = state(false)
 const statusMessage = state('')
 const errorMessage = state('')
-const connectFlow = state(null)
-let pollTimer = null
+const connectFlow = state<{ code: string, host?: string, approveUrl?: string, confirmCode?: string } | null>(null)
+let pollTimer: ReturnType<typeof setInterval> | null = null
 
-const updateStatus = state({ state: 'idle', currentVersion: '1.0.2', selfUpdating: true })
+const updateStatus = state<{ state: string, currentVersion: string, selfUpdating: boolean, error?: string, lastCheckedAt?: string }>({ state: 'idle', currentVersion: '1.0.2', selfUpdating: true })
 
 const REFRESH_OPTIONS = [
   { value: '15', label: 'Every 15 seconds' },
@@ -68,8 +68,9 @@ const SHORTCUTS = [
   { label: 'Search Settings', keys: `${MOD}F`, note: 'Search settings in this window' },
 ]
 
-function showNotice(text) {
+function showNotice(text: string) {
   statusMessage.set(text)
+  // stx-strict-ignore-next-line setTimeout -- transient notice dismissal timer
   setTimeout(() => {
     if (statusMessage() === text)
       statusMessage.set('')
@@ -78,19 +79,20 @@ function showNotice(text) {
 
 function stopPolling() {
   if (pollTimer) {
+    // stx-strict-ignore-next-line clearInterval -- connect poll timer managed inside async start flow
     clearInterval(pollTimer)
     pollTimer = null
   }
 }
 
-async function apiJson(path, init = {}) {
+async function apiJson(path: string, init: RequestInit = {}): Promise<Record<string, any>> {
   const res = await fetch(path, {
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     ...init,
   })
   const text = await res.text()
-  let data = {}
+  let data: Record<string, any> = {}
   try {
     data = text ? JSON.parse(text) : {}
   }
@@ -161,35 +163,35 @@ async function relaunchApp() {
   await restartToFinishUpdate()
 }
 
-function setAppearance(mode) {
+function setAppearance(mode: string) {
   const next = (mode === 'light' || mode === 'dark' || mode === 'auto') ? mode : 'auto'
   appearance.set(next)
   persistAppearance(next)
   broadcastSettingsChange(CHANNEL, { type: 'appearance', appearance: next })
 }
 
-function setAutoRefresh(next) {
+function setAutoRefresh(next: unknown) {
   const enabled = Boolean(next)
   autoRefresh.set(enabled)
   writePref('statushq:autoRefresh', enabled)
   broadcastSettingsChange(CHANNEL, { type: 'preferences' })
 }
 
-function setRefreshInterval(value) {
+function setRefreshInterval(value: unknown) {
   const seconds = Number(value) || 30
   refreshInterval.set(String(seconds))
   writePref('statushq:refreshInterval', seconds)
   broadcastSettingsChange(CHANNEL, { type: 'preferences' })
 }
 
-function setDefaultSort(value) {
+function setDefaultSort(value: unknown) {
   const next = String(value || 'status')
   defaultSort.set(next)
   writePref('statushq:defaultSort', next)
   broadcastSettingsChange(CHANNEL, { type: 'preferences' })
 }
 
-async function switchWorkspace(id) {
+async function switchWorkspace(id: string) {
   errorMessage.set('')
   try {
     await apiJson('/__desktop/profiles/select', {
@@ -252,12 +254,18 @@ async function startBrowserConnect() {
       method: 'POST',
       body: JSON.stringify({ url: formUrl().trim() || hostUrl() }),
     })
-    connectFlow.set(flow)
+    connectFlow.set({
+      code: String(flow.code || ''),
+      host: flow.host ? String(flow.host) : undefined,
+      approveUrl: flow.approveUrl ? String(flow.approveUrl) : undefined,
+      confirmCode: flow.confirmCode ? String(flow.confirmCode) : undefined,
+    })
     if (flow.approveUrl)
       void openExternal(flow.approveUrl)
     const targetHost = flow.host || formUrl().trim() || hostUrl()
     const deadline = Date.now() + 10 * 60_000
     let inFlight = false
+    // stx-strict-ignore-next-line setInterval -- connect poll timer started on demand
     pollTimer = setInterval(async () => {
       if (inFlight)
         return
@@ -310,8 +318,8 @@ function hostLabel() {
   }
 }
 
-let stopSync = null
-let stopMedia = null
+let stopSync: (() => void) | null = null
+let stopMedia: (() => void) | null = null
 
 onMount(() => {
   applyAppearance(appearance())
@@ -355,128 +363,7 @@ onDestroy(() => {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>StatusHQ Settings</title>
-    <style>
-      html, body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        overflow: hidden;
-        background: transparent;
-        -webkit-font-smoothing: antialiased;
-      }
-      .hq-account-btn {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        padding: 7px 8px;
-        border: 0;
-        border-radius: 10px;
-        background: transparent;
-        color: var(--stx-mac-ink);
-        font: inherit;
-        text-align: left;
-        cursor: default;
-      }
-      .hq-account-btn:hover {
-        background: var(--stx-mac-hover);
-      }
-      .hq-account-avatar {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 36px;
-        height: 36px;
-        border-radius: 9999px;
-        background: linear-gradient(145deg, #10b981, #059669);
-        color: #ffffff;
-        font-size: 16px;
-        flex: none;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      }
-      .hq-account-meta {
-        min-width: 0;
-        flex: 1;
-      }
-      .hq-account-name {
-        font-size: 13px;
-        font-weight: 600;
-        line-height: 1.25;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .hq-account-sub {
-        font-size: 11px;
-        color: var(--stx-mac-ink-secondary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .hq-mac-kbd {
-        display: inline-flex;
-        align-items: center;
-        padding: 2px 7px;
-        border-radius: 5px;
-        background: var(--stx-mac-well);
-        color: var(--stx-mac-ink);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11px;
-        font-weight: 500;
-      }
-      .hq-mac-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 2px 8px;
-        border-radius: 9999px;
-        font-size: 11px;
-        font-weight: 500;
-      }
-      .hq-mac-badge-ok {
-        background: color-mix(in srgb, #34c759 18%, transparent);
-        color: #1b8a3a;
-      }
-      .dark .hq-mac-badge-ok {
-        color: #4cd964;
-      }
-      .hq-mac-badge-muted {
-        background: var(--stx-mac-well);
-        color: var(--stx-mac-ink-secondary);
-      }
-      .hq-mac-value {
-        color: var(--stx-mac-ink-secondary);
-        font-size: 12.5px;
-      }
-      .hq-mac-mono {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11.5px;
-        color: var(--stx-mac-ink-secondary);
-      }
-      .hq-mac-field-wrap {
-        width: 240px;
-      }
-      .hq-mac-banner {
-        margin-bottom: 12px;
-        padding: 8px 12px;
-        border-radius: 8px;
-        font-size: 12px;
-      }
-      .hq-mac-banner-ok {
-        background: color-mix(in srgb, #34c759 16%, transparent);
-        color: #166534;
-      }
-      .dark .hq-mac-banner-ok {
-        color: #86efac;
-      }
-      .hq-mac-banner-err {
-        background: color-mix(in srgb, #ff3b30 15%, transparent);
-        color: #b91c1c;
-      }
-      .dark .hq-mac-banner-err {
-        color: #fca5a5;
-      }
-    </style>
+    <link rel="stylesheet" href="/settings.css">
   </head>
   <body>
     <SettingsWindow id="statushq-settings" title="StatusHQ Settings" storageKey="statushq-settings" v-model:pane="pane">
@@ -521,10 +408,10 @@ onDestroy(() => {
             <Switch variant="mac" :checked="autoRefresh()" @change="setAutoRefresh($event)" />
           </SettingsRow>
           <SettingsRow label="Refresh interval" setting="refresh-interval" keywords="seconds frequency polling">
-            <Select variant="mac" :value="refreshInterval()" :options="REFRESH_OPTIONS" @change="setRefreshInterval($event)" />
+            <Select variant="mac" aria-label="Refresh interval" :value="refreshInterval()" :options="REFRESH_OPTIONS" @change="setRefreshInterval($event)" />
           </SettingsRow>
           <SettingsRow label="Default monitor sort" setting="default-sort" keywords="order health latency uptime">
-            <Select variant="mac" :value="defaultSort()" :options="SORT_OPTIONS" @change="setDefaultSort($event)" />
+            <Select variant="mac" aria-label="Default monitor sort" :value="defaultSort()" :options="SORT_OPTIONS" @change="setDefaultSort($event)" />
           </SettingsRow>
         </SettingsGroup>
 
@@ -635,7 +522,7 @@ onDestroy(() => {
             </div>
           </SettingsRow>
           <SettingsRow label="Verify & Save" description="Validate against the StatusHQ API and persist locally.">
-            <Button appearance="mac" variant="primary" :disabled="saving() || !formKey().trim()" @click="saveCredentials()">
+            <Button appearance="mac" variant="primary" :loading="saving()" :disabled="!formKey().trim()" @click="saveCredentials()">
               {{ saving() ? 'Saving…' : 'Save Key' }}
             </Button>
           </SettingsRow>

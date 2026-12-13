@@ -110,6 +110,7 @@ function accepts2xx(expect: readonly string[]): boolean {
  * asking StatusHQ to create things every few minutes, and is turned away here
  * whatever built it.
  */
+// eslint-disable-next-line pickier/no-unused-vars
 export function normalizeCheck(raw: unknown): { check: RouteCheck } | { id: string, reason: string } {
   const entry = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const method = String(entry.method ?? '').toUpperCase()

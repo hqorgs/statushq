@@ -28,19 +28,85 @@ const connected = state(false)
 const hostUrl = state('https://statushq.org')
 const keyHint = state('')
 const projectName = state('')
-const profiles = state([])
+interface DesktopProfile {
+  id: string
+  name: string
+  source?: string
+}
+
+interface DesktopCheck {
+  status: string
+  statusCode?: number | null
+  responseMs?: number | null
+  checkedAt?: string | null
+}
+
+interface DesktopMonitor {
+  id: string
+  name: string
+  url: string
+  type: string
+  status: string
+  rawStatus?: string
+  uptimePercent?: number | null
+  avgResponseMs?: number | null
+  checkIntervalSeconds?: number
+  lastCheckedAt?: string | null
+  checks: DesktopCheck[]
+}
+
+interface DesktopIncident {
+  id?: string | number
+  status: string
+  monitorName: string
+  cause?: string | null
+  startedAt?: string | null
+  impactedChecks?: number
+}
+
+interface DesktopMeter {
+  meter: string
+  used: number
+  limit?: number | null
+  period?: string | null
+  state?: string | null
+}
+
+interface DesktopSummary {
+  total: number
+  up: number
+  degraded: number
+  down: number
+  paused: number
+  unknown: number
+  avgUptimePercent: number | null
+  avgResponseMs: number | null
+  p50ResponseMs: number | null
+  p95ResponseMs: number | null
+  openIncidents: number
+}
+
+interface DesktopConnectFlow {
+  host: string
+  code: string
+  approveUrl: string
+  confirmCode?: string
+  status: string
+}
+
+const profiles = state<DesktopProfile[]>([])
 const activeProfileId = state('')
 const switcherOpen = state(false)
 const toastText = state('')
-const updateStatus = state({ state: 'idle', currentVersion: '1.0.2', selfUpdating: true })
-let toastTimer = null
+const updateStatus = state<{ state: string, currentVersion: string, version?: string, selfUpdating: boolean, error?: string, lastCheckedAt?: string }>({ state: 'idle', currentVersion: '1.0.2', selfUpdating: true })
+let toastTimer: ReturnType<typeof setTimeout> | null = null
 const loading = state(true)
 const refreshing = state(false)
 const errorMessage = state('')
 const fetchedAt = state('')
 const monitorsSupported = state(true)
 
-const summary = state({
+const summary = state<DesktopSummary>({
   total: 0,
   up: 0,
   degraded: 0,
@@ -53,9 +119,9 @@ const summary = state({
   p95ResponseMs: null,
   openIncidents: 0,
 })
-const monitors = state([])
-const incidents = state([])
-const usage = state([])
+const monitors = state<DesktopMonitor[]>([])
+const incidents = state<DesktopIncident[]>([])
+const usage = state<DesktopMeter[]>([])
 
 const searchQuery = state('')
 const statusFilter = state('all')
@@ -69,8 +135,8 @@ const formUrl = state('https://statushq.org')
 const formKey = state('')
 const savingConfig = state(false)
 const configError = state('')
-const connectFlow = state(null)
-let pollTimer = null
+const connectFlow = state<DesktopConnectFlow | null>(null)
+let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: 'i-hugeicons-activity-01' },
@@ -108,7 +174,7 @@ const filteredMonitors = derived(() => {
   const query = searchQuery().trim().toLowerCase()
   const filter = statusFilter()
   const sort = sortBy()
-  const rank = { down: 0, degraded: 1, unknown: 2, paused: 3, up: 4 }
+  const rank: Record<string, number> = { down: 0, degraded: 1, unknown: 2, paused: 3, up: 4 }
 
   const list = monitors().filter((m) => {
     const raw = m.rawStatus || m.status
@@ -126,8 +192,8 @@ const filteredMonitors = derived(() => {
       return (a.uptimePercent ?? 101) - (b.uptimePercent ?? 101)
     if (sort === 'name')
       return a.name.localeCompare(b.name)
-    const ra = rank[a.rawStatus] ?? rank[a.status] ?? 5
-    const rb = rank[b.rawStatus] ?? rank[b.status] ?? 5
+    const ra = rank[a.rawStatus ?? ''] ?? rank[a.status] ?? 5
+    const rb = rank[b.rawStatus ?? ''] ?? rank[b.status] ?? 5
     return ra !== rb ? ra - rb : a.name.localeCompare(b.name)
   })
 })
@@ -157,19 +223,21 @@ const maxLatency = derived(() => {
   return Math.max(1, ...list.map(m => m.avgResponseMs ?? 0))
 })
 
-function showToast(msg) {
+function showToast(msg: string) {
   toastText.set(msg)
   if (toastTimer)
+    // stx-strict-ignore-next-line clearTimeout -- dynamic toast reset timer
     clearTimeout(toastTimer)
+  // stx-strict-ignore-next-line setTimeout -- dynamic toast dismissal timer
   toastTimer = setTimeout(() => toastText.set(''), 2200)
 }
 
-async function copyWithToast(value, label) {
+async function copyWithToast(value: string, label: string) {
   if (await copyText(value))
     showToast(`Copied ${label}`)
 }
 
-async function switchProfile(id) {
+async function switchProfile(id: string) {
   switcherOpen.set(false)
   const res = await fetch('/__desktop/profiles/select', {
     method: 'POST',
@@ -237,7 +305,7 @@ async function relaunchApp() {
   await restartToFinishUpdate()
 }
 
-function openSettings(pane) {
+function openSettings(pane?: string) {
   void openSettingsWindow('StatusHQ', { pane, channel: SETTINGS_CHANNEL })
 }
 
@@ -248,7 +316,7 @@ function toggleTheme() {
   broadcastSettingsChange(SETTINGS_CHANNEL, { type: 'appearance', appearance: next })
 }
 
-function formatMs(val) {
+function formatMs(val: number | null | undefined) {
   if (val === null || val === undefined)
     return 'N/A'
   if (val >= 1000)
@@ -256,13 +324,13 @@ function formatMs(val) {
   return `${Math.round(val)}ms`
 }
 
-function formatPct(val) {
+function formatPct(val: number | null | undefined) {
   if (val === null || val === undefined)
     return 'N/A'
   return `${Number(val).toFixed(val === 100 ? 0 : 2)}%`
 }
 
-function formatRelative(iso) {
+function formatRelative(iso: string | null | undefined) {
   if (!iso)
     return 'Never'
   const t = new Date(iso).getTime()
@@ -280,7 +348,7 @@ function formatRelative(iso) {
   return `${Math.round(hr / 24)}d ago`
 }
 
-function statusPillClass(raw) {
+function statusPillClass(raw: string | null | undefined) {
   if (raw === 'up' || raw === 'healthy')
     return 'shq-pill-ok'
   if (raw === 'degraded')
@@ -290,7 +358,7 @@ function statusPillClass(raw) {
   return 'shq-pill-muted'
 }
 
-function statusDotClass(raw) {
+function statusDotClass(raw: string | null | undefined) {
   if (raw === 'up' || raw === 'healthy')
     return 'shq-dot-ok'
   if (raw === 'degraded')
@@ -300,7 +368,7 @@ function statusDotClass(raw) {
   return 'shq-dot-muted'
 }
 
-function checkBarClass(status) {
+function checkBarClass(status: string | null | undefined) {
   if (status === 'up' || status === 'healthy')
     return 'shq-bar-ok'
   if (status === 'degraded')
@@ -310,25 +378,25 @@ function checkBarClass(status) {
   return 'shq-bar-muted'
 }
 
-function segmentWidth(count) {
+function segmentWidth(count: number) {
   const total = summary().total
   if (!total || !count)
     return '0%'
   return `${Math.max(3, Math.round((count / total) * 100))}%`
 }
 
-function latencyBarWidth(ms) {
+function latencyBarWidth(ms: number | null | undefined) {
   return `${Math.max(6, Math.round(((ms ?? 0) / maxLatency()) * 100))}%`
 }
 
-function usagePercent(meter) {
+function usagePercent(meter: DesktopMeter | null | undefined) {
   if (!meter || !meter.limit)
     return 0
   return Math.min(100, Math.round((meter.used / meter.limit) * 100))
 }
 
-function sparklinePath(checks) {
-  const points = (checks || []).map(c => c.responseMs).filter(v => typeof v === 'number')
+function sparklinePath(checks: DesktopCheck[] | null | undefined) {
+  const points = (checks || []).map(c => c.responseMs).filter((v): v is number => typeof v === 'number')
   if (points.length < 2)
     return ''
   const max = Math.max(1, ...points)
@@ -343,7 +411,7 @@ function sparklinePath(checks) {
   }).join(' ')
 }
 
-function sparklineArea(checks) {
+function sparklineArea(checks: DesktopCheck[] | null | undefined) {
   const line = sparklinePath(checks)
   if (!line)
     return ''
@@ -445,6 +513,7 @@ async function disconnectAccount() {
 
 function stopPolling() {
   if (pollTimer) {
+    // stx-strict-ignore-next-line clearInterval -- connect poll timer managed inside async start flow
     clearInterval(pollTimer)
     pollTimer = null
   }
@@ -473,6 +542,7 @@ async function startBrowserConnect() {
     })
     void openExternal(data.approveUrl)
 
+    // stx-strict-ignore-next-line setInterval -- connect poll timer started on demand
     pollTimer = setInterval(async () => {
       const flow = connectFlow()
       if (!flow) {
@@ -499,8 +569,9 @@ async function startBrowserConnect() {
   }
 }
 
-function handleKeydown(event) {
-  const tag = (event.target && event.target.tagName) ? event.target.tagName.toLowerCase() : ''
+function handleKeydown(event: KeyboardEvent) {
+  const target = event.target as HTMLElement | null
+  const tag = (target && target.tagName) ? target.tagName.toLowerCase() : ''
   const typing = tag === 'input' || tag === 'textarea' || tag === 'select'
   if ((event.metaKey || event.ctrlKey) && event.key === ',') {
     event.preventDefault()
@@ -519,6 +590,7 @@ function handleKeydown(event) {
   else if (!typing && event.key === '/') {
     event.preventDefault()
     activeTab.set('monitors')
+    // stx-strict-ignore-next-line setTimeout -- defer focus until monitors tab mounts
     setTimeout(() => focusSelector('[data-search-input]'), 20)
   }
   else if (event.key === 'Escape') {
@@ -543,9 +615,9 @@ useInterval(() => {
   }
 }, 5000)
 
-let stopDeepLink = null
-let stopSettingsSync = null
-let stopSystemAppearance = null
+let stopDeepLink: (() => void) | null = null
+let stopSettingsSync: (() => void) | null = null
+let stopSystemAppearance: (() => void) | null = null
 onMount(() => {
   theme.set(applyAppearance(readAppearance()))
   dragWindowFrom('[data-window-drag]')
@@ -561,6 +633,7 @@ onMount(() => {
     onRefresh: () => { void fetchOverview() },
     onFind: () => {
       activeTab.set('monitors')
+      // stx-strict-ignore-next-line setTimeout -- defer focus until monitors tab mounts
       setTimeout(() => focusSelector('[data-search-input]'), 20)
     },
     onCheckUpdates: () => openSettings('updates'),
@@ -596,6 +669,7 @@ onDestroy(() => {
   if (stopSystemAppearance)
     stopSystemAppearance()
   if (toastTimer)
+    // stx-strict-ignore-next-line clearTimeout -- cleanup dynamic toast timer
     clearTimeout(toastTimer)
 })
 </script>
@@ -607,116 +681,13 @@ onDestroy(() => {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>StatusHQ</title>
-    <style>
-      [data-hq-theme] {
-        color-scheme: light;
-        --bg: #f8faf9;
-        --sidebar: rgba(241, 245, 243, 0.72);
-        --surface: #ffffff;
-        --surface-2: #f3f6f4;
-        --line: rgba(15, 23, 42, 0.09);
-        --line-strong: rgba(15, 23, 42, 0.18);
-        --fg: #0f172a;
-        --fg-2: #475569;
-        --fg-3: #64748b;
-        --accent: #059669;
-        --accent-soft: rgba(5, 150, 105, 0.1);
-        --accent-fg: #047857;
-        --ok: #10b981;
-        --ok-soft: rgba(16, 185, 129, 0.12);
-        --warn: #d97706;
-        --warn-soft: rgba(217, 119, 6, 0.12);
-        --danger: #e11d48;
-        --danger-soft: rgba(225, 29, 72, 0.11);
-        --info: #0284c7;
-        --info-soft: rgba(2, 132, 199, 0.11);
-        --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.18);
-        --stx-mac-card: var(--surface);
-        --stx-mac-ink: var(--fg);
-        --stx-mac-ink-secondary: var(--fg-2);
-        --stx-mac-accent: var(--accent);
-        --stx-mac-separator: var(--line);
-      }
-      [data-hq-theme].dark {
-        color-scheme: dark;
-        --bg: #0f1215;
-        --sidebar: rgba(20, 24, 29, 0.72);
-        --surface: #181d23;
-        --surface-2: #1f252d;
-        --line: rgba(255, 255, 255, 0.08);
-        --line-strong: rgba(255, 255, 255, 0.18);
-        --fg: #f1f5f9;
-        --fg-2: #94a3b8;
-        --fg-3: #64748b;
-        --accent: #10b981;
-        --accent-soft: rgba(16, 185, 129, 0.15);
-        --accent-fg: #34d399;
-        --ok: #34d399;
-        --ok-soft: rgba(52, 211, 153, 0.14);
-        --warn: #fbbf24;
-        --warn-soft: rgba(251, 191, 36, 0.14);
-        --danger: #fb7185;
-        --danger-soft: rgba(251, 113, 133, 0.15);
-        --info: #38bdf8;
-        --info-soft: rgba(56, 189, 248, 0.14);
-        --shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.65);
-      }
-      html, body { background: #f8faf9; margin: 0; padding: 0; }
-      @media (prefers-color-scheme: dark) { html, body { background: #0f1215; } }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
-        overflow: hidden;
-        height: 100vh;
-      }
-      .mono-num {
-        font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace;
-        font-variant-numeric: tabular-nums;
-      }
-      .hq-shell { background: var(--bg); color: var(--fg); }
-      .hq-sidebar { background: var(--sidebar); border-right: 1px solid var(--line); }
-      .hq-surface { background: var(--surface); border: 1px solid var(--line); }
-      .hq-surface-2 { background: var(--surface-2); }
-      .hq-line { border-color: var(--line); }
-      .hq-fg { color: var(--fg); }
-      .hq-fg-2 { color: var(--fg-2); }
-      .hq-fg-3 { color: var(--fg-3); }
-      .hq-accent-btn { background: var(--accent); color: #ffffff; }
-      .hq-accent-btn:hover:not(:disabled) { filter: brightness(1.06); }
-      .hq-ghost-btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
-      .hq-ghost-btn:hover { border-color: var(--line-strong); background: var(--surface-2); }
-      .hq-titlebar {
-        height: max(44px, calc(var(--craft-window-controls-inset-y, 0px) * 2 + var(--craft-window-controls-height, 0px)));
-        padding: 0 14px 0 calc(var(--craft-window-controls-inset-x, 0px) + var(--craft-window-controls-width, 0px) + 14px);
-        border-bottom: 1px solid var(--line);
-        background: var(--sidebar);
-        user-select: none;
-        -webkit-user-select: none;
-      }
-      .hq-nav-item { color: var(--fg-2); border-radius: 8px; transition: background 120ms ease, color 120ms ease; }
-      .hq-nav-item:hover { background: var(--surface-2); color: var(--fg); }
-      .hq-nav-active { background: var(--accent-soft); color: var(--accent-fg); font-weight: 600; }
-      .shq-pill-ok { background: var(--ok-soft); color: var(--ok); }
-      .shq-pill-warn { background: var(--warn-soft); color: var(--warn); }
-      .shq-pill-danger { background: var(--danger-soft); color: var(--danger); }
-      .shq-pill-muted { background: var(--surface-2); color: var(--fg-3); }
-      .shq-dot-ok { background: var(--ok); }
-      .shq-dot-warn { background: var(--warn); }
-      .shq-dot-danger { background: var(--danger); }
-      .shq-dot-muted { background: var(--fg-3); }
-      .shq-bar-ok { background: var(--ok); }
-      .shq-bar-warn { background: var(--warn); }
-      .shq-bar-danger { background: var(--danger); }
-      .shq-bar-muted { background: var(--line-strong); }
-      .hq-drawer { background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow); }
-      .hq-input { background: var(--surface); border: 1px solid var(--line); color: var(--fg); }
-      .hq-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-    </style>
+    <link rel="stylesheet" href="/desktop.css">
   </head>
   <body class="antialiased">
     <div :class="themeClass()" data-hq-theme class="h-screen flex flex-col hq-shell">
       <header class="hq-titlebar flex items-center justify-between shrink-0 gap-3" data-window-drag>
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="h-6 w-6 rounded-md flex items-center justify-center" style="background: var(--accent-soft); color: var(--accent-fg);">
+          <div class="h-6 w-6 rounded-md flex items-center justify-center hq-accent-badge">
             <span class="inline-block h-3.5 w-3.5 i-hugeicons-pulse-01" aria-hidden="true"></span>
           </div>
           <span class="font-semibold text-[13px] tracking-tight">StatusHQ</span>
@@ -805,7 +776,7 @@ onDestroy(() => {
                 <div class="hq-fg-3 truncate mono-num">{{ connected() ? keyHint() : 'Not linked' }}</div>
               </button>
               @if(switcherOpen())
-                <div class="absolute bottom-full left-0 right-0 mb-1.5 z-40 hq-surface rounded-xl p-1.5 space-y-1" style="box-shadow: var(--shadow);">
+                <div class="absolute bottom-full left-0 right-0 mb-1.5 z-40 hq-surface hq-shadow rounded-xl p-1.5 space-y-1">
                   <div class="px-2 py-1 text-[10px] uppercase font-semibold hq-fg-3">Workspaces</div>
                   @foreach(profiles() as p)
                     <button type="button" class="w-full text-left px-2 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 hover:bg-black/5 dark:hover:bg-white/5" :class="activeProfileId() === p.id ? 'hq-nav-active' : ''" @click="switchProfile(p.id)">
@@ -843,7 +814,7 @@ onDestroy(() => {
             </div>
           @elseif(!connected() && activeTab() !== 'settings')
             <section class="max-w-xl mx-auto mt-10 hq-surface rounded-2xl p-8 text-center space-y-5">
-              <div class="h-12 w-12 rounded-2xl mx-auto flex items-center justify-center" style="background: var(--accent-soft); color: var(--accent-fg);">
+              <div class="h-12 w-12 rounded-2xl mx-auto flex items-center justify-center hq-accent-badge">
                 <span class="inline-block h-6 w-6 i-hugeicons-pulse-01" aria-hidden="true"></span>
               </div>
               <div class="space-y-2">
@@ -941,7 +912,7 @@ onDestroy(() => {
                     <h2 class="text-sm font-semibold">Monitor Heartbeats</h2>
                     <p class="text-[11px] hq-fg-3">Recent 24-check status strips. Click any monitor to inspect response latency.</p>
                   </div>
-                  <button type="button" class="text-xs font-medium" style="color: var(--accent-fg);" @click="activeTab.set('monitors')">View all</button>
+                  <button type="button" class="text-xs font-medium hq-accent-fg" @click="activeTab.set('monitors')">View all</button>
                 </div>
 
                 @if(monitors().length === 0)
@@ -1015,8 +986,8 @@ onDestroy(() => {
                   @endforeach
                 </div>
                 <div class="flex items-center gap-2">
-                  <input type="text" data-search-input :value="searchQuery()" @input="searchQuery.set($event.target.value)" placeholder="Filter monitors or URLs (/)..." class="hq-input h-8 px-3 rounded-lg text-xs w-56">
-                  <select :value="sortBy()" @change="sortBy.set($event.target.value)" class="hq-input h-8 px-2.5 rounded-lg text-xs">
+                  <input type="text" aria-label="Filter monitors or URLs" data-search-input :value="searchQuery()" @input="searchQuery.set($event.target.value)" placeholder="Filter monitors or URLs (/)..." class="hq-input h-8 px-3 rounded-lg text-xs w-56">
+                  <select aria-label="Sort monitors" :value="sortBy()" @change="sortBy.set($event.target.value)" class="hq-input h-8 px-2.5 rounded-lg text-xs">
                     <option value="status">Sort: Status</option>
                     <option value="latency">Sort: Slowest</option>
                     <option value="uptime">Sort: Lowest Uptime</option>
@@ -1066,7 +1037,7 @@ onDestroy(() => {
               </div>
               @if(incidents().length === 0)
                 <div class="p-10 text-center space-y-2">
-                  <span class="inline-block h-7 w-7 i-hugeicons-checkmark-circle-02" style="color: var(--ok);" aria-hidden="true"></span>
+                  <span class="inline-block h-7 w-7 i-hugeicons-checkmark-circle-02 hq-ok-text" aria-hidden="true"></span>
                   <div class="text-sm font-medium">Zero incidents recorded</div>
                   <div class="text-xs hq-fg-3">All monitored routes and endpoints have stayed healthy.</div>
                 </div>
@@ -1105,18 +1076,18 @@ onDestroy(() => {
                 @if(connectFlow())
                   <div class="rounded-xl p-4 space-y-3 border hq-line hq-surface-2">
                     <div class="text-xs font-medium">Approve in your browser and confirm this code:</div>
-                    <div class="text-2xl font-bold mono-num tracking-[0.25em] text-center py-2 rounded-lg hq-surface">{{ connectFlow().confirmCode }}</div>
+                    <div class="text-2xl font-bold mono-num tracking-[0.25em] text-center py-2 rounded-lg hq-surface">{{ connectFlow()?.confirmCode }}</div>
                     <div class="flex items-center justify-between text-[11px] hq-fg-3">
                       <span>Waiting for approval...</span>
-                      <button type="button" class="underline" @click="openExternal(connectFlow().approveUrl)">Re-open browser</button>
+                      <button type="button" class="underline" @click="openExternal(connectFlow()?.approveUrl || '')">Re-open browser</button>
                     </div>
                   </div>
                 @endif
 
                 <div class="space-y-3">
                   <div class="space-y-1">
-                    <label class="text-xs font-medium hq-fg-2">StatusHQ URL</label>
-                    <input type="text" :value="formUrl()" @input="formUrl.set($event.target.value)" placeholder="https://statushq.org" class="hq-input w-full h-9 px-3 rounded-lg text-xs mono-num">
+                    <label for="desktop-server-url" class="text-xs font-medium hq-fg-2">StatusHQ URL</label>
+                    <input id="desktop-server-url" type="text" :value="formUrl()" @input="formUrl.set($event.target.value)" placeholder="https://statushq.org" class="hq-input w-full h-9 px-3 rounded-lg text-xs mono-num">
                   </div>
 
                   <button type="button" class="hq-accent-btn w-full h-9 rounded-lg text-xs font-medium flex items-center justify-center gap-2" @click="startBrowserConnect()">
@@ -1125,10 +1096,10 @@ onDestroy(() => {
                   </button>
 
                   <div class="pt-3 border-t hq-line space-y-2.5">
-                    <label class="text-xs font-medium hq-fg-2">Or paste a read key directly</label>
-                    <input type="password" :value="formKey()" @input="formKey.set($event.target.value)" placeholder="shq_read_..." class="hq-input w-full h-9 px-3 rounded-lg text-xs mono-num">
+                    <label for="desktop-read-key" class="text-xs font-medium hq-fg-2">Or paste a read key directly</label>
+                    <input id="desktop-read-key" type="password" :value="formKey()" @input="formKey.set($event.target.value)" placeholder="shq_read_..." class="hq-input w-full h-9 px-3 rounded-lg text-xs mono-num">
                     <div class="flex items-center gap-2">
-                      <button type="button" class="hq-ghost-btn flex-1 h-9 rounded-lg text-xs font-medium" :disabled="savingConfig()" @click="saveManualConfig()">
+                      <button type="button" class="hq-ghost-btn flex-1 h-9 rounded-lg text-xs font-medium" :disabled="savingConfig()" :aria-busy="savingConfig()" @click="saveManualConfig()">
                         {{ savingConfig() ? 'Verifying...' : 'Verify & Save Key' }}
                       </button>
                       @if(connected())
@@ -1189,13 +1160,13 @@ onDestroy(() => {
             <div class="px-5 py-4 border-b hq-line flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase" :class="statusPillClass(selectedMonitor().rawStatus || selectedMonitor().status)">{{ selectedMonitor().rawStatus || selectedMonitor().status }}</span>
-                  <span class="text-[11px] hq-fg-3 mono-num">#{{ selectedMonitor().id }}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase" :class="statusPillClass(selectedMonitor()?.rawStatus || selectedMonitor()?.status)">{{ selectedMonitor()?.rawStatus || selectedMonitor()?.status }}</span>
+                  <span class="text-[11px] hq-fg-3 mono-num">#{{ selectedMonitor()?.id }}</span>
                 </div>
-                <h2 class="text-base font-semibold mt-1.5 truncate">{{ selectedMonitor().name }}</h2>
-                <div class="text-[11px] hq-fg-3 mono-num truncate">{{ selectedMonitor().url }}</div>
+                <h2 class="text-base font-semibold mt-1.5 truncate">{{ selectedMonitor()?.name }}</h2>
+                <div class="text-[11px] hq-fg-3 mono-num truncate">{{ selectedMonitor()?.url }}</div>
               </div>
-              <button type="button" class="hq-ghost-btn h-7 w-7 rounded-md flex items-center justify-center shrink-0" @click="selectedMonitorId.set('')">
+              <button type="button" aria-label="Close monitor inspector" class="hq-ghost-btn h-7 w-7 rounded-md flex items-center justify-center shrink-0" @click="selectedMonitorId.set('')">
                 <span class="inline-block h-4 w-4 i-hugeicons-cancel-01" aria-hidden="true"></span>
               </button>
             </div>
@@ -1204,27 +1175,27 @@ onDestroy(() => {
               <div class="grid grid-cols-3 gap-2.5">
                 <div class="hq-surface-2 rounded-xl p-3">
                   <div class="text-[10px] uppercase hq-fg-3">Uptime</div>
-                  <div class="text-sm font-semibold mono-num mt-1">{{ formatPct(selectedMonitor().uptimePercent) }}</div>
+                  <div class="text-sm font-semibold mono-num mt-1">{{ formatPct(selectedMonitor()?.uptimePercent) }}</div>
                 </div>
                 <div class="hq-surface-2 rounded-xl p-3">
                   <div class="text-[10px] uppercase hq-fg-3">Avg Latency</div>
-                  <div class="text-sm font-semibold mono-num mt-1">{{ formatMs(selectedMonitor().avgResponseMs) }}</div>
+                  <div class="text-sm font-semibold mono-num mt-1">{{ formatMs(selectedMonitor()?.avgResponseMs) }}</div>
                 </div>
                 <div class="hq-surface-2 rounded-xl p-3">
                   <div class="text-[10px] uppercase hq-fg-3">Interval</div>
-                  <div class="text-sm font-semibold mono-num mt-1">{{ selectedMonitor().checkIntervalSeconds }}s</div>
+                  <div class="text-sm font-semibold mono-num mt-1">{{ selectedMonitor()?.checkIntervalSeconds }}s</div>
                 </div>
               </div>
 
-              @if(sparklinePath(selectedMonitor().checks))
+              @if(sparklinePath(selectedMonitor()?.checks))
                 <div class="hq-surface-2 rounded-xl p-3.5 space-y-2">
                   <div class="flex items-center justify-between text-[11px]">
                     <span class="font-medium">Response Time Trend</span>
-                    <span class="mono-num hq-fg-3">Last {{ selectedMonitor().checks.length }} checks</span>
+                    <span class="mono-num hq-fg-3">Last {{ selectedMonitor()?.checks.length }} checks</span>
                   </div>
                   <svg viewBox="0 0 320 76" class="w-full h-20 overflow-visible" aria-hidden="true">
-                    <path :d="sparklineArea(selectedMonitor().checks)" fill="var(--accent-soft)" />
-                    <path :d="sparklinePath(selectedMonitor().checks)" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path :d="sparklineArea(selectedMonitor()?.checks)" fill="var(--accent-soft)" />
+                    <path :d="sparklinePath(selectedMonitor()?.checks)" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
                 </div>
               @endif
@@ -1249,11 +1220,11 @@ onDestroy(() => {
               </div>
 
               <div class="flex items-center gap-2">
-                <button type="button" class="hq-ghost-btn flex-1 h-9 rounded-lg text-xs font-medium flex items-center justify-center gap-2" @click="copyWithToast(selectedMonitor().url, 'monitor URL')">
+                <button type="button" class="hq-ghost-btn flex-1 h-9 rounded-lg text-xs font-medium flex items-center justify-center gap-2" @click="copyWithToast(selectedMonitor()?.url || '', 'monitor URL')">
                   <span class="inline-block h-3.5 w-3.5 i-hugeicons-copy-01" aria-hidden="true"></span>
                   <span>Copy URL</span>
                 </button>
-                <button type="button" class="hq-ghost-btn flex-1 h-9 rounded-lg text-xs font-medium flex items-center justify-center gap-2" @click="openExternal(hostUrl() + '/dashboard/monitors/' + selectedMonitor().id)">
+                <button type="button" class="hq-ghost-btn flex-1 h-9 rounded-lg text-xs font-medium flex items-center justify-center gap-2" @click="openExternal(hostUrl() + '/dashboard/monitors/' + (selectedMonitor()?.id || ''))">
                   <span class="inline-block h-3.5 w-3.5 i-hugeicons-link-square-02" aria-hidden="true"></span>
                   <span>Open in Web</span>
                 </button>
@@ -1263,7 +1234,7 @@ onDestroy(() => {
         @endif
       </div>
       @if(toastText())
-        <div class="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg text-xs font-medium hq-surface" style="box-shadow: var(--shadow);">{{ toastText() }}</div>
+        <div class="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg text-xs font-medium hq-surface hq-shadow">{{ toastText() }}</div>
       @endif
     </div>
   </body>

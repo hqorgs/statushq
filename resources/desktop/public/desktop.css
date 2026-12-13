@@ -1,0 +1,106 @@
+[data-hq-theme] {
+  color-scheme: light;
+  --bg: #f8faf9;
+  --sidebar: rgba(241, 245, 243, 0.72);
+  --surface: #ffffff;
+  --surface-2: #f3f6f4;
+  --line: rgba(15, 23, 42, 0.09);
+  --line-strong: rgba(15, 23, 42, 0.18);
+  --fg: #0f172a;
+  --fg-2: #475569;
+  --fg-3: #64748b;
+  --accent: #059669;
+  --accent-soft: rgba(5, 150, 105, 0.1);
+  --accent-fg: #047857;
+  --ok: #10b981;
+  --ok-soft: rgba(16, 185, 129, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.11);
+  --info: #0284c7;
+  --info-soft: rgba(2, 132, 199, 0.11);
+  --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.18);
+  --stx-mac-card: var(--surface);
+  --stx-mac-ink: var(--fg);
+  --stx-mac-ink-secondary: var(--fg-2);
+  --stx-mac-accent: var(--accent);
+  --stx-mac-separator: var(--line);
+}
+[data-hq-theme].dark {
+  color-scheme: dark;
+  --bg: #0f1215;
+  --sidebar: rgba(20, 24, 29, 0.72);
+  --surface: #181d23;
+  --surface-2: #1f252d;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --fg: #f1f5f9;
+  --fg-2: #94a3b8;
+  --fg-3: #64748b;
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.15);
+  --accent-fg: #34d399;
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.14);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.14);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.15);
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.14);
+  --shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.65);
+}
+html, body { background: #f8faf9; margin: 0; padding: 0; }
+@media (prefers-color-scheme: dark) { html, body { background: #0f1215; } }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  overflow: hidden;
+  height: 100vh;
+}
+.mono-num {
+  font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.hq-shell { background: var(--bg); color: var(--fg); }
+.hq-sidebar { background: var(--sidebar); border-right: 1px solid var(--line); }
+.hq-surface { background: var(--surface); border: 1px solid var(--line); }
+.hq-surface-2 { background: var(--surface-2); }
+.hq-line { border-color: var(--line); }
+.hq-fg { color: var(--fg); }
+.hq-fg-2 { color: var(--fg-2); }
+.hq-fg-3 { color: var(--fg-3); }
+.hq-accent-badge { background: var(--accent-soft); color: var(--accent-fg); }
+.hq-accent-fg { color: var(--accent-fg); }
+.hq-ok-text { color: var(--ok); }
+.hq-shadow { box-shadow: var(--shadow); }
+.hq-accent-btn { background: var(--accent); color: #ffffff; }
+.hq-accent-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.hq-ghost-btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.hq-ghost-btn:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.hq-titlebar {
+  height: max(44px, calc(var(--craft-window-controls-inset-y, 0px) * 2 + var(--craft-window-controls-height, 0px)));
+  padding: 0 14px 0 calc(var(--craft-window-controls-inset-x, 0px) + var(--craft-window-controls-width, 0px) + 14px);
+  border-bottom: 1px solid var(--line);
+  background: var(--sidebar);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hq-nav-item { color: var(--fg-2); border-radius: 8px; transition: background 120ms ease, color 120ms ease; }
+.hq-nav-item:hover { background: var(--surface-2); color: var(--fg); }
+.hq-nav-active { background: var(--accent-soft); color: var(--accent-fg); font-weight: 600; }
+.shq-pill-ok { background: var(--ok-soft); color: var(--ok); }
+.shq-pill-warn { background: var(--warn-soft); color: var(--warn); }
+.shq-pill-danger { background: var(--danger-soft); color: var(--danger); }
+.shq-pill-muted { background: var(--surface-2); color: var(--fg-3); }
+.shq-dot-ok { background: var(--ok); }
+.shq-dot-warn { background: var(--warn); }
+.shq-dot-danger { background: var(--danger); }
+.shq-dot-muted { background: var(--fg-3); }
+.shq-bar-ok { background: var(--ok); }
+.shq-bar-warn { background: var(--warn); }
+.shq-bar-danger { background: var(--danger); }
+.shq-bar-muted { background: var(--line-strong); }
+.hq-drawer { background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow); }
+.hq-input { background: var(--surface); border: 1px solid var(--line); color: var(--fg); }
+.hq-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

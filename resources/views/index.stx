@@ -124,7 +124,10 @@ for (const m of hostMonitors) {
     const summary = computeUptime(rows as any, HOST_UPTIME_DAYS, hostMaintByMonitor.get(m.id) ?? [], Date.now(), {
       roundMs: roundMsForInterval(m._interval),
     })
-    return { bars: summary.bars, pct: summary.pct }
+    return {
+      bars: summary.days.map(d => ({ date: d.day, status: d.status })),
+      pct: summary.pct,
+    }
   }, HOST_UPTIME_TTL_SECONDS)
 }
 

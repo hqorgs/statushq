@@ -194,7 +194,9 @@ const shipsOwnStylesheet = (file: string): boolean =>
   files.some(other => other.endsWith('.css') && other.slice(0, other.lastIndexOf('/')) === file.slice(0, file.lastIndexOf('/')))
 
 for (const file of markupFiles) {
-  if (file.includes('/emails/') || shipsOwnStylesheet(file))
+  // Craft native views (/native/) compile inline style="" to OS semantic colors
+  // (label, separator, windowBackground) with no CSS stylesheet reaching them.
+  if (file.includes('/emails/') || file.includes('/native/') || shipsOwnStylesheet(file))
     continue
   const source = withoutComments(readFileSync(file, 'utf8'))
   for (const match of source.matchAll(/(?:^|[^:\w-])style="([^"]*)"/g)) {

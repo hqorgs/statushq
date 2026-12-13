@@ -1,0 +1,120 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+.hq-account-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--stx-mac-ink);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.hq-account-btn:hover {
+  background: var(--stx-mac-hover);
+}
+.hq-account-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #10b981, #059669);
+  color: #ffffff;
+  font-size: 16px;
+  flex: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.hq-account-meta {
+  min-width: 0;
+  flex: 1;
+}
+.hq-account-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hq-account-sub {
+  font-size: 11px;
+  color: var(--stx-mac-ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hq-mac-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--stx-mac-well);
+  color: var(--stx-mac-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 500;
+}
+.hq-mac-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.hq-mac-badge-ok {
+  background: color-mix(in srgb, #34c759 18%, transparent);
+  color: #1b8a3a;
+}
+.dark .hq-mac-badge-ok {
+  color: #4cd964;
+}
+.hq-mac-badge-muted {
+  background: var(--stx-mac-well);
+  color: var(--stx-mac-ink-secondary);
+}
+.hq-mac-value {
+  color: var(--stx-mac-ink-secondary);
+  font-size: 12.5px;
+}
+.hq-mac-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--stx-mac-ink-secondary);
+}
+.hq-mac-field-wrap {
+  width: 240px;
+}
+.hq-mac-banner {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.hq-mac-banner-ok {
+  background: color-mix(in srgb, #34c759 16%, transparent);
+  color: #166534;
+}
+.dark .hq-mac-banner-ok {
+  color: #86efac;
+}
+.hq-mac-banner-err {
+  background: color-mix(in srgb, #ff3b30 15%, transparent);
+  color: #b91c1c;
+}
+.dark .hq-mac-banner-err {
+  color: #fca5a5;
+}
