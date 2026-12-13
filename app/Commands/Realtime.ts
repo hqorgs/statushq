@@ -114,7 +114,11 @@ export default function (cli: CLI) {
       // capability). The dashboard subscribes with the same uuid.
       const teamUuid = new Map<number, string>()
 
+      let pollInFlight = false
       async function poll() {
+        if (pollInFlight)
+          return
+        pollInFlight = true
         try {
           const teams = await db.selectFrom('teams').select(['id', 'uuid']).execute() as Array<{ id: number, uuid: string | null }>
           teamUuid.clear()
@@ -150,6 +154,9 @@ export default function (cli: CLI) {
         }
         catch (error) {
           log.error(`[realtime] poll failed: ${error instanceof Error ? error.message : String(error)}`)
+        }
+        finally {
+          pollInFlight = false
         }
       }
 

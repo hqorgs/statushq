@@ -42,7 +42,7 @@ export default {
       driver: 'database',
       table: 'jobs',
       queue: 'default',
-      retryAfter: 90,
+      retryAfter: 360,
     },
 
     // Redis driver (powered by bun-queue) - high-performance Redis-backed queue

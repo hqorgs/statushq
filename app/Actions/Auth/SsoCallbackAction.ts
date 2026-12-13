@@ -239,7 +239,7 @@ export default new Action({
       userId = linked.user_id as number
     }
     else {
-      const existing = await User.where('email', email).first() as ({ id?: number, disabled_at?: unknown } & Record<string, unknown>) | null
+      const existing = await User.where('email', email).first() as unknown as ({ id?: number, disabled_at?: unknown } & Record<string, unknown>) | null
       if (existing) {
         if (existing.disabled_at)
           return fail('sso_login_failed', flow.next)

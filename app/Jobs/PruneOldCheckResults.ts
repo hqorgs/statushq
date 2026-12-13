@@ -1,25 +1,23 @@
 import process from 'node:process'
+import { db } from '@stacksjs/database'
 import { log } from '@stacksjs/logging'
 import { Job } from '@stacksjs/queue'
-import CheckResult from '../Models/CheckResult'
 
 /**
  * Retention window for raw per-check history, in days. The marketing site
  * advertises "90 days of history per monitor" (features/status-pages.stx,
  * ping-monitoring.stx) and the status page renders exactly 90 days of
- * uptime bars — this job is what makes that promise literally true instead
- * of letting `check_results` grow without bound (one row per monitor per
- * check adds up fast). Overridable per install; a self-hoster who wants a
- * longer archive just raises it.
+ * uptime bars - this job is what makes that promise literally true instead
+ * of letting `check_results` grow without bound. Overridable per install.
  */
 const RETENTION_DAYS = Number(process.env.CHECK_RESULT_RETENTION_DAYS) || 90
+const BATCH_SIZE = 400
+const MAX_BATCHES_PER_RUN = 250
 
 /**
  * Runs daily (see app/Scheduler.ts). Deletes check results older than the
- * retention window in one bulk query rather than loading rows into memory —
- * this table is by far the highest-volume one in the schema. Incidents,
- * SSL/DNS/domain snapshots, and Lighthouse reports are intentionally left
- * alone: they're low-volume, long-lived history the dashboards still show.
+ * retention window in bounded ID chunks so SQLite write locks never stall
+ * live checks or exceed the 999 bind-parameter ceiling.
  */
 export default new Job({
   name: 'PruneOldCheckResults',
@@ -32,8 +30,22 @@ export default new Job({
     const days = RETENTION_DAYS > 0 ? RETENTION_DAYS : 90
     const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
 
-    await CheckResult.where('checked_at', '<', cutoff).delete()
+    let totalDeleted = 0
+    for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch++) {
+      const rows = await db.selectFrom('check_results')
+        .select(['id'])
+        .where('checked_at', '<', cutoff)
+        .limit(BATCH_SIZE)
+        .execute() as Array<{ id: number | string }>
+      if (rows.length === 0)
+        break
+      const ids = rows.map(r => Number(r.id))
+      await db.deleteFrom('check_results').where('id', 'in', ids).execute()
+      totalDeleted += ids.length
+      if (rows.length < BATCH_SIZE)
+        break
+    }
 
-    log.debug(`[job] PruneOldCheckResults: pruned check results older than ${days}d (before ${cutoff})`)
+    log.debug(`[job] PruneOldCheckResults: pruned ${totalDeleted} check result(s) older than ${days}d (before ${cutoff})`)
   },
 })

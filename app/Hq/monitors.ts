@@ -97,30 +97,29 @@ export async function loadTeamMonitorsData(teamId: number): Promise<HqMonitorsPa
   }
 
   if (monitorIds.length > 0) {
-    const checkRows = await db
-      .selectFrom('check_results')
-      .where('monitor_id', 'in', monitorIds)
-      .select(['monitor_id', 'status', 'response_time_ms', 'status_code', 'checked_at'])
-      .orderBy('id', 'desc')
-      .limit(Math.min(monitorIds.length * 24, 1500))
-      .execute() as Row[]
+    // Query recent checks per monitor (bounded by index on monitor_id) so a
+    // fast 10s monitor never crowds out hourly/daily monitors in a single
+    // global LIMIT query.
+    for (const mid of monitorIds) {
+      const checkRows = await db
+        .selectFrom('check_results')
+        .where('monitor_id', '=', mid)
+        .select(['status', 'response_time_ms', 'status_code', 'checked_at'])
+        .orderBy('id', 'desc')
+        .limit(24)
+        .execute() as Row[]
 
-    for (const row of checkRows) {
-      const mid = Number(row.monitor_id)
-      const list = checksByMonitor.get(mid) ?? []
-      if (list.length >= 24)
-        continue
-      list.push({
+      checksByMonitor.set(mid, checkRows.map(row => ({
         status: String(row.status ?? 'unknown'),
         responseMs: row.response_time_ms == null ? null : Number(row.response_time_ms),
         statusCode: row.status_code == null ? null : Number(row.status_code),
         checkedAt: row.checked_at ? String(row.checked_at) : null,
-      })
-      checksByMonitor.set(mid, list)
+      })))
     }
   }
 
   let incidents: HqIncidentRow[] = []
+  let openIncidentsCount = 0
   if (monitorIds.length > 0) {
     const incRows = await db
       .selectFrom('incidents')
@@ -129,6 +128,14 @@ export async function loadTeamMonitorsData(teamId: number): Promise<HqMonitorsPa
       .orderBy('id', 'desc')
       .limit(25)
       .execute() as Row[]
+
+    const openRows = await db
+      .selectFrom('incidents')
+      .where('monitor_id', 'in', monitorIds)
+      .where('status', '!=', 'resolved')
+      .select(['id'])
+      .execute() as Row[]
+    openIncidentsCount = openRows.length
 
     incidents = incRows.map((row) => {
       const mid = Number(row.monitor_id)
@@ -211,7 +218,7 @@ export async function loadTeamMonitorsData(teamId: number): Promise<HqMonitorsPa
   const avgResponseMs = latencies.length > 0
     ? Math.round(latencies.reduce((sum, v) => sum + v, 0) / latencies.length)
     : null
-  const openIncidents = incidents.filter(i => i.status !== 'resolved').length
+  const openIncidents = openIncidentsCount
 
   return {
     monitors,
@@ -233,7 +240,9 @@ export async function loadTeamMonitorsData(teamId: number): Promise<HqMonitorsPa
 export async function handleMonitorsRequest(
   headers: { get: (name: string) => string | null },
   deps: MonitorsEndpointDeps = {
-    authenticateReadKey: key => statushqAdapter.authenticateReadKey(key),
+    authenticateReadKey: key => statushqAdapter.authenticateReadKey
+      ? statushqAdapter.authenticateReadKey(key)
+      : Promise.resolve(null),
     loadTeamData: loadTeamMonitorsData,
   },
 ): Promise<Response> {

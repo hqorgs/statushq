@@ -48,19 +48,27 @@ export default new Action({
     if (!monitor)
       return response.forbidden('You do not have access to this monitor')
 
+    // Chunk IN (...) clauses to stay well under SQLite's 999 bind-parameter limit.
+    const deleteByIdsChunked = async (table: string, column: string, ids: number[]): Promise<void> => {
+      for (let i = 0; i < ids.length; i += 400) {
+        const chunk = ids.slice(i, i + 400)
+        await db.deleteFrom(table as any).where(column as any, 'in', chunk).execute()
+      }
+    }
+
     // Grandchildren first: incident_updates hang off incidents and
     // crawled_pages off crawls (neither carries a monitor_id of its own),
     // so the monitor_id sweep below would leave them orphaned.
     const incidentIds = (await db.selectFrom('incidents').where('monitor_id', '=', monitorId).select(['id']).execute())
       .map((row: any) => Number(row.id))
     if (incidentIds.length > 0)
-      await db.deleteFrom('incident_updates').where('incident_id', 'in', incidentIds).execute()
+      await deleteByIdsChunked('incident_updates', 'incident_id', incidentIds)
 
     try {
       const crawlIds = (await db.selectFrom('crawls').where('monitor_id', '=', monitorId).select(['id']).execute())
         .map((row: any) => Number(row.id))
       if (crawlIds.length > 0)
-        await db.deleteFrom('crawled_pages').where('crawl_id', 'in', crawlIds).execute()
+        await deleteByIdsChunked('crawled_pages', 'crawl_id', crawlIds)
     }
     catch {
       // crawl tables absent on this install

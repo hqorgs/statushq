@@ -19,7 +19,7 @@ export default new Action({
   name: 'AcknowledgeIncidentAction',
   description: 'Acknowledge an open incident',
 
-  async handle(request) {
+  async handle(request): Promise<unknown> {
     const authTeamId = await requireTeamId(request)
     if (authTeamId instanceof Response)
       return authTeamId

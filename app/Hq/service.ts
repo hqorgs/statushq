@@ -74,7 +74,8 @@ export function appOrigin(): string {
 }
 
 async function countMonitors(teamId: number): Promise<number> {
-  return (await Monitor.where('team_id', teamId).get()).length
+  const rows = await db.selectFrom('monitors').where('team_id', '=', teamId).select(['id']).execute() as Row[]
+  return rows.length
 }
 
 function toSuiteMonitor(row: Row): SuiteMonitor {

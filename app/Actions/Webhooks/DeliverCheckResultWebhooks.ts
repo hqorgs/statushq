@@ -13,6 +13,21 @@ import WebhookSubscription from '../../Models/WebhookSubscription'
 const SUBS_CACHE_TTL_MS = 30_000
 const SUBS_CACHE_MAX = 1000
 const teamSubsCache = new Map<number, { subs: Array<{ id: number }>, expiresAt: number }>()
+let globalHasAnyWebhookCache: { hasAny: boolean, expiresAt: number } | null = null
+
+async function hasAnyEnabledWebhook(): Promise<boolean> {
+  if (process.env.APP_ENV === 'production') {
+    const now = Date.now()
+    if (globalHasAnyWebhookCache && now < globalHasAnyWebhookCache.expiresAt)
+      return globalHasAnyWebhookCache.hasAny
+    const anySub = await WebhookSubscription.where('enabled', true).limit(1).first()
+    const hasAny = Boolean(anySub)
+    globalHasAnyWebhookCache = { hasAny, expiresAt: now + SUBS_CACHE_TTL_MS }
+    return hasAny
+  }
+  const anySub = await WebhookSubscription.where('enabled', true).limit(1).first()
+  return Boolean(anySub)
+}
 
 async function enabledTeamSubscriptions(teamId: number): Promise<Array<{ id: number }>> {
   if (process.env.APP_ENV === 'production') {
@@ -38,6 +53,9 @@ export default eventAction({
   description: 'Fan out a check result to the team\'s webhook subscriptions',
 
   async handle(checkResult: { id: number, monitor_id: number, status: string, response_time_ms: number | null, checked_at: string }) {
+    if (!(await hasAnyEnabledWebhook()))
+      return
+
     const monitor = await Monitor.find(checkResult.monitor_id)
     if (!monitor) return
 

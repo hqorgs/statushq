@@ -53,7 +53,7 @@ export default new Action({
     // or a freshly registered one.
     let userId: number | null = null
     let requiresTwoFactorLogin = false
-    const existing = await User.where('email', email).first() as ({ id?: number, disabled_at?: unknown, two_factor_enabled?: unknown } & Record<string, unknown>) | null
+    const existing = await User.where('email', email).first() as unknown as ({ id?: number, disabled_at?: unknown, two_factor_enabled?: unknown } & Record<string, unknown>) | null
     if (existing) {
       if (existing.disabled_at)
         return back('bad_credentials')

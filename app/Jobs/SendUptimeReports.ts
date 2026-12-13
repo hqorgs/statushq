@@ -1,13 +1,12 @@
 import { config } from '@stacksjs/config'
+import { db } from '@stacksjs/database'
 import { mail } from '@stacksjs/email'
 import { log } from '@stacksjs/logging'
 import { Job } from '@stacksjs/queue'
 import Team from '../../storage/framework/defaults/app/Models/Team'
 import { inAnyInterval, maintenanceIntervalsByMonitor } from '../lib/maintenance'
 import { computeUptime, roundMsForInterval } from '../lib/uptime'
-import CheckResult from '../Models/CheckResult'
 import Crawl from '../Models/Crawl'
-import Incident from '../Models/Incident'
 import Monitor from '../Models/Monitor'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -301,47 +300,37 @@ export default new Job({
 
         for (const monitor of monitors) {
           const mIntervals = maintenanceByMonitor.get(monitor.id) ?? []
-          const results = (await CheckResult.where('monitor_id', monitor.id)
-            .whereBetween('checked_at', [startIso, endIso])
-            .get())
-            .filter((r: any) => !inAnyInterval(Date.parse(r.checked_at), mIntervals))
+          // Project only the columns needed for uptime & latency instead of
+          // hydrating full ORM models across 30 days of check_results.
+          const rawResults = await db.selectFrom('check_results')
+            .select(['status', 'checked_at', 'response_time_ms', 'region'])
+            .where('monitor_id', '=', monitor.id)
+            .where('checked_at', '>=', startIso)
+            .where('checked_at', '<=', endIso)
+            .execute() as Array<{ status: string, checked_at: string, response_time_ms: number | null, region: string | null }>
+          const results = rawResults.filter(r => !inAnyInterval(Date.parse(r.checked_at), mIntervals))
 
-          // Uptime comes from app/lib/uptime, the same function the dashboard
-          // and the public status page call, so a client reading this email
-          // and the customer reading the status page cannot be quoted two
-          // different numbers for the same monitor and the same window. This
-          // used to be an inline copy — not-down over total known-status rows
-          // — which was right about degraded but counted every probe region's
-          // row separately, so one unreachable region cost real uptime here
-          // exactly as it did on the dashboard before roundMs existed.
-          //
-          // Maintenance is already filtered out of `results` above, hence the
-          // empty interval list. The window is the report period rather than
-          // "the last N days", so the bucket count spans start..end and the
-          // clock is pinned to the period end.
-          //
-          // `checkCount` is consensus rounds now, not raw rows — it has to
-          // share a basis with upCount, since buildHtml divides one by the
-          // other for the team-wide figure. On a single-region deployment the
-          // two are the same number.
           const spanDays = Math.max(1, Math.ceil((end - start) / 86400000) + 1)
           const summary = computeUptime(results as any, spanDays, [], end, {
             roundMs: roundMsForInterval(monitor.check_interval_seconds),
           })
           const upCount = summary.upChecks
           const times = results
-            .map((r: any) => r.response_time_ms)
-            .filter((t: any): t is number => typeof t === 'number')
-            .sort((a: number, b: number) => a - b)
+            .map(r => r.response_time_ms)
+            .filter((t): t is number => typeof t === 'number')
+            .sort((a, b) => a - b)
 
-          const previous = (await CheckResult.where('monitor_id', monitor.id)
-            .whereBetween('checked_at', [prevStartIso, startIso])
-            .get())
-            .filter((r: any) => !inAnyInterval(Date.parse(r.checked_at), mIntervals))
+          const rawPrevious = await db.selectFrom('check_results')
+            .select(['checked_at', 'response_time_ms'])
+            .where('monitor_id', '=', monitor.id)
+            .where('checked_at', '>=', prevStartIso)
+            .where('checked_at', '<=', startIso)
+            .execute() as Array<{ checked_at: string, response_time_ms: number | null }>
+          const previous = rawPrevious.filter(r => !inAnyInterval(Date.parse(r.checked_at), mIntervals))
           const prevTimes = previous
-            .map((r: any) => r.response_time_ms)
-            .filter((t: any): t is number => typeof t === 'number')
-            .sort((a: number, b: number) => a - b)
+            .map(r => r.response_time_ms)
+            .filter((t): t is number => typeof t === 'number')
+            .sort((a, b) => a - b)
 
           const p95 = times.length > 0 ? percentile(times, 95) : null
           const prevP95 = prevTimes.length > 0 ? percentile(prevTimes, 95) : null
@@ -365,17 +354,17 @@ export default new Job({
             trend,
           })
 
-          const incidents = await Incident.where('monitor_id', monitor.id)
-            .whereBetween('started_at', [startIso, endIso])
-            .get()
-          for (const incident of incidents) {
-            incidentCount++
-            const startedMs = Date.parse(incident.started_at)
-            if (!Number.isFinite(startedMs)) continue
-            // incidents.resolved_at is the real resolution timestamp on
-            // this schema (see app/Models/Incident.ts). Resolved incidents
-            // missing it fall back to updated_at; unresolved incidents
-            // contribute duration up to the window end.
+          // Include both incidents started in the window and carry-over
+          // incidents that started earlier and were still active during [start, end].
+          const monitorIncidents = await db.selectFrom('incidents')
+            .select(['started_at', 'resolved_at', 'status', 'updated_at'])
+            .where('monitor_id', '=', monitor.id)
+            .where('started_at', '<', endIso)
+            .execute() as Array<{ started_at: string, resolved_at: string | null, status: string, updated_at: string | null }>
+
+          for (const incident of monitorIncidents) {
+            const rawStartedMs = Date.parse(incident.started_at)
+            if (!Number.isFinite(rawStartedMs)) continue
             let endedMs: number
             if (incident.resolved_at && Number.isFinite(Date.parse(incident.resolved_at)))
               endedMs = Date.parse(incident.resolved_at)
@@ -383,8 +372,11 @@ export default new Job({
               endedMs = Date.parse(incident.updated_at)
             else
               endedMs = end
-            endedMs = Math.min(endedMs, end)
-            if (endedMs > startedMs) incidentDurationMs += endedMs - startedMs
+            if (endedMs <= start) continue
+            incidentCount++
+            const clampedStart = Math.max(rawStartedMs, start)
+            const clampedEnd = Math.min(endedMs, end)
+            if (clampedEnd > clampedStart) incidentDurationMs += clampedEnd - clampedStart
           }
 
           const crawls = await Crawl.where('monitor_id', monitor.id)
