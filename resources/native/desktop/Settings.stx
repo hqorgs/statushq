@@ -18,6 +18,7 @@ import {
 import type { DesktopUpdateStatus } from '../desktop-sync'
 import {
   checkDesktopUpdate,
+  copyToClipboard,
   getAppVersionLabel,
   getDesktopUpdateStatus,
   getInitialWindowParam,
@@ -44,6 +45,7 @@ const stacksRegistryPath = state('~/.config/stacks/hq-desktop.json')
 const stacksRegistryExists = state(false)
 const agentAvailable = state(false)
 const scanning = state(false)
+const copiedKey = state(false)
 const statusNotice = state('')
 
 const newRootInput = state('')
@@ -78,7 +80,7 @@ const activeWorkspaceDesc = derived(() => {
   const parts = [p.url.replace(/^https?:\/\//, '')]
   if (p.localPath)
     parts.push(p.localPath)
-  return parts.filter(Boolean).join(' - ')
+  return parts.filter(Boolean).join(' · ')
 })
 const activeSourceText = derived(() => (profile() ? sourceLabel(profile()?.source) : 'Offline'))
 const discoveredCountLabel = derived(() => `${profiles().length} project${profiles().length === 1 ? '' : 's'} ready`)
@@ -104,7 +106,17 @@ function rowDescription(item: StatusProfile): string {
     parts.push(item.localPath)
   else
     parts.push(item.url.replace(/^https?:\/\//, ''))
-  return parts.join(' - ')
+  return parts.join(' · ')
+}
+
+async function copyActiveKey(): Promise<void> {
+  const key = profile()?.readKey || ''
+  if (!key)
+    return
+  if (await copyToClipboard(key)) {
+    copiedKey.set(true)
+    setTimeout(() => copiedKey.set(false), 1800)
+  }
 }
 
 function isProfileActive(item: StatusProfile): boolean {
@@ -327,9 +339,14 @@ onMount(() => {
         setting="active-key"
         keywords="read key token"
       >
-        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center" style="background-color: #059669" @click="refreshDiscovery(true)">
+        <View class="flex-row items-center gap-[6px]">
+          <Pressable class="h-[26px] px-[10px] rounded-[6px] border items-center justify-center" style="border-color: separator" @click="copyActiveKey()">
+            <Text class="text-[12px] font-medium text-center" :style="copiedKey() ? 'color: #059669' : 'color: label'" :text="copiedKey() ? 'Copied' : 'Copy Key'" />
+          </Pressable>
+          <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center" style="background-color: #059669" @click="refreshDiscovery(true)">
           <Text class="text-[12px] font-medium" style="color: #ffffff" :text="scanning() ? 'Scanning...' : 'Rescan'" />
         </Pressable>
+        </View>
       </SettingsRow>
     </SettingsGroup>
 
@@ -539,6 +556,21 @@ onMount(() => {
         @install="installUpdate()"
         @relaunch="relaunchForUpdate()"
       />
+    </SettingsGroup>
+
+    <SettingsGroup header="Keyboard Shortcuts">
+      <SettingsRow label="Switch sections" description="Jump directly between Overview, Monitors, Incidents, and Quotas." setting="shortcut-sections" keywords="keyboard shortcut cmd">
+        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘1 – ⌘4'" />
+      </SettingsRow>
+      <SettingsRow label="Quick project switcher" description="Open the searchable project switcher in the top-left sidebar." setting="shortcut-switcher" keywords="keyboard shortcut switch project">
+        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘K'" />
+      </SettingsRow>
+      <SettingsRow label="Refresh live telemetry" description="Fetch the latest uptime checks, latency, and incident updates." setting="shortcut-refresh" keywords="keyboard shortcut reload refresh">
+        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘R'" />
+      </SettingsRow>
+      <SettingsRow label="Open web dashboard" description="Launch the active project in your default browser." setting="shortcut-web" keywords="keyboard shortcut browser web">
+        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘⇧O'" />
+      </SettingsRow>
     </SettingsGroup>
 
     <SettingsGroup header="About">

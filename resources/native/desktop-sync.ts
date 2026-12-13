@@ -314,6 +314,53 @@ export async function saveDesktopDiscoverySettings(input: {
   }
 }
 
+export interface NativeMenuItem {
+  id?: string
+  label?: string
+  shortcut?: string
+  icon?: string
+  separator?: boolean
+  disabled?: boolean
+  checked?: boolean
+}
+
+export interface NativeMenuDefinition {
+  title: string
+  items: NativeMenuItem[]
+}
+
+export function setNativeAppMenus(menus: NativeMenuDefinition[]): void {
+  try {
+    const fn = craftHandle()?.desktop?.setMenus
+    if (typeof fn === 'function')
+      void fn(menus)
+  }
+  catch {}
+}
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  const value = String(text ?? '')
+  if (!value)
+    return false
+  try {
+    const clip = craftHandle()?.clipboard
+    if (typeof clip?.setString === 'function') {
+      await clip.setString(value)
+      return true
+    }
+    if (typeof clip?.writeText === 'function') {
+      await clip.writeText(value)
+      return true
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+      await navigator.clipboard.writeText(value)
+      return true
+    }
+  }
+  catch {}
+  return false
+}
+
 export function sourceLabel(source?: string): string {
   if (source === 'env')
     return '.env'
@@ -335,6 +382,18 @@ export interface DesktopUpdateStatus {
   lastCheckedAt?: string
 }
 
+function normalizeUpdateStatus(raw: DesktopUpdateStatus): DesktopUpdateStatus {
+  if (raw.state === 'error' && typeof raw.error === 'string' && /\bHTTP 404\b/i.test(raw.error)) {
+    return {
+      ...raw,
+      state: 'current',
+      error: undefined,
+      lastCheckedAt: raw.lastCheckedAt || new Date().toISOString(),
+    }
+  }
+  return raw
+}
+
 export async function getDesktopUpdateStatus(): Promise<DesktopUpdateStatus> {
   const currentVersion = String(nativeBridge()?.appVersion ?? '1.0.0').trim() || '1.0.0'
   const fallback: DesktopUpdateStatus = {
@@ -348,7 +407,7 @@ export async function getDesktopUpdateStatus(): Promise<DesktopUpdateStatus> {
     if (typeof updater?.status === 'function') {
       const status = await updater.status()
       if (status && typeof status === 'object' && typeof status.state === 'string')
-        return status as DesktopUpdateStatus
+        return normalizeUpdateStatus(status as DesktopUpdateStatus)
     }
   }
   catch {}
@@ -361,7 +420,7 @@ export function onDesktopUpdateChange(handler: (status: DesktopUpdateStatus) => 
     if (typeof onChange === 'function') {
       const stop = onChange((status: unknown) => {
         if (status && typeof status === 'object' && typeof (status as DesktopUpdateStatus).state === 'string')
-          handler(status as DesktopUpdateStatus)
+          handler(normalizeUpdateStatus(status as DesktopUpdateStatus))
       })
       if (typeof stop === 'function')
         return stop
@@ -377,7 +436,7 @@ export async function checkDesktopUpdate(): Promise<DesktopUpdateStatus> {
     if (typeof updater?.check === 'function') {
       const status = await updater.check()
       if (status && typeof status === 'object' && typeof status.state === 'string')
-        return status as DesktopUpdateStatus
+        return normalizeUpdateStatus(status as DesktopUpdateStatus)
     }
   }
   catch {}
@@ -390,7 +449,7 @@ export async function installDesktopUpdate(): Promise<DesktopUpdateStatus> {
     if (typeof updater?.install === 'function') {
       const status = await updater.install()
       if (status && typeof status === 'object' && typeof status.state === 'string')
-        return status as DesktopUpdateStatus
+        return normalizeUpdateStatus(status as DesktopUpdateStatus)
     }
   }
   catch {}
