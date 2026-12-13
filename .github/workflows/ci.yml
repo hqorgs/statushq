@@ -13,6 +13,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     strategy:
@@ -40,7 +43,7 @@ jobs:
           key: node-modules-v2-${{ hashFiles('**/bun.lock') }}
 
       - name: Install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Lint
         run: bun buddy lint
@@ -71,7 +74,7 @@ jobs:
           key: node-modules-v2-${{ hashFiles('**/bun.lock') }}
 
       - name: Install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       # Gate on APP code only. The vendored framework under
       # storage/framework/core/ has long-standing type errors that are
@@ -152,21 +155,6 @@ jobs:
         ports:
           - 6379:6379
 
-      mysql:
-        image: mysql:latest
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: test_db
-          MYSQL_USER: user
-          MYSQL_PASSWORD: password
-        ports:
-          - 3306:3306
-
-      dynamodb:
-        image: amazon/dynamodb-local
-        ports:
-          - 8000:8000
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v6
@@ -185,7 +173,7 @@ jobs:
           key: node-modules-v2-${{ hashFiles('**/bun.lock') }}
 
       - name: Install Dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       # The vendored @stacksjs/testing used to build the schema from
       # setupTestEnvironment() — it shipped a database.ts that ran the auth,
@@ -287,7 +275,7 @@ jobs:
           key: node-modules-v2-${{ hashFiles('**/bun.lock') }}
 
       - name: Install Dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       # buddy's CLI bootstrap loads a root .env; production values come
       # from the committed (encrypted) .env.production at deploy time,
@@ -312,25 +300,12 @@ jobs:
       - name: Check Deploy Secrets
         id: deploy-secrets
         env:
-          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
           DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           DOTENV_PRIVATE_KEY_PRODUCTION: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION }}
         run: |
           missing=""
-          [ -z "$HCLOUD_TOKEN" ] && missing="$missing HCLOUD_TOKEN"
           [ -z "$DEPLOY_SSH_PRIVATE_KEY" ] && missing="$missing DEPLOY_SSH_PRIVATE_KEY"
           [ -z "$DOTENV_PRIVATE_KEY_PRODUCTION" ] && missing="$missing DOTENV_PRIVATE_KEY_PRODUCTION"
-          # Fingerprint, not the value: a length and a SHA-256 prefix are safe
-          # to print and are enough to tell whether the token the job receives
-          # is the one you think you set. Added because a deploy kept returning
-          # Hetzner 401 while that same token answered 200 to /servers,
-          # /firewalls and /ssh_keys when tested directly — which means the
-          # value arriving here is a different one. Whitespace is the usual
-          # culprit, so the raw and trimmed lengths are both shown.
-          raw_len=$(printf '%s' "$HCLOUD_TOKEN" | wc -c | tr -d ' ')
-          trim_len=$(printf '%s' "$HCLOUD_TOKEN" | tr -d '[:space:]' | wc -c | tr -d ' ')
-          fp=$(printf '%s' "$HCLOUD_TOKEN" | tr -d '[:space:]' | shasum -a 256 | cut -c1-16)
-          echo "HCLOUD_TOKEN length=$raw_len trimmed=$trim_len sha256[0:16]=$fp"
 
           if [ -n "$missing" ]; then
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -495,14 +470,15 @@ jobs:
         if: steps.deploy-secrets.outputs.available == 'true'
         run: |
           set -euo pipefail
-          IP="$(dig +short A statushq.org | tail -n 1)"
-          test -n "$IP" || { echo "::error::statushq.org did not resolve"; exit 1; }
           D=/var/www/statushq-main
-          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "root@${IP}" \
-            "cd $D/current && set -a && . $D/shared/.env && if [ -r $D/shared/.env.keys ]; then . $D/shared/.env.keys; fi && set +a && bun scripts/check-migrations.ts"
+          ssh -o StrictHostKeyChecking=accept-new "ubuntu@184.197.11.148" \
+            "sudo -n sh -c 'cd $D/current && set -a && . $D/shared/.env && if [ -r $D/shared/.env.keys ]; then . $D/shared/.env.keys; fi && set +a && bun scripts/check-migrations.ts'"
 
       - name: Smoke test production
         if: steps.deploy-secrets.outputs.available == 'true'
+        env:
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
         run: bun run deployment:smoke
 
   build:
@@ -525,10 +501,13 @@ jobs:
           key: node-modules-v2-${{ hashFiles('**/bun.lock') }}
 
       - name: Install Dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Build application
         run: bun run build
+
+      - name: Validate the serve path renders components
+        run: bun run serve:validate
 
       - name: Build documentation
         run: bun buddy build docs

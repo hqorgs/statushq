@@ -27,7 +27,7 @@ function loadToken(): string {
   if (existsSync(fallback)) {
     const match = /^PANTRY_TOKEN=(.+)$/m.exec(readFileSync(fallback, 'utf8'))
     if (match?.[1])
-      return match[1].trim()
+      return match[1].trim().replace(/^["']|["']$/g, '')
   }
   throw new Error('PANTRY_TOKEN is required (env var or ~/.config/pantry/hq-desktop-publisher.env)')
 }
@@ -79,8 +79,8 @@ async function main() {
 
     const filename = `${domain.replace(/\//g, '-')}-${version}.tar.gz`
     const tarball = join(stage, filename)
-    // Pipe tar -> gzip -9 for maximum deterministic compression with zero AppleDouble files
-    execFileSync('sh', ['-c', `COPYFILE_DISABLE=1 tar -cf - -C "$1" . | gzip -9 > "$2"`, '--', prefix, tarball], {
+    // Pipe tar -> gzip -9 with pipefail so tar errors are never masked by gzip
+    execFileSync('bash', ['-c', `set -euo pipefail; COPYFILE_DISABLE=1 tar -cf - -C "$1" . | gzip -9 > "$2"`, '--', prefix, tarball], {
       stdio: 'inherit',
     })
 
@@ -129,8 +129,8 @@ async function main() {
         console.log(`[pantry-release] Published ${domain}@${version} (${target}) — scan verdict: ${body.scan.verdict}`)
         return
       }
-      if (compRes && compRes.status === 422)
-        throw new Error(`Blocked by registry scanner: ${body?.error || JSON.stringify(body)}`)
+      if (compRes && (compRes.status === 401 || compRes.status === 403 || compRes.status === 404 || compRes.status === 422))
+        throw new Error(`Registry scan completion rejected (HTTP ${compRes.status}): ${body?.error || JSON.stringify(body)}`)
       const waitMs = Math.min(15_000, 1500 * attempt)
       await new Promise(r => setTimeout(r, waitMs))
     }

@@ -20,7 +20,7 @@ export default {
    * - 's3': AWS S3 or S3-compatible storage
    * - 'memory': In-memory storage (for testing)
    */
-  driver: (env.STORAGE_DRIVER || 'bun') as any,
+  driver: (env.STORAGE_DRIVER || process.env.FILESYSTEM_DISK || 'bun') as any,
 
   /**
    * Root directory for local/bun drivers
@@ -33,7 +33,7 @@ export default {
    * S3 Configuration (when driver is 's3')
    */
   s3: {
-    bucket: env.AWS_S3_BUCKET || '',
+    bucket: env.AWS_S3_BUCKET || process.env.AWS_BUCKET || '',
     region: env.AWS_REGION || 'us-east-1',
     prefix: env.AWS_S3_PREFIX || '',
     credentials: env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY

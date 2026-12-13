@@ -6,7 +6,6 @@
 .env.local
 .env.keys
 *.local
-.env.keys
 
 # Encrypted, safe to commit
 !.env.production
@@ -111,5 +110,6 @@ storage/framework/database/
 /storage/benchmarks/
 /storage/framework/desktop
 /storage/framework/mobile
+/storage/framework/runtime/
 /storage/app/desktop-updates
 /build/

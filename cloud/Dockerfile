@@ -1,5 +1,5 @@
 # Build stage
-FROM oven/bun:1.4.2 AS builder
+FROM oven/bun:1.4.4 AS builder
 WORKDIR /usr/src
 
 # Copy source files
@@ -7,7 +7,7 @@ COPY ./app ./app
 COPY ./config ./config
 COPY ./docs ./docs
 COPY ./dist ./dist
-COPY ./tsconfig.docker.json ./tsconfig.json
+COPY ./tsconfig.json ./tsconfig.json
 
 # [optional] Run tests and build
 # ENV NODE_ENV=production
@@ -15,7 +15,7 @@ COPY ./tsconfig.docker.json ./tsconfig.json
 # RUN bun run build
 
 # Final stage
-FROM oven/bun:1.4.2 AS release
+FROM oven/bun:1.4.4 AS release
 WORKDIR /usr/src
 
 # Copy built files from builder stage

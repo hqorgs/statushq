@@ -253,7 +253,8 @@ async function checkPing(monitor: Monitor): Promise<Result> {
   const host = hostOf(monitor.url)
   const startedAt = performance.now()
   // -c 1 one echo, -w/-W bound the wait. Linux ping: -w deadline (s).
-  const proc = Bun.spawn(['ping', '-c', '1', '-w', String(Math.ceil(TIMEOUT_MS / 1000)), host], {
+  // `--` prevents hostnames starting with `-` from being parsed as ping flags.
+  const proc = Bun.spawn(['ping', '-c', '1', '-w', String(Math.ceil(TIMEOUT_MS / 1000)), '--', host], {
     stdout: 'ignore',
     stderr: 'ignore',
   })

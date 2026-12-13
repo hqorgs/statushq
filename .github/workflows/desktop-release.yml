@@ -13,7 +13,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release-macos:
@@ -60,34 +60,38 @@ jobs:
           case "$ver" in
             main|master|'') ver="1.0.0" ;;
           esac
-          MACOS_APP_VERSION="$ver" DESKTOP_DISTRIBUTION="${SIGN_ID:+developer-id}" DESKTOP_SIGNING_IDENTITY="$SIGN_ID" ./buddy build:desktop --native
+          if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid release version: $ver"
+            exit 1
+          fi
+          if [ -z "$SIGN_ID" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_PRIVATE_KEY" ]; then
+            echo "::error::Missing required Apple Developer ID / notarization secrets"
+            exit 1
+          fi
+          key_file="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          trap 'rm -f "$key_file"' EXIT
+          MACOS_APP_VERSION="$ver" DESKTOP_DISTRIBUTION="developer-id" DESKTOP_SIGNING_IDENTITY="$SIGN_ID" bun buddy build:desktop --native
           app_path="storage/framework/desktop/macos/StatusHQ.app"
+          codesign --verify --deep --strict "$app_path"
           mkdir -p release-desktop
           dmg_out="release-desktop/StatusHQ-${ver}-darwin-arm64.dmg"
-          if [ -n "$SIGN_ID" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_PRIVATE_KEY" ]; then
-            key_file="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-            printf '%s\n' "$ASC_PRIVATE_KEY" > "$key_file"
-            chmod 600 "$key_file"
-            zip_tmp="$RUNNER_TEMP/statushq.zip"
-            ditto -c -k --keepParent "$app_path" "$zip_tmp"
-            xcrun notarytool submit "$zip_tmp" --key "$key_file" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait
-            xcrun stapler staple "$app_path"
-          fi
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key_file"
+          chmod 600 "$key_file"
+          zip_tmp="$RUNNER_TEMP/statushq.zip"
+          ditto -c -k --keepParent "$app_path" "$zip_tmp"
+          xcrun notarytool submit "$zip_tmp" --key "$key_file" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait
+          xcrun stapler staple "$app_path"
+          spctl --assess --type execute --verbose "$app_path"
           staging="$RUNNER_TEMP/dmg-stage"
           rm -rf "$staging"
           mkdir -p "$staging"
-          cp -R "$app_path" "$staging/"
+          ditto "$app_path" "$staging/StatusHQ.app"
           ln -s /Applications "$staging/Applications"
           dmg_mb=$(du -sm "$staging" | awk '{print $1 + 32}')
           hdiutil create -volname "StatusHQ ${ver}" -srcfolder "$staging" -size "${dmg_mb}m" -ov -format UDZO "$dmg_out"
-          if [ -n "$SIGN_ID" ]; then
-            codesign --force --timestamp --sign "$SIGN_ID" "$dmg_out"
-          fi
-          if [ -n "$SIGN_ID" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_PRIVATE_KEY" ]; then
-            xcrun notarytool submit "$dmg_out" --key "$key_file" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait
-            xcrun stapler staple "$dmg_out"
-            rm -f "$key_file"
-          fi
+          codesign --force --timestamp --sign "$SIGN_ID" "$dmg_out"
+          xcrun notarytool submit "$dmg_out" --key "$key_file" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait
+          xcrun stapler staple "$dmg_out"
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           echo "dmg=$dmg_out" >> "$GITHUB_OUTPUT"
 

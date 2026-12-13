@@ -10,12 +10,6 @@ import { schedule } from '@stacksjs/scheduler'
  * @see https://docs.stacksjs.com/scheduling
  */
 export default function () {
-  // Run the Inspire job every hour
-  schedule
-    .job('Inspire')
-    .hourly()
-    .setTimeZone('America/Los_Angeles')
-
   // Fan out due monitor checks every minute (stacksjs/status#1 Phase 1/2)
   schedule
     .job('DispatchDueChecks')

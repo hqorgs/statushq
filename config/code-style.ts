@@ -10,7 +10,7 @@ const config: PickierOptions = {
 
   rules: {
     // TypeScript rules
-    noDebugger: 'off',
+    noDebugger: 'error',
     noConsole: 'off',
   },
 
@@ -81,7 +81,10 @@ const config: PickierOptions = {
     '**/cache/**',
     '**/storage/framework/cache/**',
     '**/storage/framework/auto-imports/**',
+    '**/storage/framework/defaults/**',
+    '**/storage/framework/desktop/**',
     '**/storage/framework/frontend-dist/**',
+    '**/storage/framework/runtime/**',
     '**/storage/framework/server/storage/**',
     // Route manifest and the asset copies stx emits on boot. Same class as the
     // entries above: regenerated every dev start, so a lint fix here is

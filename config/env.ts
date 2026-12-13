@@ -11,17 +11,17 @@ import { schema } from '@stacksjs/validation'
 export default {
   APP_NAME: {
     validation: schema.string(),
-    default: 'Stacks',
+    default: 'StatusHQ',
   },
 
   APP_ENV: {
-    validation: schema.enum(['local', 'dev', 'stage', 'prod']),
+    validation: schema.enum(['local', 'dev', 'development', 'stage', 'staging', 'prod', 'production', 'test']),
     default: 'local',
   },
 
   APP_KEY: {
     validation: schema.string(),
-    default: 'base64:1234567890',
+    default: '',
   },
 
   PORT: {
@@ -110,7 +110,7 @@ export default {
 
   DB_CONNECTION: {
     validation: schema.enum(['mysql', 'sqlite', 'postgres']),
-    default: 'mysql',
+    default: 'sqlite',
   },
 
   DB_HOST: {

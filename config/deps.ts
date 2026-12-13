@@ -23,7 +23,7 @@ const usePostgres = (process.env.DB_CONNECTION || "sqlite") === "postgres";
 // you want on a fresh developer machine and never what you want on the box
 // serving statushq.org: a production deploy was reporting "Seeded your
 // production database. 24/25 model(s) seeded", i.e. inventing users.
-const isProduction = (process.env.APP_ENV || process.env.NODE_ENV || "").toLowerCase() === "production";
+const isProduction = ['prod', 'production'].includes((process.env.APP_ENV || process.env.NODE_ENV || '').toLowerCase());
 const useRedis = usePostgres || process.env.QUEUE_DRIVER === "redis";
 
 /**

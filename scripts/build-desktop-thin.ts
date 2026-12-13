@@ -305,9 +305,9 @@ const manifest = webviewManifest(config, {
 })
 
 // 3. Bundle minified ESM agent (~45 KB, zero Bun runtime embedded)
-const localStacksDist = '/Users/chris/Code/stacks/storage/framework/core/desktop/dist'
+const localStacksDist = process.env.STACKS_DESKTOP_DIST?.trim() || ''
 let launcherImport = '@stacksjs/desktop-build/webview-launcher'
-if (existsSync(join(localStacksDist, 'webview-launcher.js'))) {
+if (localStacksDist && existsSync(join(localStacksDist, 'webview-launcher.js'))) {
   const localLibDir = join(workDir, 'desktop-lib')
   mkdirSync(localLibDir, { recursive: true })
   execFileSync('cp', ['-R', `${localStacksDist}/.`, localLibDir])

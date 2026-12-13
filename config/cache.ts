@@ -1,4 +1,5 @@
 import type { CacheConfig } from '@stacksjs/types'
+import { env } from '@stacksjs/env'
 
 /**
  * **Cache Configuration**
@@ -11,12 +12,12 @@ export default {
   /**
    * The cache driver to use ('memory' or 'redis')
    */
-  driver: 'memory',
+  driver: (process.env.CACHE_DRIVER || 'memory') as 'memory' | 'redis',
 
   /**
    * Key prefix for cache namespacing
    */
-  prefix: 'stacks',
+  prefix: process.env.CACHE_PREFIX || 'statushq',
 
   /**
    * Default TTL in seconds (0 = no expiration)
@@ -47,12 +48,12 @@ export default {
      * Redis driver configuration
      */
     redis: {
-      host: '127.0.0.1',
-      port: 6379,
-      username: '',
-      password: '',
-      database: 0,
-      tls: false,
+      host: String(env.REDIS_HOST || '127.0.0.1'),
+      port: Number(env.REDIS_PORT || 6379),
+      username: String(process.env.REDIS_USERNAME || ''),
+      password: String(env.REDIS_PASSWORD || ''),
+      database: Number(env.REDIS_DB || 0),
+      tls: process.env.REDIS_TLS === 'true',
     },
   },
 } satisfies CacheConfig

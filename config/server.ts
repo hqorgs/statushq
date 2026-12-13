@@ -2,8 +2,10 @@ import type { ServerConfig } from '@stacksjs/types'
 import process from 'node:process'
 import { hqSupportStatusHostname, hqSupportStatusPageId, hqSupportStatusPath } from '../app/Support/hqSupportStatusHost'
 
+const isProd = ['prod', 'production'].includes((process.env.APP_ENV || '').toLowerCase())
+
 export default {
-  domains: process.env.APP_ENV !== 'production' || hqSupportStatusPageId() === undefined ? {} : {
+  domains: !isProd || hqSupportStatusPageId() === undefined ? {} : {
     [hqSupportStatusHostname]: {
       to: hqSupportStatusPath,
       only: [

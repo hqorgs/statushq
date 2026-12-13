@@ -30,7 +30,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -38,15 +38,11 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # ./buddy (the sh wrapper), NOT `bun buddy`: the wrapper bootstraps pantry
-      # and puts pantry/.bin on PATH before the CLI runs (matches the deploy job).
       - name: Reconcile probe fleet
-        run: ./buddy deploy:probes --yes ${{ github.event.inputs.dryRun == 'true' && '--dry-run' || '' }}
+        run: bun buddy deploy:probes --yes ${{ github.event.inputs.dryRun == 'true' && '--dry-run' || '' }}
         env:
           APP_ENV: production
-          # The reconcile only needs the Hetzner token to list/provision/destroy
-          # probe boxes; provisioning a new probe additionally decrypts the app's
-          # .env.production for the worker's runtime secrets.
           HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
+          DOTENV_PRIVATE_KEY: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION }}
           DOTENV_PRIVATE_KEY_PRODUCTION: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION }}
           COPYFILE_DISABLE: '1'

@@ -1,7 +1,7 @@
 import type { CloudConfig } from '@stacksjs/types'
 import type { CloudConfig as TsCloudConfig } from '@stacksjs/ts-cloud'
 import process from 'node:process'
-import { decryptEnvValue, env } from '@stacksjs/env'
+import { env } from '@stacksjs/env'
 import { hqSupportStatusHostname, hqSupportStatusPageId } from '../app/Support/hqSupportStatusHost'
 
 /**
@@ -54,7 +54,8 @@ const CANONICAL_DOMAIN = 'statushq.org'
 const DOMAIN_FAMILIES = [CANONICAL_DOMAIN]
 const APP_DOMAIN = String(env.APP_DOMAIN || CANONICAL_DOMAIN).trim().toLowerCase()
 const ALIAS_DOMAINS = DOMAIN_FAMILIES.filter(domain => domain !== APP_DOMAIN)
-const hqSupportPageId = process.env.APP_ENV === 'production' && APP_DOMAIN === CANONICAL_DOMAIN && DEPLOY_ROLE === 'primary'
+const isProdEnv = ['prod', 'production'].includes((process.env.APP_ENV || '').toLowerCase())
+const hqSupportPageId = isProdEnv && APP_DOMAIN === CANONICAL_DOMAIN && DEPLOY_ROLE === 'primary'
   ? hqSupportStatusPageId()
   : undefined
 const STATUS_HOSTS = hqSupportPageId === undefined ? [] : [hqSupportStatusHostname]
@@ -96,48 +97,6 @@ const controlPanelRedirects = Object.fromEntries(ALIAS_DOMAINS.map(domain => [
  *
  * @see https://github.com/stacksjs/ts-cloud
  */
-
-/**
- * Hetzner API token, read at config-evaluation time.
- *
- * Also reports what it found. This file is imported by buddy's
- * loadTsCloudConfig() during a deploy, which makes it the only place that can
- * observe whether HCLOUD_TOKEN is actually visible at that point — every other
- * check so far ran in a plain `bun` step rather than under the ./buddy wrapper,
- * which bootstraps pantry and re-execs before the CLI starts.
- *
- * Logs a fingerprint, never the value. Remove the logging once the deploy
- * authenticates; keep the resolution itself until buddy forwards its own
- * resolved token to createCloudDriver.
- */
-function resolveHetznerToken(): string | undefined {
-  const raw = process.env.HCLOUD_TOKEN || process.env.HETZNER_API_TOKEN
-  if (!raw)
-    return undefined
-
-  // A plain token is already the answer.
-  if (!raw.startsWith('encrypted:'))
-    return raw
-
-  // Otherwise the env loader has overwritten the value CI injected with the
-  // still-encrypted one from .env.production. It does that while resolving the
-  // "development" environment, where DOTENV_PRIVATE_KEY_DEVELOPMENT is absent
-  // (the `[env] warning: ... falling back to its default` lines during a
-  // production deploy), so the ciphertext is left in place. ts-cloud then sent
-  // `Bearer encrypted:...` and Hetzner reported the token as invalid — while
-  // every other step of the same job held the correct 64-character value.
-  //
-  // DOTENV_PRIVATE_KEY_PRODUCTION is present in the deploy environment, so the
-  // value can simply be decrypted here.
-  const plain = decryptEnvValue(raw, { env: 'production' })
-  if (!plain) {
-    // eslint-disable-next-line no-console
-    console.warn('[cloud.ts] HCLOUD_TOKEN arrived encrypted and could not be decrypted; deploy will fail to authenticate.')
-    return undefined
-  }
-
-  return plain
-}
 
 // ts-cloud configuration for deployment
 export const tsCloud: TsCloudConfig = {
