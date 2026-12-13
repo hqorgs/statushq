@@ -11,6 +11,7 @@ import LighthouseReport from '../Models/LighthouseReport'
 import Monitor from '../Models/Monitor'
 import { parseMonitorConfig } from '../lib/monitorConfig'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
+import { assertPublicMonitorUrl } from '../Support/outbound'
 
 const SCORE_REGRESSION_THRESHOLD = 15 // percentage points
 
@@ -45,12 +46,36 @@ function runLighthouse(url: string, outputPath: string, device: 'mobile' | 'desk
     // depending on a `bunx` symlink existing on the worker's PATH (systemd
     // units get a minimal PATH; found in production as "Executable not
     // found in $PATH: bunx").
-    const child = spawn(process.execPath, args)
+    const child = spawn(process.execPath, args, { detached: process.platform !== 'win32' })
+
+    const killGroup = () => {
+      if (child.pid) {
+        try {
+          if (process.platform !== 'win32') process.kill(-child.pid, 'SIGKILL')
+          else child.kill('SIGKILL')
+        }
+        catch {}
+      }
+    }
+
+    let settled = false
+    const done = (res: { code: number, stderr: string }) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(res)
+    }
+
+    const timer = setTimeout(() => {
+      killGroup()
+      done({ code: 124, stderr: 'Lighthouse audit timed out' })
+    }, 105_000)
+    timer.unref?.()
 
     let stderr = ''
     child.stderr?.on('data', (chunk) => { stderr += chunk.toString() })
-    child.on('close', code => resolve({ code: code ?? 1, stderr }))
-    child.on('error', err => resolve({ code: 1, stderr: err.message }))
+    child.on('close', code => done({ code: code ?? 1, stderr }))
+    child.on('error', err => done({ code: 1, stderr: err.message }))
   })
 }
 
@@ -92,7 +117,8 @@ export default new Job({
     const checkedAt = new Date().toISOString()
 
     try {
-      const { code, stderr } = await runLighthouse(monitor.url, outputPath, device)
+      const validated = await assertPublicMonitorUrl(monitor.url, { allowHttp: true })
+      const { code, stderr } = await runLighthouse(validated.href, outputPath, device)
 
       if (code !== 0) {
         const chromeMissing = /could not find (a|any) chrome|no chrome installation/i.test(stderr)
@@ -125,7 +151,7 @@ export default new Job({
       const seoScore = toPercent(categories.seo?.score)
       const bestPracticesScore = toPercent(categories['best-practices']?.score)
 
-      const previous = await LighthouseReport.where('monitor_id', monitor.id).orderByDesc('created_at').first()
+      const previous = await LighthouseReport.where('monitor_id', monitor.id).orderByDesc('id').first()
 
       await LighthouseReport.create({
         monitor_id: monitor.id,

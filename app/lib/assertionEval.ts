@@ -46,6 +46,8 @@ export function getJsonPath(rawBody: string, path: string): unknown {
   for (const key of path.split('.')) {
     if (current === null || typeof current !== 'object')
       return undefined
+    if (!Object.hasOwn(current, key))
+      return undefined
     current = (current as Record<string, unknown>)[key]
     if (current === undefined)
       return undefined
@@ -106,11 +108,15 @@ export function evaluateAssertion(rule: AssertionRule, subject: AssertionSubject
     case 'gte':
     case 'lt':
     case 'lte': {
-      if (missing)
+      if (missing || actual === null || typeof actual === 'boolean' || typeof actual === 'object')
+        return false
+      if (typeof actual === 'string' && actual.trim() === '')
+        return false
+      if (typeof rule.expected === 'string' && rule.expected.trim() === '')
         return false
       const a = Number(actual)
       const b = Number(rule.expected)
-      if (Number.isNaN(a) || Number.isNaN(b))
+      if (!Number.isFinite(a) || !Number.isFinite(b))
         return false
       if (rule.compare === 'gt')
         return a > b

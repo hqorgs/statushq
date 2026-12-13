@@ -60,7 +60,7 @@ export const regionsConfig: RegionsConfig = {
  * is the same cert from anywhere — and keep their own inline status +
  * incident logic in their respective jobs.
  */
-export const CONSENSUS_TYPES = ['uptime', 'ping', 'tcp_port', 'health'] as const
+export const CONSENSUS_TYPES = ['uptime', 'performance', 'ping', 'tcp_port', 'health'] as const
 
 export type CheckStatus = 'up' | 'down' | 'degraded' | 'unknown'
 

@@ -7,6 +7,7 @@ import { applyLatencyThreshold, configNumber, parseMonitorConfig, type CheckStat
 import CheckResult from '../Models/CheckResult'
 import Monitor from '../Models/Monitor'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
+import { assertPublicMonitorHost } from '../Support/outbound'
 
 function checkPort(host: string, port: number, timeoutMs = 10_000): Promise<{ open: boolean, timeMs: number }> {
   return new Promise((resolve) => {
@@ -57,6 +58,26 @@ export default new Job({
     const latencyThresholdMs = configNumber(cfg, 'latencyThresholdMs', 0)
 
     const checkedAt = new Date().toISOString()
+    try {
+      const validated = await assertPublicMonitorHost(host)
+      host = validated.host
+    }
+    catch (error) {
+      await CheckResult.create({
+        monitor_id: monitor.id,
+        status: 'down',
+        responseTimeMs: 0,
+        statusCode: undefined,
+        message: `Invalid TCP target: ${error instanceof Error ? error.message : String(error)}`,
+        metadata: JSON.stringify({ port }),
+        region: process.env.WORKER_REGION || 'default',
+        checkedAt,
+      })
+      await monitor.update({ last_checked_at: checkedAt })
+      void broadcastMonitorUpdate(monitor.id)
+      return
+    }
+
     const result = await checkPort(host, port)
     let status: CheckStatus = result.open ? 'up' : 'down'
     let message = result.open ? `Port ${port} open` : `Port ${port} closed or unreachable`

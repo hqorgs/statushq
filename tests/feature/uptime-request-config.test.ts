@@ -17,8 +17,10 @@ describe('uptime monitors that send a request of their own', () => {
   let server: Server
   const seen: Array<{ method: string, contentType: string | null, body: string }> = []
   let answer = { status: 404, body: '{"valid":false}' }
+  const prevAllowPrivate = process.env.ALLOW_PRIVATE_MONITOR_TARGETS
 
   beforeAll(() => {
+    process.env.ALLOW_PRIVATE_MONITOR_TARGETS = 'true'
     server = Bun.serve({
       port: 0,
       async fetch(req) {
@@ -27,7 +29,13 @@ describe('uptime monitors that send a request of their own', () => {
       },
     })
   })
-  afterAll(() => server.stop(true))
+  afterAll(() => {
+    server.stop(true)
+    if (prevAllowPrivate === undefined)
+      delete process.env.ALLOW_PRIVATE_MONITOR_TARGETS
+    else
+      process.env.ALLOW_PRIVATE_MONITOR_TARGETS = prevAllowPrivate
+  })
 
   async function cleanup(): Promise<void> {
     for (const monitor of await Monitor.where('team_id', TEAM_ID).get()) {

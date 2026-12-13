@@ -6,6 +6,7 @@ import Incident from '../Models/Incident'
 import { openIncident } from '../lib/maintenance'
 import IncidentUpdate from '../Models/IncidentUpdate'
 import Monitor from '../Models/Monitor'
+import { fetchPublicMonitorUrl } from '../Support/outbound'
 
 const MAX_PAGE_TEXT_CHARS = 6000
 
@@ -53,24 +54,22 @@ export default new Job({
 
     const checkedAt = new Date().toISOString()
 
-    // The AI check's own open incident, if any. Down paths dedup against it so
-    // a persistently unreachable or failing target opens (and notifies) once
-    // rather than every minute DispatchDueChecks fans the check out, and a
-    // later pass resolves it. Scoped to this check type via impacted_checks so
-    // it never touches an unrelated incident on the same monitor.
+    // Scope to this specific aiCheck.id so multiple assertions on the same
+    // monitor never clobber each other's open incidents.
     const findOpenAiIncident = async () =>
       (await Incident.where('monitor_id', monitor.id).where('status', '!=', 'resolved').get())
         .find((incident) => {
           try {
-            return JSON.parse(incident.impacted_checks || '[]')[0]?.type === 'ai_check'
+            const first = JSON.parse(incident.impacted_checks || '[]')[0]
+            if (first?.type !== 'ai_check')
+              return false
+            return first.aiCheckId != null ? Number(first.aiCheckId) === Number(aiCheck.id) : first.prompt === aiCheck.prompt
           }
           catch {
             return false
           }
         })
 
-    // Records a down verdict on the check and opens an incident, unless one is
-    // already open (dedup). Used for both the unreachable and HTTP-error paths.
     const recordDown = async (result: string, impacted: Record<string, unknown>): Promise<void> => {
       await aiCheck.update({ last_result: result.slice(0, 2000), last_passed: false, last_checked_at: checkedAt })
       if (await findOpenAiIncident())
@@ -80,17 +79,13 @@ export default new Job({
         started_at: checkedAt,
         cause: result.slice(0, 500),
         status: 'investigating',
-        impacted_checks: JSON.stringify([{ type: 'ai_check', prompt: aiCheck.prompt, ...impacted }]),
+        impacted_checks: JSON.stringify([{ type: 'ai_check', aiCheckId: aiCheck.id, prompt: aiCheck.prompt, ...impacted }]),
       })
     }
 
-    // The AI evaluation only makes sense against a page we actually fetched:
-    // a target that is unreachable, or that answers with an HTTP error, is
-    // down BEFORE the model ever sees it, so alert on those instead of feeding
-    // an error page (or nothing) to the model.
     let response: Response
     try {
-      response = await fetch(monitor.url, { signal: AbortSignal.timeout(15_000) })
+      response = await fetchPublicMonitorUrl(monitor.url, {}, { allowHttp: true, maxRedirects: 3, timeoutMs: 15_000, maxBytes: 1024 * 1024 })
     }
     catch (error) {
       const message = `AI check target unreachable: ${monitor.url} - ${error instanceof Error ? error.message : String(error)}`
@@ -139,7 +134,7 @@ export default new Job({
           started_at: checkedAt,
           cause: `AI check failed: ${aiCheck.prompt} - ${answer.trim()}`.slice(0, 500),
           status: 'investigating',
-          impacted_checks: JSON.stringify([{ type: 'ai_check', prompt: aiCheck.prompt, answer }]),
+          impacted_checks: JSON.stringify([{ type: 'ai_check', aiCheckId: aiCheck.id, prompt: aiCheck.prompt, answer }]),
         })
       }
       log.warn(`[job] RunAiCheck: ${monitor.name} - assertion failed: ${aiCheck.prompt}`)

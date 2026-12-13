@@ -7,7 +7,9 @@ import { checkableOrigin, evaluateSuite, runSuite, suiteFromConfig } from '../Hq
 import { coerceHealthReport, DEFAULT_MAX_AGE_SECONDS, evaluateAppHealth } from '../lib/appHealth'
 import CheckResult from '../Models/CheckResult'
 import Monitor from '../Models/Monitor'
+import { applyLatencyThreshold, configNumber, parseMonitorConfig } from '../lib/monitorConfig'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
+import { fetchPublicMonitorUrl } from '../Support/outbound'
 
 /**
  * Application health monitoring. The target app exposes a JSON endpoint
@@ -139,7 +141,12 @@ export default new Job({
       if (config.healthSecret)
         headersOut['oh-dear-health-check-secret'] = config.healthSecret
 
-      const response = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: headersOut, redirect: config.healthSecret ? 'error' : 'follow' })
+      const response = await fetchPublicMonitorUrl(url, { headers: headersOut }, {
+        allowHttp: true,
+        maxRedirects: config.healthSecret ? 0 : 5,
+        timeoutMs: 15_000,
+        maxBytes: 1024 * 1024,
+      })
       statusCode = response.status
       const rawBody = await response.text().catch(() => '')
       const parsed = ((): unknown => {
@@ -223,6 +230,12 @@ export default new Job({
     }
 
     const responseTimeMs = Math.round(performance.now() - startedAt)
+    const latencyThresholdMs = configNumber(parseMonitorConfig(monitor.config), 'latencyThresholdMs', 0)
+    const degradedStatus = applyLatencyThreshold(status, responseTimeMs, latencyThresholdMs)
+    if (degradedStatus !== status) {
+      status = degradedStatus
+      message = `Slow response: ${responseTimeMs}ms (threshold ${latencyThresholdMs}ms)`
+    }
 
     await CheckResult.create({
       monitor_id: monitor.id,

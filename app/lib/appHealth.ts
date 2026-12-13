@@ -278,18 +278,26 @@ export function fromMailHealth(body: Record<string, unknown>): AppHealthReport {
  * the body is none of them. Oh Dear is tested first so an endpoint that somehow
  * carries both keys keeps the meaning it had before Stacks support existed.
  */
+function isMailHealthReport(body: Record<string, unknown>): boolean {
+  const source = body.report && typeof body.report === 'object' ? body.report as Record<string, unknown> : body
+  if (source.schema === 1 && ('checked_at' in source || Array.isArray(source.checks)))
+    return true
+  if ('report' in body && ('available' in body || 'stale' in body))
+    return true
+  if (typeof body.available === 'boolean' && typeof body.stale === 'boolean')
+    return true
+  return false
+}
+
 export function coerceHealthReport(body: unknown): AppHealthReport | null {
-  if (body && typeof body === 'object') {
-    const candidate = body as Record<string, unknown>
-    if ('checked_at' in candidate || 'report' in candidate || 'available' in candidate)
-      return fromMailHealth(candidate)
-  }
   if (isAppHealthReport(body))
     return body
   if (isStacksHealthReport(body))
     return fromStacksHealthReport(body)
   if (isStacksProbeReport(body))
     return fromStacksProbeReport(body)
+  if (body && typeof body === 'object' && isMailHealthReport(body as Record<string, unknown>))
+    return fromMailHealth(body as Record<string, unknown>)
   return null
 }
 

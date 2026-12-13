@@ -15,6 +15,7 @@ import MonitorNotificationChannel from '../Models/MonitorNotificationChannel'
 import SslCertificate from '../Models/SslCertificate'
 import SendNotification from './SendNotification'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
+import { assertPublicMonitorHost } from '../Support/outbound'
 
 /**
  * First value of a certificate Distinguished Name field.
@@ -28,15 +29,20 @@ function firstDnValue(value: string | string[] | undefined): string | undefined 
   return value
 }
 
-function fetchPeerCertificate(hostname: string, port = 443): Promise<import('node:tls').PeerCertificate> {
+function fetchPeerCertificate(hostname: string, port = 443): Promise<{ cert: import('node:tls').PeerCertificate, authorized: boolean, authorizationError?: string }> {
   return new Promise((resolve, reject) => {
-    const socket = connect({ host: hostname, port, servername: hostname, timeout: 15_000 }, () => {
+    // rejectUnauthorized: false lets us inspect expired/self-signed certs and
+    // persist their metadata, while still reading socket.authorized to detect
+    // untrusted/mismatched chains.
+    const socket = connect({ host: hostname, port, servername: hostname, rejectUnauthorized: false, timeout: 15_000 }, () => {
       const cert = socket.getPeerCertificate()
+      const authorized = socket.authorized
+      const authorizationError = socket.authorizationError ? String(socket.authorizationError) : undefined
       socket.end()
       if (!cert || Object.keys(cert).length === 0)
         reject(new Error('No certificate returned by peer'))
       else
-        resolve(cert)
+        resolve({ cert, authorized, authorizationError })
     })
     socket.on('error', reject)
     socket.on('timeout', () => {
@@ -79,24 +85,46 @@ export default new Job({
     }
 
     const startedAt = performance.now()
-    const url = new URL(monitor.url)
-    const hostname = url.hostname
-    const port = tlsPortFor(url)
     const checkedAt = new Date().toISOString()
 
-    /**
-     * This monitor's currently-open SSL incident, if any. Scoped by
-     * impacted_checks type so an unrelated open incident (say an uptime
-     * outage on the same monitor) neither suppresses an SSL incident nor
-     * gets resolved when the certificate recovers.
-     */
+    let hostname: string
+    let port: number
+    try {
+      const normalized = /^https?:\/\//i.test(monitor.url) ? monitor.url : `https://${monitor.url}`
+      const url = new URL(normalized)
+      hostname = url.hostname
+      port = tlsPortFor(url)
+      await assertPublicMonitorHost(hostname)
+    }
+    catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      await CheckResult.create({
+        monitor_id: monitor.id,
+        status: 'down',
+        responseTimeMs: Math.round(performance.now() - startedAt),
+        statusCode: 0,
+        message: `SSL check failed: ${message}`,
+        metadata: JSON.stringify({ url: monitor.url }),
+        region: process.env.WORKER_REGION || 'default',
+        checkedAt,
+      })
+      await monitor.update({ status: 'down', last_checked_at: checkedAt, consecutive_failures: monitor.consecutive_failures + 1 })
+      void broadcastMonitorUpdate(monitor.id)
+      return
+    }
+
     const findOpenSslIncident = async () =>
       (await Incident.where('monitor_id', monitor.id).where('status', '!=', 'resolved').get())
         .find(incident => isSslIncident(incident.impacted_checks))
 
     let cert: import('node:tls').PeerCertificate
+    let authorized = true
+    let authorizationError: string | undefined
     try {
-      cert = await fetchPeerCertificate(hostname, port)
+      const peer = await fetchPeerCertificate(hostname, port)
+      cert = peer.cert
+      authorized = peer.authorized
+      authorizationError = peer.authorizationError
     }
     catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -135,7 +163,7 @@ export default new Job({
     const daysUntilExpiry = daysUntil(expiresAt.getTime(), Date.now())
     const fingerprint = cert.fingerprint256 ?? cert.fingerprint ?? ''
 
-    const previous = await SslCertificate.where('monitor_id', monitor.id).orderByDesc('created_at').first()
+    const previous = await SslCertificate.where('monitor_id', monitor.id).orderByDesc('id').first()
 
     await SslCertificate.create({
       monitor_id: monitor.id,
@@ -154,18 +182,23 @@ export default new Job({
     const fingerprintChanged = previous && previous.fingerprint && previous.fingerprint !== fingerprint
     const expiringSoon = WARNING_THRESHOLDS_DAYS.some(days => daysUntilExpiry <= days)
 
-    if (daysUntilExpiry < 0) {
-      // Dedup: an expired certificate stays expired until someone renews it.
+    const isExpired = daysUntilExpiry < 0
+    const isInvalidCert = isExpired || !authorized
+
+    if (isInvalidCert) {
       if (!(await findOpenSslIncident())) {
+        const cause = isExpired
+          ? `SSL certificate for ${hostname} expired ${Math.abs(daysUntilExpiry)} day(s) ago`
+          : `SSL certificate for ${hostname} failed verification: ${authorizationError || 'untrusted certificate'}`
         await openIncident({
           monitor_id: monitor.id,
           started_at: checkedAt,
-          cause: `SSL certificate for ${hostname} expired ${Math.abs(daysUntilExpiry)} day(s) ago`,
+          cause,
           status: 'investigating',
-          impacted_checks: JSON.stringify([{ type: 'ssl', daysUntilExpiry }]),
+          impacted_checks: JSON.stringify([{ type: 'ssl', daysUntilExpiry, authorized, authorizationError }]),
         })
       }
-      log.warn(`[job] RunSslCheck: ${monitor.name} certificate EXPIRED`)
+      log.warn(`[job] RunSslCheck: ${monitor.name} certificate invalid (${isExpired ? 'EXPIRED' : authorizationError || 'untrusted'})`)
     }
     else if (expiringSoon) {
       // Warn once per threshold (see app/lib/sslExpiry.ts): the previous
@@ -195,7 +228,7 @@ export default new Job({
         log.warn(`[job] RunSslCheck: ${monitor.name} certificate expires in ${daysUntilExpiry} day(s)`)
       }
     }
-    else if (fingerprintChanged) {
+    if (fingerprintChanged) {
       // A fingerprint change is usually a routine renewal, so alerting is
       // opt-in (config `alertOnFingerprintChange`) for people who want to
       // catch an UNEXPECTED swap (mis-issue, MITM). When off we just note it.
@@ -219,12 +252,7 @@ export default new Job({
       }
     }
 
-    // Recovery: the handshake succeeded and the certificate is in date, so
-    // whatever this job opened an incident for (failed handshake, expired
-    // cert) is fixed. ssl is deliberately not a CONSENSUS_TYPE, so nothing
-    // else would ever resolve it - a renewed certificate used to leave its
-    // incident open forever, keeping the monitor red on the status page.
-    if (daysUntilExpiry >= 0) {
+    if (!isInvalidCert) {
       const open = await findOpenSslIncident()
       if (open) {
         await open.update({ status: 'resolved', resolved_at: checkedAt })
@@ -238,13 +266,12 @@ export default new Job({
       }
     }
 
-    // An expiring-soon certificate still terminates TLS fine, so it stays
-    // 'up' (the threshold warnings above cover it) - only an already-expired
-    // certificate is 'down', matching the incident it opens.
-    const status: 'up' | 'down' = daysUntilExpiry < 0 ? 'down' : 'up'
-    const message = daysUntilExpiry < 0
+    const status: 'up' | 'down' = isInvalidCert ? 'down' : 'up'
+    const message = isExpired
       ? `Certificate expired ${Math.abs(daysUntilExpiry)} day(s) ago`
-      : `Certificate valid, expires in ${daysUntilExpiry} day(s)`
+      : !authorized
+          ? `Certificate verification failed: ${authorizationError || 'untrusted certificate'}`
+          : `Certificate valid, expires in ${daysUntilExpiry} day(s)`
 
     await CheckResult.create({
       monitor_id: monitor.id,

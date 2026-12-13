@@ -24,13 +24,13 @@ type Status = 'up' | 'down' | 'degraded' | 'unknown'
  * that one loop, each pair firing a down + recovered notification at every
  * attached channel.
  */
-async function openConsensusIncident(monitorId: number): Promise<any | null> {
+async function openConsensusIncidents(monitorId: number): Promise<any[]> {
   const candidates = await Incident.where('monitor_id', monitorId)
     .where('status', '!=', 'resolved')
-    .orderByDesc('created_at')
+    .orderByDesc('id')
     .get()
 
-  return candidates.find((incident: any) => {
+  return candidates.filter((incident: any) => {
     try {
       const impacted = JSON.parse(incident.impacted_checks || '[]')
       return Array.isArray(impacted) && impacted.some((entry: any) => Array.isArray(entry?.regions))
@@ -38,8 +38,13 @@ async function openConsensusIncident(monitorId: number): Promise<any | null> {
     catch {
       return false
     }
-  }) ?? null
+  })
 }
+
+// Track the newest vote timestamp evaluated per monitor in-process so a single
+// failing check on a 5-minute monitor does not accumulate 5-10 consecutive
+// failures across every 1-minute consensus tick.
+const lastEvaluatedVoteMs = new Map<number, number>()
 
 /**
  * Runs every minute on the primary scheduler only (see app/Scheduler.ts).
@@ -134,66 +139,61 @@ export default new Job({
       // increments. Persist it even when the status itself hasn't changed (a
       // monitor that stays down must keep accumulating) — but skip the write
       // when nothing moved, to avoid a write per monitor per tick when healthy.
-      const nextFailures = next === 'up' ? 0 : (monitor.consecutive_failures || 0) + 1
-      if (next !== prev || nextFailures !== (monitor.consecutive_failures || 0))
+      const newestVoteMs = votes.reduce((max, r) => {
+        const ts = new Date(r.checked_at || r.created_at || 0).getTime()
+        return Number.isFinite(ts) && ts > max ? ts : max
+      }, 0)
+      const prevVoteMs = lastEvaluatedVoteMs.get(monitor.id) ?? 0
+      const hasNewVote = newestVoteMs > prevVoteMs
+      if (newestVoteMs > 0)
+        lastEvaluatedVoteMs.set(monitor.id, newestVoteMs)
+
+      const currentFailures = monitor.consecutive_failures || 0
+      const nextFailures = next === 'up'
+        ? 0
+        : (hasNewVote || prev !== next) ? currentFailures + 1 : currentFailures
+      if (next !== prev || nextFailures !== currentFailures)
         await monitor.update({ status: next, consecutive_failures: nextFailures })
 
-      // Recovery is reconciled from state, NOT triggered by the down->up edge.
-      // `monitor.status` has more than one writer — ReceiveMetricsAction sets
-      // it straight from the agent's fleet aggregation (deliberately: that
-      // aggregation is what stops a two-host fleet flapping once a minute as
-      // a breaching node and a healthy one take turns reporting). So the edge
-      // this job used to hang recovery off can be spent before this job ever
-      // observes it. When that happens `next === prev` short-circuits below
-      // and the incident stays open forever — production #96382 sat open for
-      // hours against a monitor reading `up` with six passing checks behind
-      // it. Keying on the state ("consensus says up and one of mine is still
-      // open") is idempotent and self-healing, and it is the same reasoning
-      // ReceiveMetricsAction already applies when it clears CheckStaleMetrics'
-      // incidents unconditionally rather than on an edge.
       if (next === 'up') {
-        const stillOpen = await openConsensusIncident(monitor.id)
+        const stillOpen = await openConsensusIncidents(monitor.id)
 
-        if (stillOpen) {
+        for (const openInc of stillOpen) {
           const resolvedAt = new Date().toISOString()
-          await stillOpen.update({ status: 'resolved', resolved_at: resolvedAt })
+          await openInc.update({ status: 'resolved', resolved_at: resolvedAt })
           await IncidentUpdate.create({
-            incident_id: stillOpen.id,
-            message: 'Monitor recovered — checks are passing across regions again.',
+            incident_id: openInc.id,
+            message: 'Monitor recovered - checks are passing across regions again.',
             status: 'resolved',
             postedAt: resolvedAt,
           })
 
-          // prev === 'down' is the ordinary path and is logged as a transition
-          // below; anything else means we just reclaimed an orphan.
           if (prev !== 'down')
-            log.info(`[job] EvaluateMonitorConsensus: reclaimed orphaned incident #${stillOpen.id} on ${monitor.name} (its recovery edge was consumed by another writer)`)
+            log.info(`[job] EvaluateMonitorConsensus: reclaimed orphaned incident #${openInc.id} on ${monitor.name}`)
         }
       }
 
       if (next === prev)
         continue
 
-      // Push this transition to the live-status broadcaster at once via the
-      // Redis fan-out, so the dashboard reflects a monitor going down/up
-      // sub-second instead of on the next poll. Fire-and-forget and a no-op
-      // unless Redis is enabled (the `buddy realtime` poller is the
-      // single-instance fallback) — never allowed to fail the verdict.
       void broadcastMonitorUpdate(monitor.id)
 
       if (prev !== 'down' && next === 'down') {
-        const downRegions = votes.filter(r => r.status === 'down').map(r => r.region || 'default')
-        const sample = votes.find(r => r.status === 'down')
-        const detail = sample?.message ? `${sample.message} — ` : ''
-        await Incident.create({
-          monitor_id: monitor.id,
-          startedAt: new Date().toISOString(),
-          cause: `${detail}down from ${downRegions.length}/${votes.length} region(s): ${downRegions.join(', ')}`,
-          status: 'investigating',
-          impactedChecks: JSON.stringify([{ type: monitor.type, regions: downRegions }]),
-        })
-        transitions++
-        log.warn(`[job] EvaluateMonitorConsensus: ${monitor.name} DOWN (consensus: ${downRegions.join(', ')})`)
+        const alreadyOpen = await openConsensusIncidents(monitor.id)
+        if (alreadyOpen.length === 0) {
+          const downRegions = votes.filter(r => r.status === 'down').map(r => r.region || 'default')
+          const sample = votes.find(r => r.status === 'down')
+          const detail = sample?.message ? `${sample.message} - ` : ''
+          await Incident.create({
+            monitor_id: monitor.id,
+            startedAt: new Date().toISOString(),
+            cause: `${detail}down from ${downRegions.length}/${votes.length} region(s): ${downRegions.join(', ')}`,
+            status: 'investigating',
+            impactedChecks: JSON.stringify([{ type: monitor.type, regions: downRegions }]),
+          })
+          transitions++
+          log.warn(`[job] EvaluateMonitorConsensus: ${monitor.name} DOWN (consensus: ${downRegions.join(', ')})`)
+        }
       }
       else if (prev === 'down' && next === 'up') {
         // The incident itself was already resolved by the state-reconcile

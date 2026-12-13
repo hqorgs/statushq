@@ -7,6 +7,7 @@ import { applyLatencyThreshold, configNumber, parseMonitorConfig } from '../lib/
 import CheckResult from '../Models/CheckResult'
 import Monitor from '../Models/Monitor'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
+import { fetchPublicMonitorUrl } from '../Support/outbound'
 
 /**
  * Runs a single HTTP uptime check for one monitor and records the result as
@@ -106,13 +107,11 @@ export default new Job({
     const request = monitorRequest(cfg)
 
     try {
-      const response = await fetch(monitor.url, {
+      const response = await fetchPublicMonitorUrl(monitor.url, {
         method: request.method,
         headers: request.headers,
         body: request.body,
-        redirect: 'follow',
-        signal: AbortSignal.timeout(15_000),
-      })
+      }, { allowHttp: true, maxRedirects: 5, timeoutMs: 15_000, maxBytes: MAX_ASSERTION_BODY_BYTES })
       statusCode = response.status
       status = isExpectedStatus(cfg, response.status) ? 'up' : 'down'
       message = status === 'up' ? 'OK' : unexpectedStatusMessage(cfg, response.status)

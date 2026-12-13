@@ -69,8 +69,12 @@ export default new Action({
     const results = Array.isArray(payload.results) ? payload.results : []
     if (results.length === 0)
       return response.json({ success: false, message: 'results must be a non-empty array' }, { status: 422 })
+    if (results.length > 500)
+      return response.json({ success: false, message: 'results batch exceeds maximum of 500 items' }, { status: 422 })
 
     const consensusTypes = new Set<string>(CONSENSUS_TYPES)
+    const nowMs = Date.now()
+    const MAX_SKEW_MS = 60_000
     let inserted = 0
     const skipped: Array<{ monitor_id: unknown, reason: string }> = []
 
@@ -89,7 +93,17 @@ export default new Action({
         continue
       }
 
-      const checkedAt = typeof r.checked_at === 'string' && r.checked_at ? r.checked_at : new Date().toISOString()
+      // Validate and clamp checked_at within +/-60s of server time so a skewed
+      // probe cannot dominate consensus ordering or lock out scheduling.
+      let checkedMs = nowMs
+      if (typeof r.checked_at === 'string' && r.checked_at) {
+        const parsed = Date.parse(r.checked_at)
+        if (Number.isFinite(parsed))
+          checkedMs = Math.min(nowMs + MAX_SKEW_MS, Math.max(nowMs - MAX_SKEW_MS, parsed))
+      }
+      const checkedAt = new Date(checkedMs).toISOString()
+
+      const metadata = typeof r.metadata === 'string' ? r.metadata.slice(0, 16_384) : JSON.stringify({})
 
       await CheckResult.create({
         monitor_id: monitorId,
@@ -97,15 +111,14 @@ export default new Action({
         responseTimeMs: r.response_time_ms != null ? Math.round(Number(r.response_time_ms)) : undefined,
         statusCode: r.status_code != null ? Number(r.status_code) : undefined,
         message: typeof r.message === 'string' ? r.message.slice(0, 1000) : '',
-        metadata: typeof r.metadata === 'string' ? r.metadata : JSON.stringify({}),
+        metadata,
         region,
-        checkedAt: checkedAt,
+        checkedAt,
       })
 
-      // Advance last_checked_at so the primary's DispatchDueChecks and the
-      // dashboard "last checked" reflect that this region just probed too.
-      // Status is deliberately NOT set here — consensus owns that.
-      await monitor.update({ last_checked_at: checkedAt })
+      // Deliberately do NOT advance monitor.last_checked_at here: DispatchDueChecks
+      // uses last_checked_at to schedule the primary's own probes, so advancing it
+      // on remote ingest starves primary region polling.
       inserted++
     }
 

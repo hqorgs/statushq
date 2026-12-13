@@ -7,6 +7,7 @@ import CrawledPage from '../Models/CrawledPage'
 import { openIncident } from '../lib/maintenance'
 import Monitor from '../Models/Monitor'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
+import { fetchPublicMonitorUrl } from '../Support/outbound'
 
 const MAX_PAGES = 200
 const FETCH_TIMEOUT_MS = 15_000
@@ -158,7 +159,7 @@ export default new Job({
     // the default 0. Read as snake_case off the hydrated model.
     const previousCrawl = await Crawl.where('monitor_id', monitor.id)
       .where('status', 'completed')
-      .orderByDesc('created_at')
+      .orderByDesc('id')
       .first()
     const previousBrokenLinks = Number(previousCrawl?.broken_links_count) || 0
     const previousMixedContent = Number(previousCrawl?.mixed_content_count) || 0
@@ -171,95 +172,103 @@ export default new Job({
     })
 
     const visited = new Set<string>()
+    const queued = new Set<string>([monitor.url])
     const queue: Array<{ url: string, foundOnUrl: string }> = [{ url: monitor.url, foundOnUrl: monitor.url }]
     let brokenLinksCount = 0
     let mixedContentCount = 0
     let pagesCrawled = 0
 
-    while (queue.length > 0 && visited.size < MAX_PAGES) {
-      const { url, foundOnUrl } = queue.shift()!
-      if (visited.has(url)) continue
-      visited.add(url)
+    try {
+      const deadlineMs = Date.now() + 240_000
+      while (queue.length > 0 && visited.size < MAX_PAGES && Date.now() < deadlineMs) {
+        const { url, foundOnUrl } = queue.shift()!
+        if (visited.has(url)) continue
+        visited.add(url)
 
-      let statusCode = 0
-      let html = ''
-      let isBrokenLink = false
+        let statusCode = 0
+        let html = ''
+        let isBrokenLink = false
 
-      try {
-        const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
-        statusCode = response.status
-        isBrokenLink = response.status >= 400
-        if (!isBrokenLink && response.headers.get('content-type')?.includes('text/html'))
-          html = await response.text()
-      }
-      catch {
-        statusCode = 0
-        isBrokenLink = true
-      }
-
-      if (isBrokenLink) brokenLinksCount++
-
-      await CrawledPage.create({
-        crawl_id: crawl.id,
-        url,
-        statusCode: statusCode,
-        foundOnUrl: foundOnUrl,
-        isMixedContent: false,
-        isBrokenLink: isBrokenLink,
-      })
-      pagesCrawled++
-
-      if (!html) continue
-
-      const { links, resources } = extractLinks(html, url)
-
-      const pageIsHttps = url.startsWith('https://')
-      const mixedContentResources = pageIsHttps ? resources.filter(r => r.startsWith('http://')) : []
-      if (mixedContentResources.length > 0) {
-        mixedContentCount += mixedContentResources.length
-        for (const resource of mixedContentResources) {
-          await CrawledPage.create({
-            crawl_id: crawl.id,
-            url: resource,
-            statusCode: 0,
-            foundOnUrl: url,
-            isMixedContent: true,
-            isBrokenLink: false,
-          })
-        }
-      }
-
-      for (const link of links) {
-        let linkUrl: URL
         try {
-          linkUrl = new URL(link)
+          const response = await fetchPublicMonitorUrl(url, {}, { allowHttp: true, maxRedirects: 3, timeoutMs: FETCH_TIMEOUT_MS, maxBytes: 2 * 1024 * 1024 })
+          statusCode = response.status
+          isBrokenLink = response.status >= 400
+          if (!isBrokenLink && response.headers.get('content-type')?.includes('text/html'))
+            html = await response.text()
+          else
+            await response.body?.cancel().catch(() => {})
         }
         catch {
-          continue
+          statusCode = 0
+          isBrokenLink = true
         }
-        if (linkUrl.origin !== origin) continue // same-origin only
-        if (visited.has(link)) continue
-        if (isDisallowed(linkUrl.pathname, disallowedPaths)) continue
-        queue.push({ url: link, foundOnUrl: url })
+
+        if (isBrokenLink) brokenLinksCount++
+
+        await CrawledPage.create({
+          crawl_id: crawl.id,
+          url,
+          statusCode: statusCode,
+          foundOnUrl: foundOnUrl,
+          isMixedContent: false,
+          isBrokenLink: isBrokenLink,
+        })
+        pagesCrawled++
+
+        if (!html) continue
+
+        const { links, resources } = extractLinks(html, url)
+
+        const pageIsHttps = url.startsWith('https://')
+        const mixedContentResources = pageIsHttps ? resources.filter(r => r.startsWith('http://')) : []
+        if (mixedContentResources.length > 0) {
+          mixedContentCount += mixedContentResources.length
+          for (const resource of mixedContentResources) {
+            await CrawledPage.create({
+              crawl_id: crawl.id,
+              url: resource,
+              statusCode: 0,
+              foundOnUrl: url,
+              isMixedContent: true,
+              isBrokenLink: false,
+            })
+          }
+        }
+
+        for (const link of links) {
+          let linkUrl: URL
+          try {
+            linkUrl = new URL(link)
+          }
+          catch {
+            continue
+          }
+          if (linkUrl.origin !== origin) continue
+          if (visited.has(link) || queued.has(link)) continue
+          if (isDisallowed(linkUrl.pathname, disallowedPaths)) continue
+          queued.add(link)
+          queue.push({ url: link, foundOnUrl: url })
+        }
       }
+
+      const sitemapIssues = await checkSitemap(origin, visited, crawl.id)
+      if (sitemapIssues > 0)
+        brokenLinksCount += sitemapIssues
+
+      await crawl.update({
+        finished_at: new Date().toISOString(),
+        pages_crawled: pagesCrawled,
+        broken_links_count: brokenLinksCount,
+        mixed_content_count: mixedContentCount,
+        status: 'completed',
+      })
     }
-
-    // Sitemap monitoring: cross-check sitemap.xml URLs against what the
-    // crawl actually found. A URL present in the sitemap but never reached
-    // by following links (isolated/orphaned) or that itself 404s is worth
-    // flagging — a page can be de-facto broken even if nothing links to it
-    // anymore, because search engines still crawl the sitemap directly.
-    const sitemapIssues = await checkSitemap(origin, visited, crawl.id)
-    if (sitemapIssues > 0)
-      brokenLinksCount += sitemapIssues
-
-    await crawl.update({
-      finished_at: new Date().toISOString(),
-      pages_crawled: pagesCrawled,
-      broken_links_count: brokenLinksCount,
-      mixed_content_count: mixedContentCount,
-      status: 'completed',
-    })
+    catch (error) {
+      const finishedAt = new Date().toISOString()
+      await crawl.update({ finished_at: finishedAt, pages_crawled: pagesCrawled, status: 'failed' })
+      await monitor.update({ last_checked_at: finishedAt })
+      throw error
+    }
 
     log.info(`[job] RunCrawl: ${monitor.name} — ${pagesCrawled} page(s), ${brokenLinksCount} broken link(s), ${mixedContentCount} mixed-content resource(s)`)
 
@@ -356,11 +365,16 @@ async function checkSitemap(origin: string, visited: Set<string>, crawlId: numbe
 
   for (const url of urls) {
     if (visited.has(url)) continue // already checked during the crawl itself
+    // Enforce same-origin on sitemap <loc> entries to prevent cross-origin SSRF.
+    let parsedLoc: URL
+    try { parsedLoc = new URL(url) }
+    catch { continue }
+    if (parsedLoc.origin !== origin) continue
 
     let statusCode = 0
     let ok = false
     try {
-      const response = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+      const response = await fetchPublicMonitorUrl(url, { method: 'HEAD' }, { allowHttp: true, maxRedirects: 2, timeoutMs: FETCH_TIMEOUT_MS, maxBytes: 64 * 1024 })
       statusCode = response.status
       ok = response.ok
       await response.body?.cancel().catch(() => {})

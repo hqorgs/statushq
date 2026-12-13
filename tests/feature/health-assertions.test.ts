@@ -11,11 +11,19 @@ const TEAM_ID = 90015
 describe('Health-check field assertions (stacksjs/status#1)', () => {
   let server: Server
   let responseBody = ''
+  const prevAllowPrivate = process.env.ALLOW_PRIVATE_MONITOR_TARGETS
 
   beforeAll(() => {
+    process.env.ALLOW_PRIVATE_MONITOR_TARGETS = 'true'
     server = Bun.serve({ port: 0, fetch: () => new Response(responseBody, { status: 200, headers: { 'content-type': 'application/json' } }) })
   })
-  afterAll(() => server.stop(true))
+  afterAll(() => {
+    server.stop(true)
+    if (prevAllowPrivate === undefined)
+      delete process.env.ALLOW_PRIVATE_MONITOR_TARGETS
+    else
+      process.env.ALLOW_PRIVATE_MONITOR_TARGETS = prevAllowPrivate
+  })
 
   async function cleanup(): Promise<void> {
     for (const monitor of await Monitor.where('team_id', TEAM_ID).get()) {
