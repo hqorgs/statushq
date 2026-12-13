@@ -383,14 +383,8 @@ export interface DesktopUpdateStatus {
 }
 
 function normalizeUpdateStatus(raw: DesktopUpdateStatus): DesktopUpdateStatus {
-  if (raw.state === 'error' && typeof raw.error === 'string' && /\bHTTP 404\b/i.test(raw.error)) {
-    return {
-      ...raw,
-      state: 'current',
-      error: undefined,
-      lastCheckedAt: raw.lastCheckedAt || new Date().toISOString(),
-    }
-  }
+  // Never silently mask HTTP 404 update feed errors as 'current': surface the
+  // error honestly so broken release feeds aren't disguised as "up to date".
   return raw
 }
 

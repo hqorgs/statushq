@@ -1,10 +1,36 @@
 import { describe, expect, it } from 'bun:test'
-import { fetchStatusDashboard, maskStatusKey, normalizeStatusHost, verifyAndSaveKey } from '../../resources/native/status-client'
+import { fetchStatusDashboard, maskStatusKey, normalizeStatusHost, parseUsageMeters, pollBrowserConnect, startBrowserConnect, verifyAndSaveKey } from '../../resources/native/status-client'
 
 describe('StatusHQ native client', () => {
   it('normalizes hosts and masks keys', () => {
     expect(normalizeStatusHost('statushq.org')).toBe('https://statushq.org')
     expect(maskStatusKey('shq_read_1234567890abcd')).toBe('shq_read_1...abcd')
+  })
+
+  it('parses bare usage meter arrays and reads m.meter labels', () => {
+    const meters = parseUsageMeters([{ meter: 'monitors', used: 4, limit: 10 }])
+    expect(meters).toEqual([{ label: 'monitors', used: 4, limit: 10 }])
+  })
+
+  it('preserves confirmCode and uses /cli/connect?code= fallback during browser sign-in', async () => {
+    const fetcher = (async (input: string | URL | Request) => {
+      const url = String(input)
+      if (url.endsWith('/api/cli/connect')) {
+        return Response.json({ code: 'secret_poll_code_123', confirmCode: 'ABCD-1234' })
+      }
+      if (url.includes('/api/cli/connect/secret_poll_code_123')) {
+        return Response.json({ readKey: 'shq_read_from_connect_12345', project: { name: 'Acme Status' } })
+      }
+      return new Response('Not found', { status: 404 })
+    }) as typeof fetch
+
+    const session = await startBrowserConnect('https://statushq.org', 'StatusHQ macOS', fetcher)
+    expect(session.confirmCode).toBe('ABCD-1234')
+    expect(session.approveUrl).toBe('https://statushq.org/cli/connect?code=secret_poll_code_123')
+
+    const polled = await pollBrowserConnect(session, fetcher)
+    expect(polled.status).toBe('approved')
+    expect(polled.profile?.name).toBe('Acme Status')
   })
 
   it('verifies read key and fetches monitors and incidents', async () => {

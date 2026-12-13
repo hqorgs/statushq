@@ -519,12 +519,25 @@ export function createNativeDesktopAgentHandler(spec: ServiceDiscoverySpec, opti
     }
   }
 
+  function sanitizeScanRoot(raw: string): string | null {
+    const expanded = expandTildePath(String(raw).trim())
+    if (!expanded)
+      return null
+    const home = homedir().replace(/\/+$/, '')
+    const normalized = resolve(expanded)
+    // Constrain scan roots strictly inside the user's home directory so a
+    // malicious or mistaken setting can never scan /etc, /var, or system dirs.
+    if (normalized !== home && !normalized.startsWith(`${home}/`))
+      return null
+    return toTildePath(normalized)
+  }
+
   function writeSettings(next: Partial<DesktopSettingsState>): DesktopSettingsState {
     const current = readSettings()
     const merged: DesktopSettingsState = {
       autoScan: typeof next.autoScan === 'boolean' ? next.autoScan : current.autoScan,
       scanRoots: Array.isArray(next.scanRoots)
-        ? [...new Set(next.scanRoots.map(r => toTildePath(expandTildePath(String(r)))).filter(Boolean))]
+        ? [...new Set(next.scanRoots.map(r => sanitizeScanRoot(String(r))).filter((r): r is string => Boolean(r)))]
         : current.scanRoots,
       refreshIntervalSec: typeof next.refreshIntervalSec === 'number' && next.refreshIntervalSec >= 0
         ? next.refreshIntervalSec
@@ -648,7 +661,32 @@ export function createNativeDesktopAgentHandler(spec: ServiceDiscoverySpec, opti
     }
   }
 
+  function isTrustedLoopbackRequest(request: Request): boolean {
+    const url = new URL(request.url)
+    const hostHeader = (request.headers.get('host') || url.host || '').split(':')[0].toLowerCase()
+    if (hostHeader && hostHeader !== '127.0.0.1' && hostHeader !== 'localhost' && hostHeader !== '[::1]')
+      return false
+    const origin = request.headers.get('origin')
+    if (origin && origin !== 'null') {
+      try {
+        const originHost = new URL(origin).hostname.toLowerCase()
+        if (originHost !== '127.0.0.1' && originHost !== 'localhost' && originHost !== '::1')
+          return false
+      }
+      catch {
+        return false
+      }
+    }
+    const secFetchSite = (request.headers.get('sec-fetch-site') || '').toLowerCase()
+    if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'same-site' && secFetchSite !== 'none')
+      return false
+    return true
+  }
+
   return async function handleNativeDesktopAgent(request: Request): Promise<Response> {
+    if (!isTrustedLoopbackRequest(request))
+      return jsonResponse({ error: 'forbidden' }, 403)
+
     const url = new URL(request.url)
 
     if (request.method === 'GET' && url.pathname === '/__desktop/local-projects') {
@@ -704,7 +742,7 @@ export function createNativeDesktopAgentHandler(spec: ServiceDiscoverySpec, opti
         ...(project ? { project } : {}),
         updatedAt: new Date().toISOString(),
       }
-      const idx = saved.profiles.findIndex(p => p.id === id || (p.url === host && (p.project || '') === (project || '')))
+      const idx = saved.profiles.findIndex(p => p.id === id || (p.url === host && p.readKey === readKey))
       if (idx >= 0)
         saved.profiles[idx] = entry
       else

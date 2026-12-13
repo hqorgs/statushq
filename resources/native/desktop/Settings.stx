@@ -255,23 +255,40 @@ async function beginBrowserSignIn(): Promise<void> {
   stopPolling()
   try {
     const session = await startBrowserConnect(formUrl(), 'StatusHQ macOS')
-    connectCode.set(session.code)
+    const displayCode = session.confirmCode || session.code
+    connectCode.set(displayCode)
     openExternalUrl(session.approveUrl)
-    connectNotice.set(`Approve code ${session.code} in your browser to finish signing in.`)
+    connectNotice.set(`Enter confirmation code ${displayCode} in your browser to finish signing in.`)
+    const deadline = Date.now() + 10 * 60_000
+    let inFlight = false
     pollTimer = setInterval(async () => {
-      const res = await pollBrowserConnect(session)
-      if (res.status === 'approved' && res.profile) {
+      if (inFlight)
+        return
+      if (Date.now() > deadline) {
         stopPolling()
         connectCode.set('')
-        profile.set(res.profile)
-        profiles.set(loadProfiles().profiles)
-        connectNotice.set(`Connected to ${res.profile.name}.`)
-        currentPane.set('workspaces')
+        connectNotice.set('Browser sign-in timed out. Click Sign In to try again.')
+        return
       }
-      else if (res.status === 'expired') {
-        stopPolling()
-        connectCode.set('')
-        connectNotice.set('Browser sign-in expired. Click Sign In to try again.')
+      inFlight = true
+      try {
+        const res = await pollBrowserConnect(session)
+        if (res.status === 'approved' && res.profile) {
+          stopPolling()
+          connectCode.set('')
+          profile.set(res.profile)
+          profiles.set(loadProfiles().profiles)
+          connectNotice.set(`Connected to ${res.profile.name}.`)
+          currentPane.set('workspaces')
+        }
+        else if (res.status === 'expired') {
+          stopPolling()
+          connectCode.set('')
+          connectNotice.set('Browser sign-in expired. Click Sign In to try again.')
+        }
+      }
+      finally {
+        inFlight = false
       }
     }, 2200)
   }
@@ -560,7 +577,7 @@ onMount(() => {
 
     <SettingsGroup header="Keyboard Shortcuts">
       <SettingsRow label="Switch sections" description="Jump directly between Overview, Monitors, Incidents, and Quotas." setting="shortcut-sections" keywords="keyboard shortcut cmd">
-        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘1 – ⌘4'" />
+        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘1 to ⌘4'" />
       </SettingsRow>
       <SettingsRow label="Quick project switcher" description="Open the searchable project switcher in the top-left sidebar." setting="shortcut-switcher" keywords="keyboard shortcut switch project">
         <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘K'" />

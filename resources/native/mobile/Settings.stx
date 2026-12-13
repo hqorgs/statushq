@@ -59,20 +59,36 @@ async function connectWithBrowser(): Promise<void> {
   stopPolling()
   try {
     const session = await startBrowserConnect(hostUrl(), 'StatusHQ Mobile')
+    const displayCode = session.confirmCode || session.code
     openExternalUrl(session.approveUrl)
-    notice.set(`Approve code ${session.code} in your browser...`)
+    notice.set(`Enter confirmation code ${displayCode} in your browser...`)
+    const deadline = Date.now() + 10 * 60_000
+    let inFlight = false
     pollTimer = setInterval(async () => {
-      const res = await pollBrowserConnect(session)
-      if (res.status === 'approved' && res.profile) {
+      if (inFlight)
+        return
+      if (Date.now() > deadline) {
         stopPolling()
-        profile.set(res.profile)
-        profiles.set(loadProfiles().profiles)
-        notice.set(`Connected to ${res.profile.url}`)
-        triggerHaptic('success')
+        notice.set('Approval timed out. Try again.')
+        return
       }
-      else if (res.status === 'expired') {
-        stopPolling()
-        notice.set('Approval code expired. Try again.')
+      inFlight = true
+      try {
+        const res = await pollBrowserConnect(session)
+        if (res.status === 'approved' && res.profile) {
+          stopPolling()
+          profile.set(res.profile)
+          profiles.set(loadProfiles().profiles)
+          notice.set(`Connected to ${res.profile.url}`)
+          triggerHaptic('success')
+        }
+        else if (res.status === 'expired') {
+          stopPolling()
+          notice.set('Approval code expired. Try again.')
+        }
+      }
+      finally {
+        inFlight = false
       }
     }, 2500)
   }
@@ -117,7 +133,7 @@ onMount(() => () => stopPolling())
       </view>
       <view class="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
         <text class="pb-1 text-neutral-500 text-xs dark:text-neutral-400">Read Key (shq_read_...)</text>
-        <text-input class="px-3.5 py-2.5 text-neutral-900 text-xs dark:text-neutral-100 bg-stone-100 dark:bg-neutral-800 rounded-xl" placeholder="shq_read_..." :value="readKey()" @change="readKey.set(readEventText($event))"></text-input>
+        <text-input class="px-3.5 py-2.5 text-neutral-900 text-xs dark:text-neutral-100 bg-stone-100 dark:bg-neutral-800 rounded-xl" placeholder="shq_read_..." :secure="true" :value="readKey()" @change="readKey.set(readEventText($event))"></text-input>
       </view>
       <view class="flex-row gap-2 px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
         <a class="flex-1 items-center py-2.5 bg-emerald-600 rounded-xl" @click="saveKey">

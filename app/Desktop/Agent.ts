@@ -12,6 +12,28 @@ export interface StatusHqDesktopAgentOptions {
 
 const DEFAULT_URL = 'https://statushq.org'
 
+function isTrustedDesktopRequest(request: Request): boolean {
+  const url = new URL(request.url)
+  const hostHeader = (request.headers.get('host') || url.host || '').split(':')[0].toLowerCase()
+  if (hostHeader && hostHeader !== '127.0.0.1' && hostHeader !== 'localhost' && hostHeader !== '[::1]')
+    return false
+  const origin = request.headers.get('origin')
+  if (origin && origin !== 'null') {
+    try {
+      const originHost = new URL(origin).hostname.toLowerCase()
+      if (originHost !== '127.0.0.1' && originHost !== 'localhost' && originHost !== '::1')
+        return false
+    }
+    catch {
+      return false
+    }
+  }
+  const secFetchSite = (request.headers.get('sec-fetch-site') || '').toLowerCase()
+  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'same-site' && secFetchSite !== 'none')
+    return false
+  return true
+}
+
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -57,6 +79,7 @@ export function createStatusHqDesktopAgent(options: StatusHqDesktopAgentOptions)
         Authorization: `Bearer ${readKey}`,
         Accept: 'application/json',
       },
+      signal: AbortSignal.timeout(15_000),
     })
     const body = await res.json().catch(() => null)
     return { status: res.status, ok: res.ok, body }
@@ -66,6 +89,8 @@ export function createStatusHqDesktopAgent(options: StatusHqDesktopAgentOptions)
     const url = new URL(request.url)
     if (!url.pathname.startsWith('/__desktop/'))
       return undefined
+    if (!isTrustedDesktopRequest(request))
+      return json({ error: 'forbidden' }, 403)
 
     if (request.method === 'GET' && url.pathname === '/__desktop/intent') {
       const intent = pendingIntent

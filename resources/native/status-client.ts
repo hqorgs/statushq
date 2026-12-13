@@ -27,6 +27,7 @@ export interface StatusMonitor {
   name: string
   url: string
   status: string
+  rawStatus?: string
   uptimePercent: number | null
   avgResponseMs: number | null
   lastResponseMs: number | null
@@ -60,6 +61,7 @@ export interface StatusConnectSession {
   host: string
   code: string
   approveUrl: string
+  confirmCode?: string
 }
 
 export const DEFAULT_STATUS_URL = 'https://statushq.org'
@@ -265,17 +267,21 @@ export function triggerHaptic(kind: 'selection' | 'success' | 'error' = 'selecti
 
 export function openExternalUrl(url: string): void {
   try {
+    const parsed = new URL(String(url ?? '').trim())
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')
+      return
+    const safeUrl = parsed.toString()
     const craft = craftHandle()
     if (craft?.browser?.open) {
-      craft.browser.open(url)
+      craft.browser.open(safeUrl)
       return
     }
     if (craft?.shell?.openExternal) {
-      craft.shell.openExternal(url)
+      craft.shell.openExternal(safeUrl)
       return
     }
     if (typeof window !== 'undefined' && window.open)
-      window.open(url, '_blank')
+      window.open(safeUrl, '_blank', 'noopener,noreferrer')
   }
   catch {}
 }
@@ -290,17 +296,20 @@ export function readEventText(e: unknown): string {
 async function apiGet(host: string, path: string, readKey: string, fetcher: typeof fetch = globalThis.fetch): Promise<{ ok: boolean, status: number, body: any }> {
   const res = await fetcher(`${host}${path}`, {
     headers: { Authorization: `Bearer ${readKey}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(15_000),
   })
   const body = await res.json().catch(() => null)
   return { ok: res.ok, status: res.status, body }
 }
 
 export function parseUsageMeters(payload: any): StatusUsageMeter[] {
-  const list = Array.isArray(payload?.meters) ? payload.meters : (Array.isArray(payload?.usage) ? payload.usage : null)
+  const list = Array.isArray(payload)
+    ? payload
+    : (Array.isArray(payload?.meters) ? payload.meters : (Array.isArray(payload?.usage) ? payload.usage : null))
   if (!list)
     return []
   return list.map((m: any) => ({
-    label: String(m.label ?? m.name ?? m.key ?? 'Meter'),
+    label: String(m.label ?? m.name ?? m.meter ?? m.key ?? 'Meter'),
     used: Number(m.used ?? m.current ?? 0) || 0,
     limit: m.limit != null ? Number(m.limit) : null,
   }))
@@ -335,12 +344,19 @@ export async function startBrowserConnect(
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify({ app: appLabel }),
+    signal: AbortSignal.timeout(15_000),
   })
   const body = await res.json().catch(() => null) as any
   if (!res.ok || !body?.code)
     throw new Error(body?.error || `Connect request failed (HTTP ${res.status}).`)
   const code = String(body.code)
-  return { host, code, approveUrl: String(body.approveUrl || `${host}/connect/${code}`) }
+  const confirmCode = body.confirmCode ? String(body.confirmCode) : undefined
+  return {
+    host,
+    code,
+    approveUrl: String(body.approveUrl || `${host}/cli/connect?code=${encodeURIComponent(code)}`),
+    ...(confirmCode ? { confirmCode } : {}),
+  }
 }
 
 export async function pollBrowserConnect(
@@ -349,6 +365,7 @@ export async function pollBrowserConnect(
 ): Promise<{ status: 'pending' | 'approved' | 'expired', profile?: StatusProfile }> {
   const res = await fetcher(`${session.host}/api/cli/connect/${encodeURIComponent(session.code)}`, {
     headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(15_000),
   })
   const body = await res.json().catch(() => null) as any
   if (!res.ok)
@@ -358,7 +375,7 @@ export async function pollBrowserConnect(
     const profile = upsertProfile({
       url: session.host,
       readKey,
-      name: body?.teamName || body?.workspaceName || 'StatusHQ',
+      name: body?.project?.name || body?.teamName || body?.workspaceName || 'StatusHQ',
     })
     return { status: 'approved', profile }
   }

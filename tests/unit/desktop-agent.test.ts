@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createStatusHqDesktopAgent } from '../../app/Desktop/Agent'
+import { createNativeDesktopAgentHandler } from '../../app/Desktop/local-discovery'
 
 const dirs: string[] = []
 function tempDir(): string {
@@ -78,5 +79,69 @@ describe('StatusHQ desktop agent', () => {
     expect(overview.connected).toBe(true)
     expect(overview.monitorsSupported).toBe(false)
     expect(overview.usage).toHaveLength(1)
+  })
+
+  it('rejects cross-origin and non-loopback Host requests to desktop agent endpoints', async () => {
+    const dir = tempDir()
+    const agent = createStatusHqDesktopAgent({ dataDir: dir, env: {}, stacksRegistryPath: join(dir, 'stacks-hq.json') })
+
+    const evilOrigin = await agent.handle(new Request('http://127.0.0.1/__desktop/state', {
+      headers: { Origin: 'https://evil.example' },
+    }))
+    expect(evilOrigin?.status).toBe(403)
+
+    const rebindHost = await agent.handle(new Request('http://127.0.0.1/__desktop/state', {
+      headers: { Host: 'evil.example:3000' },
+    }))
+    expect(rebindHost?.status).toBe(403)
+
+    const crossSite = await agent.handle(new Request('http://127.0.0.1/__desktop/state', {
+      headers: { 'Sec-Fetch-Site': 'cross-site' },
+    }))
+    expect(crossSite?.status).toBe(403)
+  })
+
+  it('constrains local-discovery scanRoots inside $HOME and preserves multiple workspaces on the same host', async () => {
+    const dir = tempDir()
+    const handler = createNativeDesktopAgentHandler({
+      service: 'statushq',
+      defaultUrl: 'https://statushq.org',
+      defaultName: 'StatusHQ',
+      urlKeys: ['STATUSHQ_URL'],
+      readKeyKeys: ['STATUSHQ_READ_KEY'],
+    }, { dataDir: dir, stacksRegistryPath: join(dir, 'stacks-hq.json') })
+
+    // Cross-origin request to local-discovery must be blocked
+    const blocked = await handler(new Request('http://127.0.0.1/__desktop/local-projects', {
+      headers: { Origin: 'https://attacker.test' },
+    }))
+    expect(blocked.status).toBe(403)
+
+    // Attempt to set scanRoots outside $HOME (/etc) must be rejected / sanitized
+    const settingsRes = await handler(new Request('http://127.0.0.1/__desktop/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scanRoots: ['/etc', '/var/log'] }),
+    }))
+    expect(settingsRes.status).toBe(200)
+    const settingsBody = await settingsRes.json() as any
+    expect(settingsBody.settings.scanRoots).not.toContain('/etc')
+    expect(settingsBody.settings.scanRoots).not.toContain('/var/log')
+
+    // Saving two distinct workspaces on the same host must NOT overwrite each other
+    await handler(new Request('http://127.0.0.1/__desktop/local-projects/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: 'https://statushq.org', readKey: 'shq_read_workspace_one_111111', name: 'Workspace One' }),
+    }))
+    const secondSave = await handler(new Request('http://127.0.0.1/__desktop/local-projects/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: 'https://statushq.org', readKey: 'shq_read_workspace_two_222222', name: 'Workspace Two' }),
+    }))
+    const secondBody = await secondSave.json() as any
+    const savedNames = secondBody.snapshot.profiles.filter((p: any) => p.source === 'saved').map((p: any) => p.name)
+    expect(savedNames).toContain('Workspace One')
+    expect(savedNames).toContain('Workspace Two')
   })
 })

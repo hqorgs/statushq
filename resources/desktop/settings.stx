@@ -255,9 +255,21 @@ async function startBrowserConnect() {
     connectFlow.set(flow)
     if (flow.approveUrl)
       void openExternal(flow.approveUrl)
+    const targetHost = flow.host || formUrl().trim() || hostUrl()
+    const deadline = Date.now() + 10 * 60_000
+    let inFlight = false
     pollTimer = setInterval(async () => {
+      if (inFlight)
+        return
+      if (Date.now() > deadline) {
+        stopPolling()
+        connectFlow.set(null)
+        errorMessage.set('Connection code timed out. Try again.')
+        return
+      }
+      inFlight = true
       try {
-        const res = await apiJson(`/__desktop/connect/poll?code=${encodeURIComponent(flow.code)}`)
+        const res = await apiJson(`/__desktop/connect/poll?code=${encodeURIComponent(flow.code)}&url=${encodeURIComponent(targetHost)}`)
         if (res.status === 'approved') {
           stopPolling()
           connectFlow.set(null)
@@ -272,6 +284,9 @@ async function startBrowserConnect() {
         }
       }
       catch { /* keep polling */ }
+      finally {
+        inFlight = false
+      }
     }, 2000)
   }
   catch (err) {

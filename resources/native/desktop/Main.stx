@@ -71,7 +71,13 @@ const summary = state<StatusSummary>({
 
 const monitorFilter = state<'all' | 'up' | 'degraded' | 'down'>('all')
 const monitorSearch = state('')
-const selectedMonitor = state<StatusMonitor | null>(null)
+const selectedMonitorId = state<string | null>(null)
+const selectedMonitor = derived<StatusMonitor | null>(() => {
+  const id = selectedMonitorId()
+  if (!id)
+    return null
+  return monitors().find(m => m.id === id) ?? null
+})
 const incidentFilter = state<'all' | 'open' | 'resolved'>('all')
 
 const formUrl = state(profile()?.url || DEFAULT_STATUS_URL)
@@ -129,11 +135,27 @@ const statusLabel = derived(() => {
   return 'OPERATIONAL'
 })
 
+const avgMsReadyLabel = derived(() => {
+  const ms = summary().avgResponseMs
+  return ms !== null ? `${Math.round(ms)} ms avg` : 'Latency ready'
+})
+const avgMsCardLabel = derived(() => {
+  const ms = summary().avgResponseMs
+  return ms !== null ? `${Math.round(ms)} ms` : 'N/A'
+})
+const uptimeQuotaLabel = derived(() => {
+  const pct = summary().avgUptimePercent
+  return `${pct !== null ? Math.round(pct) : 100}% uptime`
+})
+
 const filteredMonitors = derived(() => {
   const f = monitorFilter()
   const q = monitorSearch().trim().toLowerCase()
   return monitors().filter((m) => {
-    if (f !== 'all' && m.status !== f)
+    const effective = (m.rawStatus || m.status || '').toLowerCase()
+    if (f === 'degraded' && effective !== 'degraded')
+      return false
+    if (f !== 'all' && f !== 'degraded' && m.status !== f)
       return false
     if (q && !`${m.name} ${m.url}`.toLowerCase().includes(q))
       return false
@@ -240,27 +262,61 @@ async function saveManualKey(): Promise<void> {
   }
 }
 
+function clearWorkspaceData(): void {
+  monitors.set([])
+  incidents.set([])
+  usage.set([])
+  fetchedAt.set('')
+  errorText.set('')
+  selectedMonitorId.set(null)
+  summary.set({
+    total: 0,
+    up: 0,
+    degraded: 0,
+    down: 0,
+    avgUptimePercent: null,
+    avgResponseMs: null,
+    openIncidents: 0,
+  })
+}
+
 async function beginConnect(): Promise<void> {
   formNotice.set('')
   stopPolling()
   try {
     const session = await startBrowserConnect(formUrl(), 'StatusHQ macOS')
-    connectCode.set(session.code)
+    const displayCode = session.confirmCode || session.code
+    connectCode.set(displayCode)
     openExternalUrl(session.approveUrl)
-    formNotice.set(`Approve code ${session.code} in your browser to finish signing in.`)
+    formNotice.set(`Enter confirmation code ${displayCode} in your browser to finish signing in.`)
+    const deadline = Date.now() + 10 * 60_000
+    let inFlight = false
     pollTimer = setInterval(async () => {
-      const res = await pollBrowserConnect(session)
-      if (res.status === 'approved' && res.profile) {
+      if (inFlight)
+        return
+      if (Date.now() > deadline) {
         stopPolling()
-        profile.set(res.profile)
-        profiles.set(loadProfiles().profiles)
-        formNotice.set(`Connected to ${res.profile.name}`)
-        activeSection.set('overview')
-        await refresh()
+        formNotice.set('Browser sign-in timed out. Click Sign In to try again.')
+        return
       }
-      else if (res.status === 'expired') {
-        stopPolling()
-        formNotice.set('Browser sign-in expired. Click Sign In to try again.')
+      inFlight = true
+      try {
+        const res = await pollBrowserConnect(session)
+        if (res.status === 'approved' && res.profile) {
+          stopPolling()
+          profile.set(res.profile)
+          profiles.set(loadProfiles().profiles)
+          formNotice.set(`Connected to ${res.profile.name}`)
+          activeSection.set('overview')
+          await refresh()
+        }
+        else if (res.status === 'expired') {
+          stopPolling()
+          formNotice.set('Browser sign-in expired. Click Sign In to try again.')
+        }
+      }
+      finally {
+        inFlight = false
       }
     }, 2200)
   }
@@ -297,12 +353,12 @@ async function syncAndRefresh(forceRescan = false): Promise<void> {
   const changed = nextActive?.id !== profile()?.id
   profile.set(nextActive)
   if (changed)
-    selectedMonitor.set(null)
+    selectedMonitorId.set(null)
   resetAutoRefreshTimer()
   if (nextActive)
     await refresh()
   else
-    monitors.set([])
+    clearWorkspaceData()
 }
 
 function toggleSwitcher(): void {
@@ -322,7 +378,7 @@ function chooseProfile(id: string): void {
     return
   profile.set(picked)
   profiles.set(loadProfiles().profiles)
-  selectedMonitor.set(null)
+  selectedMonitorId.set(null)
   switcherOpen.set(false)
   projectSearch.set('')
   void refresh()
@@ -330,13 +386,15 @@ function chooseProfile(id: string): void {
 
 function disconnectProfile(id: string): void {
   removeProfile(id)
-  selectedMonitor.set(null)
   profile.set(activeProfile())
   profiles.set(loadProfiles().profiles)
-  if (profile())
+  if (profile()) {
+    selectedMonitorId.set(null)
     void refresh()
-  else
-    monitors.set([])
+  }
+  else {
+    clearWorkspaceData()
+  }
 }
 
 onMount(() => {
@@ -395,12 +453,12 @@ onMount(() => {
       const changed = nextActive?.id !== profile()?.id
       profile.set(nextActive)
       if (changed)
-        selectedMonitor.set(null)
+        selectedMonitorId.set(null)
       resetAutoRefreshTimer()
       if (nextActive)
         void refresh()
       else
-        monitors.set([])
+        clearWorkspaceData()
     }
   })
   void syncAndRefresh(false)
@@ -642,7 +700,7 @@ onMount(() => {
               </View>
               <View class="flex-col gap-[4px]">
                 <Text class="text-[11px]" style="color: #ffffffb8" :text="'Read Key'" />
-                <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" style="background-color: windowBackground" placeholder="shq_read_..." :value="formKey()" @input="formKey.set(readEventText($event))" />
+                <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" style="background-color: windowBackground" placeholder="shq_read_..." :secure="true" :value="formKey()" @input="formKey.set(readEventText($event))" />
               </View>
               <View class="flex-row justify-end gap-[8px] pt-[4px]">
                 <Pressable class="h-[34px] px-[14px] rounded-full items-center justify-center" style="background-color: #ffffff1c" @click="showQuickKey.set(false)">
@@ -705,7 +763,7 @@ onMount(() => {
                 </View>
                 <View class="h-[26px] flex-row items-center justify-center gap-[6px] px-[10px] rounded-full" style="background-color: #ffffff1c">
                   <Icon symbol="speedometer" class="w-[11px] h-[11px]" style="color: #ffffff" />
-                  <Text class="text-[11px] font-medium text-center" style="color: #ffffff" :text="summary().avgResponseMs !== null ? (Math.round(summary().avgResponseMs) + ' ms avg') : 'Latency ready'" />
+                  <Text class="text-[11px] font-medium text-center" style="color: #ffffff" :text="avgMsReadyLabel()" />
                 </View>
                 <View class="h-[26px] flex-row items-center justify-center gap-[6px] px-[10px] rounded-full" style="background-color: #ffffff1c">
                   <Icon symbol="bell.badge.fill" class="w-[11px] h-[11px]" style="color: #ffffff" />
@@ -789,7 +847,7 @@ onMount(() => {
                 </View>
                 <View class="flex-row items-end justify-between pt-[16px]">
                   <View class="flex-col gap-[2px]">
-                    <Text class="text-[26px] font-bold" style="color: #ffffff" :text="summary().avgResponseMs !== null ? (Math.round(summary().avgResponseMs) + ' ms') : 'N/A'" />
+                    <Text class="text-[26px] font-bold" style="color: #ffffff" :text="avgMsCardLabel()" />
                     <Text class="text-[12px]" style="color: #ffffffb8" :text="'across all active monitors'" />
                   </View>
                   <View class="h-[24px] px-[12px] rounded-full items-center justify-center" style="background-color: #ffffff22">
@@ -835,7 +893,7 @@ onMount(() => {
               :for="m in monitors().slice(0, 5)"
               :key="m.id"
               class="flex-row items-center justify-between py-[10px] px-[10px] rounded-[10px]"
-              @click="selectedMonitor.set(m); activeSection.set('monitors')"
+              @click="selectedMonitorId.set(m.id); activeSection.set('monitors')"
             >
               <View class="flex-row items-center gap-[10px] flex-1 min-w-0 pr-[12px]">
                 <View class="w-[8px] h-[8px] rounded-full shrink-0" :style="m.status === 'up' ? 'background-color: #6ee7b7' : (m.status === 'degraded' ? 'background-color: #fcd34d' : 'background-color: #fda4af')" />
@@ -907,7 +965,7 @@ onMount(() => {
               :key="m.id"
               class="flex-row items-center justify-between px-[12px] py-[10px] rounded-[10px]"
               :style="selectedMonitor()?.id === m.id ? 'background-color: #0891b21c' : 'background-color: transparent'"
-              @click="selectedMonitor.set(m)"
+              @click="selectedMonitorId.set(m.id)"
             >
               <View class="flex-row items-center gap-[10px] flex-1 min-w-0 pr-[12px]">
                 <View class="w-[8px] h-[8px] rounded-full shrink-0" :style="m.status === 'up' ? 'background-color: #059669' : (m.status === 'degraded' ? 'background-color: #d97706' : 'background-color: #dc2626')" />
@@ -934,7 +992,7 @@ onMount(() => {
               <View class="h-[22px] px-[9px] rounded-full items-center justify-center" style="background-color: #0891b21e">
                 <Text class="text-[11px] font-bold text-center" style="color: #0891b2" :text="selStatus()" />
               </View>
-              <Pressable @click="selectedMonitor.set(null)">
+              <Pressable @click="selectedMonitorId.set(null)">
                 <Icon symbol="xmark" class="w-[12px] h-[12px]" style="color: secondaryLabel" />
               </Pressable>
             </View>
@@ -1004,7 +1062,7 @@ onMount(() => {
           </View>
           <View class="flex-1 flex-col gap-[4px] p-[16px] rounded-[12px] border" style="background-color: controlBackground; border-color: separator">
             <Text class="text-[10px] font-bold tracking-wider" style="color: secondaryLabel" :text="'MONITORED HEALTH'" />
-            <Text class="text-[16px] font-bold" style="color: #4f46e5" :text="(summary().avgUptimePercent !== null ? Math.round(summary().avgUptimePercent) : 100) + '% uptime'" />
+            <Text class="text-[16px] font-bold" style="color: #4f46e5" :text="uptimeQuotaLabel()" />
             <Text class="text-[11px]" style="color: secondaryLabel" :text="formatCount(summary().up) + ' of ' + formatCount(summary().total) + ' monitors up · ' + formatCount(summary().openIncidents) + ' open'" />
           </View>
           <View class="flex-1 flex-col gap-[4px] p-[16px] rounded-[12px] border" style="background-color: controlBackground; border-color: separator">
@@ -1063,7 +1121,7 @@ onMount(() => {
           </View>
           <View class="flex-col gap-[4px]">
             <Text class="text-[11px] font-medium" style="color: secondaryLabel" :text="'Read Key'" />
-            <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" placeholder="shq_read_..." :value="formKey()" @input="formKey.set(readEventText($event))" />
+            <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" placeholder="shq_read_..." :secure="true" :value="formKey()" @input="formKey.set(readEventText($event))" />
           </View>
           <View class="flex-row items-center justify-between pt-[6px]">
             <Text class="text-[12px]" style="color: #059669" :text="formNotice()" />

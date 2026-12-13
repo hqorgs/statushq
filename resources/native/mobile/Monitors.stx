@@ -23,6 +23,26 @@ const summary = state<StatusSummary>({
   openIncidents: 0,
 })
 
+const avgUptimeLabel = derived(() => {
+  const pct = summary().avgUptimePercent
+  return pct != null ? `${pct.toFixed(1)}%` : '100%'
+})
+const avgLatencyLabel = derived(() => {
+  const ms = summary().avgResponseMs
+  return ms != null ? `${Math.round(ms)}ms` : 'N/A'
+})
+
+function monitorStatusClass(m: StatusMonitor): string {
+  const raw = String(m.rawStatus || m.status || '').toLowerCase()
+  if (raw === 'down')
+    return 'text-xs font-bold text-red-600 dark:text-red-400'
+  if (raw === 'degraded')
+    return 'text-xs font-bold text-amber-600 dark:text-amber-400'
+  if (raw === 'paused' || raw === 'unknown')
+    return 'text-xs font-bold text-neutral-500 dark:text-neutral-400'
+  return 'text-xs font-bold text-[#059669]'
+}
+
 async function refresh(): Promise<void> {
   triggerHaptic('selection')
   const current = activeProfile()
@@ -73,11 +93,11 @@ onMount(() => {
         </view>
         <view class="flex-1 p-3.5 bg-white/15 rounded-2xl">
           <text class="text-xs text-white/75">Uptime</text>
-          <text class="mt-1 font-bold text-2xl text-white" :text="summary().avgUptimePercent != null ? (summary().avgUptimePercent.toFixed(1) + '%') : '100%'"></text>
+          <text class="mt-1 font-bold text-2xl text-white" :text="avgUptimeLabel()"></text>
         </view>
         <view class="flex-1 p-3.5 bg-white/15 rounded-2xl">
           <text class="text-xs text-white/75">Latency</text>
-          <text class="mt-1 font-bold text-2xl text-white" :text="summary().avgResponseMs != null ? (Math.round(summary().avgResponseMs) + 'ms') : 'N/A'"></text>
+          <text class="mt-1 font-bold text-2xl text-white" :text="avgLatencyLabel()"></text>
         </view>
       </view>
     @endif
@@ -112,7 +132,7 @@ onMount(() => {
                 <text class="font-semibold text-sm text-neutral-900 dark:text-white" :text="m.name"></text>
                 <text class="text-xs text-neutral-500 dark:text-neutral-400" :text="m.url"></text>
               </view>
-              <text class="text-xs font-bold text-[#059669]" :text="m.uptimePercent != null ? (m.uptimePercent.toFixed(1) + '%') : m.status"></text>
+              <text :class="monitorStatusClass(m)" :text="m.uptimePercent != null ? (m.uptimePercent.toFixed(1) + '%') : m.status"></text>
             </view>
           @endforeach
         @endif
