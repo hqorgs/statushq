@@ -12,6 +12,8 @@
 
 import { SYNTAX_DARK, SYNTAX_LIGHT, syntaxTokenRules, syntaxVariables } from '@stacksjs/components'
 
+const SYNTAX_LIGHT_AA: Readonly<Record<string, string>> = { ...SYNTAX_LIGHT, comment: '#57606a' }
+
 /**
  * The design tokens, declared once.
  *
@@ -2423,8 +2425,6 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
  */
 function authCss(): string {
   return `html:has(meta[name="stx-layout-group"][content="auth"]), html:has(meta[name="stx-layout-group"][content="auth"]) * { box-sizing: border-box; }
-@keyframes brand-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
-@keyframes brand-beat { 0%, 45%, 100% { transform: scale(1); } 10% { transform: scale(1.16); } 20% { transform: scale(1); } 30% { transform: scale(1.1); } 40% { transform: scale(1); } }
 
 html:has(meta[name="stx-layout-group"][content="auth"]) {
   /* The design tokens were here, and in partials/app-head.stx and
@@ -2592,6 +2592,8 @@ html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .bg
 
 html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .text-gray-900 { color: #f2f5f3 !important; }
 
+html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .text-gray-700 { color: #d8e0dc !important; }
+
 html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .text-gray-600 { color: #c2ccc7 !important; }
 
 html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .text-gray-500 { color: #97a39d !important; }
@@ -2603,6 +2605,10 @@ html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .te
 html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .border-gray-200 { border-color: rgba(255, 255, 255, 0.09) !important; }
 
 html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .border-gray-300 { border-color: rgba(255, 255, 255, 0.16) !important; }
+
+html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(255, 255, 255, 0.09) !important; }
+
+html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] input { background-color: #161b19 !important; color: #f2f5f3 !important; }
 
 /* Status accents — soft backgrounds, borders, and text tuned for dark.
    The solid status dots (bg-emerald/amber/red-500) already read well on
@@ -2625,6 +2631,10 @@ html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .bo
 html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .border-blue-200 { border-color: rgba(96, 165, 250, 0.28) !important; }
 
 html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .text-emerald-600 { color: #34d399 !important; }
+
+html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .text-emerald-700 { color: #34d399 !important; }
+
+html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .text-sky-600 { color: #38bdf8 !important; }
 
 html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .text-amber-600 { color: #fbbf24 !important; }
 
@@ -2902,6 +2912,7 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
   /* ---- dashboard/monitors/index.stx ---- */
   .rt-live { color: var(--success); font-weight: 600; }
   .rt-live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 999px; background: var(--success); margin-right: 0.3rem; vertical-align: baseline; animation: rt-pulse 2s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .rt-live-dot { animation: none; } }
 
 
   /* ---- dashboard/servers/[id].stx ---- */
@@ -3109,8 +3120,6 @@ html:has(meta[name="stx-layout-group"]) select:not([multiple]):not([size]) {
  * Light-theme comments use GitHub's #57606a: stx's #6e7781 is under 4.5:1 on
  * this app's off-white surfaces.
  */
-const SYNTAX_LIGHT_AA: Readonly<Record<string, string>> = { ...SYNTAX_LIGHT, comment: '#57606a' }
-
 function syntax(palette: Readonly<Record<string, string>>): string {
   return syntaxVariables(palette, '').replace(/\n/g, ' ')
 }

@@ -78,15 +78,21 @@ function reportFrequencyLabel(freq: string) {
   return 'Off'
 }
 
-// Flash markers from DashboardUpdateTeamMemberRoleAction, which redirects
-// rather than re-rendering.
+// Flash markers from team form actions, which redirect rather than re-rendering.
 const rosterQuery = (typeof __stxServeSearch !== 'undefined' && __stxServeSearch) ? new URLSearchParams(__stxServeSearch) : new URLSearchParams()
 const roleSaved = rosterQuery.get('saved') === '1'
-const ROLE_ERRORS: Record<string, string> = {
-  last_owner: 'That is the team’s only owner. Promote someone else to owner first, or the team would be left with nobody who can administer it.',
+const reportsSaved = rosterQuery.get('saved') === 'reports'
+const memberInvited = rosterQuery.get('invited') === '1'
+const memberRemoved = rosterQuery.get('removed') === '1'
+const TEAM_ERRORS: Record<string, string> = {
+  last_owner: 'That is the team\'s only owner. Promote someone else to owner first, or the team would be left with nobody who can administer it.',
   bad_role: 'Pick a role from the list.',
+  forbidden: 'Only team admins or owners can make that change.',
+  invalid_email: 'Enter a valid email address.',
+  duplicate_invite: 'That person is already on the team or has a pending invite.',
+  not_found: 'That team member could not be found.',
 }
-const roleError = ROLE_ERRORS[rosterQuery.get('error') ?? ''] || ''
+const roleError = TEAM_ERRORS[rosterQuery.get('error') ?? ''] || ''
 
 const generatedAt = new Date().toISOString().replace('T', ' ').slice(0, 19)
 
@@ -131,6 +137,18 @@ useHead({ title: 'Team settings \u00b7 StatusHQ', meta: [{ name: 'robots', conte
 
     @if (roleSaved)
       <div class="flash" role="status">Role updated.</div>
+    @endif
+
+    @if (reportsSaved)
+      <div class="flash" role="status">Uptime report settings saved.</div>
+    @endif
+
+    @if (memberInvited)
+      <div class="flash" role="status">Invitation sent.</div>
+    @endif
+
+    @if (memberRemoved)
+      <div class="flash" role="status">Team member removed.</div>
     @endif
 
     @if (roleError)
@@ -185,7 +203,7 @@ useHead({ title: 'Team settings \u00b7 StatusHQ', meta: [{ name: 'robots', conte
               </span>
               <span class="num tcell" role="cell"><time>{{ dateLabel(member.joined_at || member.invited_at) }}</time></span>
               <span class="num tcell" role="cell">
-                <form method="POST" action="/api/team-forms/{{ member.id }}/remove">
+                <form method="POST" action="/api/team-forms/{{ member.id }}/remove" data-confirm="This member will immediately lose access to the team." data-confirm-title="Remove {{ member.invited_email }}?" data-confirm-action="Remove" data-confirm-type="error">
                   <input type="hidden" name="team_id" value="{{ TEAM_ID }}" />
                   <button type="submit" class="button danger sm">Remove</button>
                 </form>
@@ -283,7 +301,11 @@ useHead({ title: 'Team settings \u00b7 StatusHQ', meta: [{ name: 'robots', conte
   // if one ever is.
   function submitRole(event: Event): void {
     const picker = event.target
-    if (picker instanceof HTMLSelectElement && picker.form)
-      picker.form.submit()
+    if (picker instanceof HTMLSelectElement && picker.form) {
+      if (typeof picker.form.requestSubmit === 'function')
+        picker.form.requestSubmit()
+      else
+        picker.form.submit()
+    }
   }
 </script>

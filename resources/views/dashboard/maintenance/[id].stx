@@ -327,8 +327,8 @@ useHead({ title: (win ? `${win.title} · Maintenance` : 'Maintenance') + ' · St
       </div>
       <div class="card-body">
         <p class="help">Prefer <b>Cancelled</b> above for anything already announced: it keeps the record and resumes alerting. Deleting removes the window and its monitor links for good.</p>
-        <form class="mt-[0.75rem]" method="POST" action="/api/maintenance-forms/{{ win.id }}/delete">
-          <button type="submit" class="button">Delete window</button>
+        <form class="mt-[0.75rem]" method="POST" action="/api/maintenance-forms/{{ win.id }}/delete" data-confirm="Deleting removes the maintenance window and its monitor links permanently." data-confirm-title="Delete this maintenance window?" data-confirm-action="Delete window" data-confirm-type="error">
+          <button type="submit" class="button danger">Delete window</button>
         </form>
       </div>
     </section>

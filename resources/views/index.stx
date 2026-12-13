@@ -2,6 +2,8 @@
 import { db } from '@stacksjs/database'
 import { cache } from '@stacksjs/cache'
 import { sessionCookie } from '~/app/lib/authRequest'
+import { maintenanceIntervalsByMonitor } from '~/app/lib/maintenance'
+import { computeUptime, roundMsForInterval } from '~/app/lib/uptime'
 // require() destructured these under other names; `import { x as y }`
 // binds undefined in a server block, so the rename happens here.
 const statusDb = db
@@ -60,7 +62,7 @@ function t(key: string) { const d = STR[LOCALE] || STR.en; return (d && d[key] !
 // Assigned monitors joined back to their pivots in JS (portable); a real
 // monitor-name map is kept for the incident list below.
 /** One monitor as the custom-domain page lists it. */
-type HostMonitor = { id: number, name: string, status: string, groupId: number | null, _order: number, _realName: string }
+type HostMonitor = { id: number, name: string, status: string, groupId: number | null, _order: number, _realName: string, _interval: number }
 let hostMonitors: HostMonitor[] = []
 const hostMonitorRealNameById = new Map()
 if (statusPageForHost && !hostAccessGated) {
@@ -73,7 +75,7 @@ if (statusPageForHost && !hostAccessGated) {
     .map((p) => {
       const m = byId.get(p.monitor_id)
       if (!m) return null
-      return { id: m.id, name: p.display_name || m.name, status: m.status || 'unknown', groupId: p.status_page_component_group_id, _order: p.display_order, _realName: m.name }
+      return { id: m.id, name: p.display_name || m.name, status: m.status || 'unknown', groupId: p.status_page_component_group_id, _order: p.display_order, _realName: m.name, _interval: Number(m.check_interval_seconds || 60) }
     })
     // filter(Boolean) drops the nulls, which TS cannot see through.
     .filter(Boolean) as HostMonitor[])
@@ -108,34 +110,21 @@ const HOST_UPTIME_DAYS = 90
 // both its slug page and a custom domain recomputes once.
 
 const HOST_UPTIME_TTL_SECONDS = 60
+const hostMaintByMonitor = hostMonitorIds.length > 0
+  ? await maintenanceIntervalsByMonitor(hostMonitorIds, { fromMs: Date.now() - HOST_UPTIME_DAYS * 86400000, toMs: Date.now() })
+  : new Map()
 const hostUptimeByMonitor: Record<number, { bars: { date: string, status: string }[], pct: number | null }> = {}
 for (const m of hostMonitors) {
   hostUptimeByMonitor[m.id] = await hostCache.getOrSet(`status-uptime-host:${m.id}:${HOST_UPTIME_DAYS}`, async () => {
-    const sinceMs = Date.now() - HOST_UPTIME_DAYS * 86400000
-    const sinceIso = new Date(sinceMs).toISOString()
+    const sinceIso = new Date(Date.now() - HOST_UPTIME_DAYS * 86400000).toISOString()
     const rows = await statusDb.selectFrom('check_results')
-      .select(['checked_at', 'status'])
+      .select(['checked_at', 'status', 'region'])
       .where('monitor_id', '=', m.id).where('checked_at', '>=', sinceIso)
       .orderBy('checked_at', 'asc').execute()
-    const bars: { date: string, status: string }[] = []
-    const dayIndex: Record<string, number> = {}
-    for (let i = 0; i < HOST_UPTIME_DAYS; i++) {
-      const key = new Date(sinceMs + i * 86400000).toISOString().slice(0, 10)
-      dayIndex[key] = bars.length
-      bars.push({ date: key, status: 'unknown' })
-    }
-    let up = 0
-    let total = 0
-    for (const r of rows) {
-      const idx = dayIndex[String(r.checked_at).slice(0, 10)]
-      if (idx === undefined) continue
-      total++
-      if (r.status === 'up') up++
-      const rank = r.status === 'down' ? 3 : r.status === 'degraded' ? 2 : r.status === 'up' ? 1 : 0
-      const cur = bars[idx].status === 'down' ? 3 : bars[idx].status === 'degraded' ? 2 : bars[idx].status === 'up' ? 1 : 0
-      if (rank > cur) bars[idx].status = r.status
-    }
-    return { bars, pct: total > 0 ? (up / total) * 100 : null }
+    const summary = computeUptime(rows as any, HOST_UPTIME_DAYS, hostMaintByMonitor.get(m.id) ?? [], Date.now(), {
+      roundMs: roundMsForInterval(m._interval),
+    })
+    return { bars: summary.bars, pct: summary.pct }
   }, HOST_UPTIME_TTL_SECONDS)
 }
 
@@ -359,8 +348,14 @@ useSeoMeta({
 })
 useHead({
   meta: [
-    { property: 'og:site_name', content: appName },
-    { property: 'og:url', content: 'https://statushq.org/' },
+    ...(!statusPageForHost
+      ? [
+          { property: 'og:site_name', content: appName },
+          { property: 'og:url', content: 'https://statushq.org/' },
+        ]
+      : [
+          { property: 'og:site_name', content: statusPageForHost.title },
+        ]),
     { name: 'twitter:card', content: 'summary' },
   ],
 })
@@ -533,6 +528,7 @@ if (!statusPageForHost && faqs && faqs.length)
     @endif
 
     @if (!statusPageForHost)
+    @if (siteMode === 'coming-soon')
     <section class="mode-screen" aria-labelledby="coming-soon-heading">
       <div class="mode-card">
         <div class="mode-content">
@@ -551,6 +547,7 @@ if (!statusPageForHost && faqs && faqs.length)
         </div>
       </div>
     </section>
+    @endif
 
     <div class="site-content">
       @include('../partials/marketing-nav.stx')

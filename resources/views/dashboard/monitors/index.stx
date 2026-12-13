@@ -105,7 +105,6 @@ const flashDeleted = query.get('deleted') === '1'
 const idxRange = query.get('range') || '24h'
 const IDX_RANGE_MS: Record<string, number> = { '24h': 24 * 60 * 60 * 1000, '7d': 7 * 24 * 60 * 60 * 1000, '30d': 30 * 24 * 60 * 60 * 1000 }
 const idxSince = new Date(Date.now() - (IDX_RANGE_MS[idxRange] || IDX_RANGE_MS['24h'])).toISOString()
-const checksInRange = await db.selectFrom('check_results').where('checked_at', '>=', idxSince).count()
 
 function idxRangeUrl(r: string) {
   const p = new URLSearchParams(query)
@@ -115,7 +114,7 @@ function idxRangeUrl(r: string) {
 
 // One unfiltered fetch of the team's fleet; types, the filtered display
 // list, and the fleet tally are all derived from it in JS (dialect-agnostic).
-// SECURITY: project to display fields immediately — the raw rows carry
+// SECURITY: project to display fields immediately - the raw rows carry
 // metrics_token, a column that survives until the Server model's step 6 and
 // whose live counterpart now lives on `servers` rows (the agent-ingest
 // credential the model hides from
@@ -123,10 +122,14 @@ function idxRangeUrl(r: string) {
 // binding whose name word-matches a plain <script> below into the page
 // HTML. The projection keeps credentials out of every derived binding, and
 // the display list's `__` prefix keeps it out of bridge collection
-// entirely (extractBridgeData skips `__`/`$` names — the same discipline
+// entirely (extractBridgeData skips `__`/`$` names - the same discipline
 // loghq uses for `__token`). Enforced by tests/unit/bridge-hygiene.test.ts.
 const allMonitors = (await teamScope(db.selectFrom('monitors')).execute())
   .map(m => ({ id: m.id, name: m.name, url: m.url, type: m.type, status: m.status, last_checked_at: m.last_checked_at }))
+const allMonitorIds = allMonitors.map(m => m.id)
+const checksInRange = allMonitorIds.length > 0
+  ? await db.selectFrom('check_results').whereIn('monitor_id', allMonitorIds).where('checked_at', '>=', idxSince).count()
+  : 0
 const allTypes = [...new Set(allMonitors.map(m => m.type))].sort()
 
 const __monitorRows = allMonitors
@@ -294,7 +297,7 @@ const MONITOR_ROW_COUNT = __monitorRows.length
         <span class="lbl">Type</span>
         <StxLink to="{{ typeUrl('') }}" class="chip {{ filterType === '' ? 'active' : '' }}">All</StxLink>
         @foreach (allTypes as t)
-          <StxLink to="{{ typeUrl(t) }}" class="chip {{ filterType === t ? 'active' : '' }}">{{ t.replace('_', ' ') }}</StxLink>
+          <StxLink to="{{ typeUrl(t) }}" class="chip {{ filterType === t ? 'active' : '' }}">{{ typeLabel(t) }}</StxLink>
         @endforeach
       </div>
       <div class="filter-group">
@@ -314,8 +317,8 @@ const MONITOR_ROW_COUNT = __monitorRows.length
 
     @if (MONITOR_ROW_COUNT === 0)
       <EmptyState
-        title="No monitors match these filters"
-        description="Create your first monitor to start tracking uptime, or clear the filters above."
+        title="{{ fleetCount === 0 ? 'No monitors yet' : 'No monitors match these filters' }}"
+        description="{{ fleetCount === 0 ? 'Create your first monitor to start tracking uptime, SSL, DNS, and response times.' : 'Try clearing the type or status filters above, or create a new monitor.' }}"
       >
         <StxLink to="/dashboard/monitors/new" class="button primary">New monitor</StxLink>
       </EmptyState>

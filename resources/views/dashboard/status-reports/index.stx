@@ -37,17 +37,18 @@ const ACTIVE_TEAM_NAME = (TEAM_CTX.teams.find(t => t.id === TEAM_ID) || {}).name
 const teamScope = <TRow>(qb: FluentChain<TRow>): FluentChain<TRow> => SEE_ALL ? qb : qb.where('team_id', '=', TEAM_ID)
 const NAV_ACTIVE = 'incidents'
 
-const reports = AUTH_USER
+const rawReports = AUTH_USER
   ? await teamScope(db.selectFrom('status_reports')).orderBy('started_at', 'desc').execute()
   : []
 
 // Monitor counts per report, in one pivot query.
-const reportIds = reports.map((r) => r.id)
+const reportIds = rawReports.map((r) => r.id)
 const monitorCount: Record<number, number> = {}
 if (reportIds.length) {
   const pivots = await db.selectFrom('status_report_monitors').whereIn('status_report_id', reportIds).execute()
   for (const p of pivots) monitorCount[p.status_report_id] = (monitorCount[p.status_report_id] || 0) + 1
 }
+const reports = rawReports.map(r => ({ ...r, monitorCount: monitorCount[r.id] || 0 }))
 
 const query = (typeof __stxServeSearch !== 'undefined' && __stxServeSearch) ? new URLSearchParams(__stxServeSearch) : new URLSearchParams()
 const flashError = query.get('error') || ''
@@ -148,7 +149,7 @@ useHead({ title: 'Announcements · StatusHQ', meta: [{ name: 'robots', content: 
             <StxLink class="cols-status-reports trow" role="row" to="/dashboard/status-reports/{{ report.id }}">
               <span class="ellipsis name tcell" role="cell">{{ report.title }}</span>
               <span class="tcell" role="cell"><data class="{{ statusClass(report.status) }}" value="{{ report.status }}"><span class="dot"></span>{{ statusLabel(report.status) }}</data></span>
-              <span class="num tcell" role="cell">{{ monitorCount[report.id] || 0 }}</span>
+              <span class="num tcell" role="cell">{{ report.monitorCount }}</span>
               <span class="num tcell" role="cell"><time>{{ dateLabel(report.started_at) }}</time></span>
             </StxLink>
           @endforeach

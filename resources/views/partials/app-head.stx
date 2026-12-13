@@ -35,7 +35,7 @@
      partial's FIRST element is treated as its component script and
      stripped from the output (the deleted font links used to shield
      them; the style block shields them now). --}}
-<script src="/assets/scripts/csrf-forms.js" defer></script>
+{{-- csrf-forms.js is loaded once by layouts/default.stx. --}}
 {{-- The pre-paint theme script is app.colorMode in config/ui.ts now. --}}
 
 <script>
@@ -61,6 +61,11 @@
   //
   // allowPatterns stays empty; these markers are per-site (§12.1).
   (function () {
+    // Idempotency guard across SPA fragment swaps so listeners and tooltip divs never accumulate.
+    // stx-strict-ignore-next-line window.
+    if ((window as any).__stxChartTipBound) return
+    // stx-strict-ignore-next-line window.
+    ;(window as any).__stxChartTipBound = true
     // stx-strict-ignore-next-line document.createElement -- no body template in a head partial
     const tip = document.createElement('div')
     tip.className = 'chart-tip'
@@ -123,33 +128,40 @@
       return ok
     }
 
-    // The construction below is the one marker here that is a RELOCATION
-    // candidate rather than an impossibility: the wrap and the button could be
-    // authored in markup at each `pre.code-block` instead of injected. That is
-    // a change across every view that renders one, not a change to this file,
-    // so it is recorded rather than done.
-    // stx-strict-ignore-next-line document.querySelectorAll -- every code block on the page
-    const blocks = document.querySelectorAll('pre.code-block')
-    for (let i = 0; i < blocks.length; i++) {
-      const pre = blocks[i]
-      if (pre.parentElement && pre.parentElement.classList.contains('code-wrap')) continue
-      // stx-strict-ignore-next-line document.createElement -- see the note above
-      const wrap = document.createElement('div')
-      wrap.className = 'code-wrap'
-      const parent = pre.parentNode
-      if (!parent) continue
-      parent.insertBefore(wrap, pre)
-      wrap.appendChild(pre)
-      // stx-strict-ignore-next-line document.createElement -- see the note above
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = 'copy-btn'
-      btn.textContent = 'Copy'
-      // The label is the status too, so it is announced when it changes rather
-      // than silently becoming "Copied" for sighted users only.
-      btn.setAttribute('aria-live', 'polite')
-      wrap.appendChild(btn)
+    function wrapCodeBlocks() {
+      // stx-strict-ignore-next-line document.querySelectorAll -- every code block on the page
+      const blocks = document.querySelectorAll('pre.code-block')
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i]
+        if (pre.parentElement && pre.parentElement.classList.contains('code-wrap')) continue
+        // stx-strict-ignore-next-line document.createElement -- see the note above
+        const wrap = document.createElement('div')
+        wrap.className = 'code-wrap'
+        const parent = pre.parentNode
+        if (!parent) continue
+        parent.insertBefore(wrap, pre)
+        wrap.appendChild(pre)
+        // stx-strict-ignore-next-line document.createElement -- see the note above
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className = 'copy-btn'
+        btn.textContent = 'Copy'
+        // The label is the status too, so it is announced when it changes rather
+        // than silently becoming "Copied" for sighted users only.
+        btn.setAttribute('aria-live', 'polite')
+        wrap.appendChild(btn)
+      }
     }
+    wrapCodeBlocks()
+
+    // Idempotency guard across SPA fragment swaps so delegated listeners never stack.
+    // stx-strict-ignore-next-line window.
+    if ((window as any).__stxCodeCopyBound) return
+    // stx-strict-ignore-next-line window.
+    ;(window as any).__stxCodeCopyBound = true
+
+    // stx-strict-ignore-next-line window.addEventListener -- re-wrap code blocks after SPA navigation
+    window.addEventListener('stx:navigate', wrapCodeBlocks)
 
     // stx-strict-ignore-next-line document.addEventListener -- delegated so later blocks are covered
     document.addEventListener('click', function (event) {

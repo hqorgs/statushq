@@ -50,11 +50,11 @@
   async function register(optionsUrl, verifyUrl, csrfToken) {
     if (!isSupported()) return { ok: false, error: 'This browser does not support passkeys.' }
 
-    var opt = await postJson(optionsUrl, csrfToken, {})
+    const opt = await postJson(optionsUrl, csrfToken, {})
     if (!opt.ok) return { ok: false, error: (opt.data && opt.data.error) || 'Could not start enrollment.' }
-    var o = opt.data
+    const o = opt.data
 
-    var publicKey = {
+    const publicKey = {
       challenge: b64urlToBytes(o.challenge),
       rp: o.rp,
       user: {
@@ -71,7 +71,7 @@
       }),
     }
 
-    var cred
+    let cred
     try {
       cred = await navigator.credentials.create({ publicKey: publicKey })
     }
@@ -82,8 +82,8 @@
     }
     if (!cred) return { ok: false, error: 'Passkey creation was cancelled.' }
 
-    var r = cred.response
-    var body = {
+    const r = cred.response
+    const body = {
       id: cred.id,
       deviceType: (cred.authenticatorAttachment === 'cross-platform') ? 'cross-platform' : 'platform',
       response: {
@@ -95,7 +95,7 @@
       },
     }
 
-    var ver = await postJson(verifyUrl, csrfToken, body)
+    const ver = await postJson(verifyUrl, csrfToken, body)
     if (!ver.ok || !ver.data || !ver.data.verified)
       return { ok: false, error: (ver.data && ver.data.error) || 'Could not verify the passkey.' }
     return { ok: true }
@@ -105,11 +105,11 @@
   async function login(optionsUrl, verifyUrl, csrfToken) {
     if (!isSupported()) return { ok: false, error: 'This browser does not support passkeys.' }
 
-    var opt = await postJson(optionsUrl, csrfToken, {})
+    const opt = await postJson(optionsUrl, csrfToken, {})
     if (!opt.ok) return { ok: false, error: (opt.data && opt.data.error) || 'Could not start sign-in.' }
-    var o = opt.data
+    const o = opt.data
 
-    var publicKey = {
+    const publicKey = {
       challenge: b64urlToBytes(o.challenge),
       rpId: o.rpId,
       allowCredentials: (o.allowCredentials || []).map(function (c) {
@@ -119,7 +119,7 @@
       timeout: o.timeout,
     }
 
-    var cred
+    let cred
     try {
       cred = await navigator.credentials.get({ publicKey: publicKey })
     }
@@ -128,8 +128,8 @@
     }
     if (!cred) return { ok: false, error: 'Passkey sign-in was cancelled.' }
 
-    var r = cred.response
-    var body = {
+    const r = cred.response
+    const body = {
       id: cred.id,
       response: {
         clientDataJSON: bytesToB64url(r.clientDataJSON),
@@ -139,7 +139,7 @@
       },
     }
 
-    var ver = await postJson(verifyUrl, csrfToken, body)
+    const ver = await postJson(verifyUrl, csrfToken, body)
     if (!ver.ok || !ver.data || !(ver.data.token || ver.data.access_token))
       return { ok: false, error: (ver.data && ver.data.error) || 'Could not verify the passkey.' }
     return { ok: true, data: ver.data }

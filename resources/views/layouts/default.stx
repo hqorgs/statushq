@@ -7,3 +7,5 @@
 <!-- Double-submit CSRF for the dashboard's server-rendered <form> posts.
      Bearer-token API clients are exempt; cookie-authenticated forms need it. -->
 <script src="/assets/scripts/csrf-forms.js" defer></script>
+<!-- Load passkey client in the layout shell so SPA navigation to Settings -> Security always has window.stacksPasskey. -->
+<script src="/assets/scripts/webauthn-client.js" defer></script>

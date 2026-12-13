@@ -47,10 +47,28 @@ const SEE_ALL = IS_SUPER && !TEAM_CTX.activeTeamId
 const ACTIVE_TEAM_NAME = (TEAM_CTX.teams.find(t => t.id === TEAM_ID) || {}).name || ''
 const teamScope = <TRow>(qb: FluentChain<TRow>): FluentChain<TRow> => SEE_ALL ? qb : qb.where('team_id', '=', TEAM_ID)
 const NAV_ACTIVE = 'status-pages'
+const spQuery = (typeof __stxServeSearch !== 'undefined' && __stxServeSearch) ? new URLSearchParams(__stxServeSearch) : new URLSearchParams()
+const spSaved = spQuery.get('saved') === '1'
+const spError = spQuery.get('error') === 'invalid_domain' ? 'That custom domain is invalid, reserved, or already in use.' : ''
 const pageId = (typeof id !== 'undefined' && id) ? Number(id) : 0
 const statusPage = pageId
-  ? (await db.selectFrom('status_pages').where('id', '=', pageId).where('team_id', '=', TEAM_ID).limit(1).execute())[0] || null
+  ? (await teamScope(db.selectFrom('status_pages').where('id', '=', pageId)).limit(1).execute())[0] || null
   : null
+
+let authEmailDomainsText = ''
+let allowedIpRangesText = ''
+if (statusPage) {
+  try {
+    const parsedDomains = JSON.parse(statusPage.auth_email_domains || '[]')
+    if (Array.isArray(parsedDomains)) authEmailDomainsText = parsedDomains.join(', ')
+  }
+  catch {}
+  try {
+    const parsedIps = JSON.parse(statusPage.allowed_ip_ranges || '[]')
+    if (Array.isArray(parsedIps)) allowedIpRangesText = parsedIps.join(', ')
+  }
+  catch {}
+}
 
 // Branding ({ logoUrl?, primaryColor? }, JSON) pre-fill for the editor form.
 let brandingLogoUrl = ''
@@ -160,13 +178,21 @@ useHead({ title: (statusPage ? statusPage.title + ' \u00b7 StatusHQ' : 'Status p
         <div class="crumb"><StxLink to="/dashboard/status-pages">Status pages</StxLink></div>
         <h1>{{ statusPage.title }}</h1>
         <p class="meta">
-          Public route <a class="font-semibold text-[var(--accent)] mono" href="/status/{{ statusPage.slug }}" target="_blank">/status/{{ statusPage.slug }}</a>
+          Public route <a class="font-semibold text-[var(--accent)] mono" href="/status/{{ statusPage.slug }}" target="_blank" rel="noopener noreferrer">/status/{{ statusPage.slug }}</a>
           @if (statusPage.custom_domain)
             &middot; custom domain <span class="mono">{{ statusPage.custom_domain }}</span>
           @endif
         </p>
       </div>
     </header>
+
+    @if (spSaved)
+      <div class="flash" role="status">Status page settings saved.</div>
+    @endif
+
+    @if (spError)
+      <div class="error flash" role="alert">{{ spError }}</div>
+    @endif
 
     <dl class="stat-grid">
       <div class="stat-card">
@@ -246,6 +272,43 @@ useHead({ title: (statusPage ? statusPage.title + ' \u00b7 StatusHQ' : 'Status p
                 <option value="password" {{ statusPage.access_type === 'password' ? 'selected' : '' }}>Password protected</option>
                 <option value="email_domain" {{ statusPage.access_type === 'email_domain' ? 'selected' : '' }}>Email domain restricted</option>
                 <option value="ip_allowlist" {{ statusPage.access_type === 'ip_allowlist' ? 'selected' : '' }}>IP allowlisted</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sp-password">Access password</label>
+              <input id="sp-password" type="password" name="access_password" autocomplete="new-password" placeholder="Leave blank to keep existing password" class="input" />
+              <p class="help">Used when Access is set to Password protected.</p>
+            </div>
+          </div>
+          <div class="mb-[1rem] form-row">
+            <div class="field">
+              <label for="sp-email-domains">Allowed email domains</label>
+              <input id="sp-email-domains" type="text" name="auth_email_domains" value="{{ authEmailDomainsText }}" placeholder="acme.com, partner.org" class="input" />
+              <p class="help">Comma-separated domains for Email domain restricted mode.</p>
+            </div>
+            <div class="field">
+              <label for="sp-ip-ranges">Allowed IP ranges (CIDR)</label>
+              <input id="sp-ip-ranges" type="text" name="allowed_ip_ranges" value="{{ allowedIpRangesText }}" placeholder="203.0.113.0/24, 198.51.100.10" class="input" />
+              <p class="help">Comma-separated IPv4/IPv6 addresses or CIDRs for IP allowlist mode.</p>
+            </div>
+          </div>
+          <div class="mb-[1rem] form-row">
+            <div class="field">
+              <label for="sp-locale">Language</label>
+              <select id="sp-locale" name="locale" class="select">
+                <option value="en" {{ (statusPage.locale || 'en') === 'en' ? 'selected' : '' }}>English</option>
+                <option value="es" {{ statusPage.locale === 'es' ? 'selected' : '' }}>Spanish</option>
+                <option value="fr" {{ statusPage.locale === 'fr' ? 'selected' : '' }}>French</option>
+                <option value="de" {{ statusPage.locale === 'de' ? 'selected' : '' }}>German</option>
+                <option value="pt" {{ statusPage.locale === 'pt' ? 'selected' : '' }}>Portuguese</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sp-theme">Theme</label>
+              <select id="sp-theme" name="force_theme" class="select">
+                <option value="system" {{ (statusPage.force_theme || 'system') === 'system' ? 'selected' : '' }}>Match visitor preference</option>
+                <option value="light" {{ statusPage.force_theme === 'light' ? 'selected' : '' }}>Always light</option>
+                <option value="dark" {{ statusPage.force_theme === 'dark' ? 'selected' : '' }}>Always dark</option>
               </select>
             </div>
           </div>

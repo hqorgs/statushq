@@ -35,11 +35,11 @@ const year = props.year || new Date().getFullYear()
               <h2 style="color: #ececec; font-size: 22px; font-weight: 600; margin: 0 0 16px;">Thanks for subscribing!</h2>
 
               <p style="color: #a0a0a0; font-size: 16px; line-height: 1.6; margin: 0 0 16px;">
-                You're now on the list. We'll keep you in the loop on new releases, features, and framework updates.
+                You're now subscribed to updates from {{ appName }}. We'll keep you posted on new monitoring capabilities, releases, and product news.
               </p>
 
               <p style="color: #a0a0a0; font-size: 16px; line-height: 1.6; margin: 0 0 24px;">
-                {{ appName }} is a rapid application development framework that helps you build type-safe web apps, APIs, and cloud infrastructure with ease.
+                {{ appName }} is open-source uptime, SSL, DNS, cron, and status-page monitoring that you can self-host or run managed in the cloud.
               </p>
 
               <!-- CTA Button -->

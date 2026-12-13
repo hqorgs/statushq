@@ -25,13 +25,11 @@
 --}}
 <script>
   (function () {
-    // Both markers here point at the reason already given above rather than
-    // restating it. In short: this is deliberately a plain block so it runs
-    // whether or not the signals runtime loaded, because an unguarded delete
-    // is a worse outcome than an unstyled prompt -- which also rules out
-    // useEventListener, and the delegation is required because the passkey
-    // rows are rendered in a loop and have no stable id to bind to.
-    // Per-site markers; allowPatterns stays empty (§12.1).
+    // Idempotency guard across SPA fragment swaps so confirm dialogs never stack.
+    // stx-strict-ignore-next-line window.
+    if ((window as any).__stxConfirmGuardBound) return
+    // stx-strict-ignore-next-line window.
+    ;(window as any).__stxConfirmGuardBound = true
     // stx-strict-ignore-next-line document.addEventListener -- delegated, and must run without the runtime
     document.addEventListener('submit', function (event) {
       // A submit event's target is always the form.
@@ -50,20 +48,20 @@
             title: heading,
             confirmText: form.getAttribute('data-confirm-action') || 'Continue',
             cancelText: form.getAttribute('data-confirm-cancel') || 'Cancel',
-            // The two kinds the header documents; anything else reads as error,
-            // as a missing attribute always has.
             type: form.getAttribute('data-confirm-type') === 'warning' ? 'warning' : 'error',
           })
         // stx-strict-ignore-next-line window.confirm -- the documented fallback when stxConfirm is absent
         : Promise.resolve(window.confirm(heading + ' ' + body))
 
       Promise.resolve(ask).then(function (ok) {
-        // form.submit() does not re-fire this listener, so a second attempt is
-        // still guarded without a flag to track it. It also skips constraint
-        // validation, which is safe here: the submit event only fires once the
-        // browser has already validated, so that has happened by now.
-        if (ok)
+        if (ok) {
+          // Ensure double-submit CSRF token is stamped before programmatic form.submit()
+          // stx-strict-ignore-next-line window.
+          if (typeof (window as any).__stxStampCsrf === 'function')
+            // stx-strict-ignore-next-line window.
+            (window as any).__stxStampCsrf(form)
           form.submit()
+        }
       })
     })
   })()

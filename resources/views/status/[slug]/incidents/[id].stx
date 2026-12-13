@@ -4,8 +4,7 @@
 import { formatDateTime } from '~/app/lib/display'
 import { statusPageRequestHost } from '~/app/Support/statusPageRequestHost'
 import { permitsHqSupportStatusPage, publicStatusPageSelector } from '~/app/Support/hqSupportStatusHost'
-import { isIpAllowed } from '~/app/Support/statusPageAccess'
-import { decrypt } from '@stacksjs/security'
+import { isStatusPageAccessGranted } from '~/app/Support/statusPageAccess'
 import { db } from '@stacksjs/database'
 
 // Display helpers live in app/lib/display (migration Phase 5). NB: `import
@@ -41,28 +40,23 @@ const statusPage = publishedPage && permitsHqSupportStatusPage(requestHost, publ
 // app/Support/statusPageAccess.ts, so the two pages cannot disagree about who
 // is let in.
 
-let accessGranted = true
-if (statusPage && statusPage.access_type && statusPage.access_type !== 'public') {
-  if (statusPage.access_type === 'ip_allowlist') {
-    let allowedRanges = []
-    try { allowedRanges = JSON.parse(statusPage.allowed_ip_ranges || '[]') } catch {}
-    accessGranted = isIpAllowed(typeof ip !== 'undefined' ? ip : '', allowedRanges)
+const accessGranted = statusPage
+  ? await isStatusPageAccessGranted(statusPage, {
+      cookies: typeof cookies !== 'undefined' ? cookies : undefined,
+      ip: typeof ip !== 'undefined' ? ip : '',
+    })
+  : true
+
+const pageLocale = statusPage ? (statusPage.locale || 'en') : 'en'
+const pageTheme = statusPage ? (statusPage.force_theme || 'system') : 'system'
+let brandAccent = ''
+if (statusPage && statusPage.branding) {
+  try {
+    const b = JSON.parse(statusPage.branding) || {}
+    if (typeof b.primaryColor === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(b.primaryColor.trim()))
+      brandAccent = b.primaryColor.trim()
   }
-  else {
-    // 'password' / 'email_domain' — gated by the unlock cookie
-    // UnlockStatusPageAction sets on success.
-    const cookieValue = (typeof cookies !== 'undefined' && cookies) ? cookies['status_unlock_' + pageSlug] : undefined
-    accessGranted = false
-    if (cookieValue) {
-      try {
-        const decoded = await decrypt(decodeURIComponent(cookieValue))
-        accessGranted = decoded === `unlock:${statusPage.id}`
-      }
-      catch {
-        accessGranted = false
-      }
-    }
-  }
+  catch {}
 }
 
 let incident = null
@@ -106,10 +100,15 @@ function statusBadgeClass(status: string) {
 // app.head.
 </script>
 
+@section('lang', pageLocale)
+@section('theme', pageTheme)
 @section('title', pageTitle)
 @section('description', 'Incident detail and timeline')
 
 @section('content')
+  @if (brandAccent)
+    <div style="height: 4px; background-color: {{ brandAccent }};"></div>
+  @endif
   <div class="mx-auto px-6 py-16 max-w-2xl">
 
     @if (!incident)

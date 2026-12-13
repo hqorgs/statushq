@@ -294,7 +294,7 @@ useHead({ title: 'Security · StatusHQ', meta: [{ name: 'robots', content: 'noin
           <div class="field">
             <label>Secret (enter manually)</label>
             <p class="m-0 px-[0.85rem] py-[0.7rem] !text-[0.95rem] break-all tracking-[0.08em] bg-[var(--surface-2)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] mono">{{ __SETUP.secret }}</p>
-            <p class="help">On this device? <StxLink to="{{ __SETUP.uri }}">Open in your authenticator app</StxLink> instead of typing the secret.</p>
+            <p class="help">On this device? <a href="{{ __SETUP.uri }}">Open in your authenticator app</a> instead of typing the secret.</p>
           </div>
           <form method="POST" action="/api/security-forms/two-factor/enable" @submit="confirmSetup">
             <div class="form-row">

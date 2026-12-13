@@ -34,14 +34,14 @@ const ACTIVE_TEAM_NAME = (TEAM_CTX.teams.find(t => t.id === TEAM_ID) || {}).name
 const teamScope = <TRow>(qb: FluentChain<TRow>): FluentChain<TRow> => SEE_ALL ? qb : qb.where('team_id', '=', TEAM_ID)
 const NAV_ACTIVE = 'maintenance'
 
-const windows = AUTH_USER
+const rawWindows = AUTH_USER
   ? await teamScope(db.selectFrom('maintenance_windows')).orderBy('starts_at', 'desc').execute()
   : []
 
-// Monitor counts per window in one query rather than one per row — a
+// Monitor counts per window in one query rather than one per row - a
 // window covering no monitors announces itself and suppresses nothing,
 // which is the single most useful thing to see from the list.
-const windowIds = windows.map(w => w.id)
+const windowIds = rawWindows.map(w => w.id)
 const links = windowIds.length > 0
   ? await db.selectFrom('maintenance_window_monitors')
       .select(['maintenance_window_id', 'monitor_id'])
@@ -51,6 +51,7 @@ const links = windowIds.length > 0
 const monitorCountByWindow: Record<number, number> = {}
 for (const link of links)
   monitorCountByWindow[link.maintenance_window_id] = (monitorCountByWindow[link.maintenance_window_id] || 0) + 1
+const windows = rawWindows.map(w => ({ ...w, monitorCount: monitorCountByWindow[w.id] || 0 }))
 
 const query = (typeof __stxServeSearch !== 'undefined' && __stxServeSearch) ? new URLSearchParams(__stxServeSearch) : new URLSearchParams()
 const errorCode = query.get('error') || ''
@@ -222,7 +223,7 @@ useHead({ title: 'Maintenance · StatusHQ', meta: [{ name: 'robots', content: 'n
               <span class="sub tcell" role="cell">{{ fmt(w.starts_at) }}</span>
               <span class="sub tcell" role="cell">{{ durationLabel(w.starts_at, w.ends_at) }}</span>
               <span class="ellipsis sub tcell" role="cell">{{ w.recurrence_cron || 'One-off' }}</span>
-              <span class="tcell num {{ monitorCountByWindow[w.id] ? '' : 'sub' }}" role="cell">{{ monitorCountByWindow[w.id] || 0 }}</span>
+              <span class="tcell num {{ w.monitorCount ? '' : 'sub' }}" role="cell">{{ w.monitorCount }}</span>
               <span class="num tcell" role="cell"><data class="{{ statusPill(w.status) }}" value="{{ w.status }}"><span class="dot"></span>{{ statusLabel(w.status) }}</data></span>
             </StxLink>
           @endforeach

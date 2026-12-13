@@ -33,6 +33,10 @@
 // script tags for that scan, so it is never looked at: measured by rendering
 // a dashboard page carrying three tags for this file and getting silence.
 (function () {
+  if (window.__stxCsrfBound)
+    return
+  window.__stxCsrfBound = true
+
   function readCookie(name) {
     // stx-strict-ignore-next-line document.cookie
     const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.$?*|{}()\[\]\\\/+^]/g, '\\$&') + '=([^;]*)'))
@@ -52,7 +56,7 @@
   }
 
   // Seed on load so the cookie is present well before any submit.
-  try { ensureToken() } catch (err) {}
+  try { ensureToken() } catch (_err) {}
 
   function stampForm(form) {
     // Only same-origin, state-mutating forms need a token.
@@ -60,7 +64,7 @@
     if (method === 'get')
       return
     const token = ensureToken()
-    var field = form.querySelector('input[name="_token"]')
+    let field = form.querySelector('input[name="_token"]')
     if (!field) {
       // stx-strict-ignore-next-line document.createElement
       field = document.createElement('input')
@@ -71,6 +75,8 @@
     field.value = token
   }
 
+  window.__stxStampCsrf = stampForm
+
   // Capture-phase submit listener so the field is present before the
   // browser serializes the form (native submits and requestSubmit both
   // fire 'submit' first).
@@ -79,4 +85,33 @@
     if (e.target && e.target.tagName === 'FORM')
       stampForm(e.target)
   }, true)
+
+  // Bubble-phase busy state: disable submit button on non-prevented POST forms
+  // to prevent double submissions, and reset on bfcache restore (pageshow).
+  // stx-strict-ignore-next-line document.addEventListener
+  document.addEventListener('submit', function (e) {
+    if (e.defaultPrevented || !e.target || e.target.tagName !== 'FORM')
+      return
+    const form = e.target
+    const method = (form.getAttribute('method') || 'get').toLowerCase()
+    if (method === 'get')
+      return
+    const btn = e.submitter || form.querySelector('button[type="submit"]:not([disabled])')
+    if (btn && btn.tagName === 'BUTTON' && !btn.disabled) {
+      btn.setAttribute('data-stx-busy-prev', btn.textContent || '')
+      btn.disabled = true
+      btn.setAttribute('aria-busy', 'true')
+    }
+  })
+
+  window.addEventListener('pageshow', function () {
+    // stx-strict-ignore-next-line document.querySelectorAll
+    const busyBtns = document.querySelectorAll('button[data-stx-busy-prev]')
+    for (let i = 0; i < busyBtns.length; i++) {
+      const btn = busyBtns[i]
+      btn.disabled = false
+      btn.removeAttribute('aria-busy')
+      btn.removeAttribute('data-stx-busy-prev')
+    }
+  })
 })()

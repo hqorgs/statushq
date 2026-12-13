@@ -120,7 +120,7 @@ useHead({ title: 'Cloud credentials · StatusHQ', meta: [{ name: 'robots', conte
     />
   @endif
 
-  @if (AUTH_USER)
+  @if (AUTH_USER && !credsError)
     <header class="page-head">
       <div>
         <h1>Cloud credentials</h1>

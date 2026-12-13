@@ -6,8 +6,7 @@ import { inAnyInterval, maintenanceIntervalsByMonitor } from '~/app/lib/maintena
 import { computeUptime, roundMsForInterval } from '~/app/lib/uptime'
 import { statusPageRequestHost } from '~/app/Support/statusPageRequestHost'
 import { permitsHqSupportStatusPage, publicStatusPageSelector } from '~/app/Support/hqSupportStatusHost'
-import { isIpAllowed } from '~/app/Support/statusPageAccess'
-import { decrypt } from '@stacksjs/security'
+import { isStatusPageAccessGranted } from '~/app/Support/statusPageAccess'
 import { db } from '@stacksjs/database'
 import { cache } from '@stacksjs/cache'
 
@@ -60,30 +59,12 @@ if (!statusPage)
 // unit-tested app/Actions/StatusPages/AccessControl.ts, on the belief that a
 // server block could not import TS under app/. It can (migration Phase 5), so
 // this now calls the tested one.
-let accessGranted = true
-if (statusPage && statusPage.access_type && statusPage.access_type !== 'public') {
-  if (statusPage.access_type === 'ip_allowlist') {
-    let allowedRanges = []
-    try { allowedRanges = JSON.parse(statusPage.allowed_ip_ranges || '[]') } catch {}
-    accessGranted = isIpAllowed(typeof ip !== 'undefined' ? ip : '', allowedRanges)
-  }
-  else {
-    // 'password' / 'email_domain' — gated by the unlock cookie
-    // UnlockStatusPageAction sets on success (see that action for the
-    // encrypt/decrypt contract).
-    const cookieValue = (typeof cookies !== 'undefined' && cookies) ? cookies['status_unlock_' + pageSlug] : undefined
-    accessGranted = false
-    if (cookieValue) {
-      try {
-        const decoded = await decrypt(decodeURIComponent(cookieValue))
-        accessGranted = decoded === `unlock:${statusPage.id}`
-      }
-      catch {
-        accessGranted = false
-      }
-    }
-  }
-}
+const accessGranted = statusPage
+  ? await isStatusPageAccessGranted(statusPage, {
+      cookies: typeof cookies !== 'undefined' ? cookies : undefined,
+      ip: typeof ip !== 'undefined' ? ip : '',
+    })
+  : true
 
 const unlockError = (typeof __stxServeSearch !== 'undefined' && __stxServeSearch)
   ? __stxServeSearch.includes('unlock_error=1')
