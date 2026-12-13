@@ -51,6 +51,47 @@ export interface ClientData {
   origin: string
 }
 
+const LOGIN_CHALLENGE_TTL_MS = 5 * 60_000
+const MAX_LOGIN_CHALLENGES = 10_000
+const loginChallenges = new Map<string, { challenge: string, expiresAt: number }>()
+
+/**
+ * Issue a server-backed single-use login challenge. The random opaque `id` is
+ * stored in the HttpOnly cookie while the `challenge` is sent to the browser;
+ * verifying atomically consumes and deletes the entry so a captured assertion
+ * (especially from a synced passkey with signCount === 0) can never be replayed.
+ */
+export function issueLoginChallenge(): { id: string, challenge: string } {
+  const now = Date.now()
+  if (loginChallenges.size >= MAX_LOGIN_CHALLENGES) {
+    for (const [key, entry] of loginChallenges) {
+      if (entry.expiresAt <= now)
+        loginChallenges.delete(key)
+    }
+    if (loginChallenges.size >= MAX_LOGIN_CHALLENGES) {
+      const oldest = loginChallenges.keys().next().value
+      if (oldest) loginChallenges.delete(oldest)
+    }
+  }
+  const id = bytesToBase64url(crypto.getRandomValues(new Uint8Array(32)))
+  const challenge = bytesToBase64url(crypto.getRandomValues(new Uint8Array(32)))
+  loginChallenges.set(id, { challenge, expiresAt: now + LOGIN_CHALLENGE_TTL_MS })
+  return { id, challenge }
+}
+
+/** Consume a login challenge once by its cookie id, returning null if missing/expired/already used. */
+export function consumeLoginChallenge(id: string | undefined | null): string | null {
+  if (!id)
+    return null
+  const entry = loginChallenges.get(id)
+  if (!entry)
+    return null
+  loginChallenges.delete(id)
+  if (entry.expiresAt <= Date.now())
+    return null
+  return entry.challenge
+}
+
 export interface AuthenticatorData {
   rpIdHash: Uint8Array
   userPresent: boolean

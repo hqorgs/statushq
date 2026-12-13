@@ -2,52 +2,59 @@ import { PAYMENT_REQUIRED } from '../../lib/http'
 import { Action } from '@stacksjs/actions'
 import { response } from '@stacksjs/router'
 import { limitReachedMessage, planForTeam } from '../../../config/plans'
+import { requireTeamId } from '../../lib/teamGuard'
 import Monitor from '../../Models/Monitor'
 import StatusPage from '../../Models/StatusPage'
 import StatusPageMonitor from '../../Models/StatusPageMonitor'
+import { assertPublicMonitorUrl, OutboundUrlError } from '../../Support/outbound'
 import { fetchNormalizedStatusPage } from '../../Support/statusPageProviders'
+
+const MAX_IMPORT_COMPONENTS = 200
 
 function slugify(input: string): string {
   return input.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'imported'
 }
 
-/**
- * `POST /status-pages/import` — a one-time snapshot migration from an
- * existing Better Stack / Instatus / Statuspage.io status page into our
- * own StatusPage + Monitor models (stacksjs/status#1 Phase 12). Not an
- * ongoing sync: this creates real rows the customer owns and edits going
- * forward, same as if they'd built the page by hand — it just saves
- * re-typing every component name.
- *
- * Imported monitors are created disabled (enabled: false) with the
- * source page's own URL as a placeholder: a competitor's status page
- * component isn't a URL we can poll ourselves (Statuspage.io/Instatus/
- * Better Stack don't expose a per-component check target, only a status
- * snapshot) — the customer re-points each one at a real, checkable URL
- * and enables it once they're ready. Enforces the same status-page plan
- * limit as CreateStatusPageAction; does NOT separately enforce the
- * monitor-count limit per import (a large imported page could exceed it)
- * — flagged here rather than silently allowed to look "enforced."
- */
 export default new Action({
   name: 'ImportStatusPageAction',
   description: 'Import an existing status page from a competitor service',
 
   async handle(request) {
-    const teamId = Number(request.get('team_id'))
-    const provider = String(request.get('provider') ?? '')
-    const sourceUrl = String(request.get('source_url') ?? '')
+    const authTeamId = await requireTeamId(request)
+    if (authTeamId instanceof Response)
+      return authTeamId
 
-    if (!teamId)
-      return response.json({ error: 'team_id is required' }, { status: 422 })
+    const requestedTeamId = request.get('team_id') != null ? Number(request.get('team_id')) : authTeamId
+    if (requestedTeamId !== authTeamId)
+      return response.forbidden('You do not have access to this team')
+
+    const teamId = authTeamId
+    const provider = String(request.get('provider') ?? '')
+    const rawSourceUrl = String(request.get('source_url') ?? '').trim()
+
     if (!['statuspage', 'instatus', 'betterstack'].includes(provider))
-      return response.json({ error: `provider must be one of: statuspage, instatus, betterstack` }, { status: 422 })
-    if (!sourceUrl)
+      return response.json({ error: 'provider must be one of: statuspage, instatus, betterstack' }, { status: 422 })
+    if (!rawSourceUrl)
       return response.json({ error: 'source_url is required' }, { status: 422 })
 
-    const existingCount = (await StatusPage.where('team_id', teamId).get()).length
-    const { plan, limits } = await planForTeam(teamId)
-    if (existingCount >= limits.statusPages) {
+    // Strip query/hash before appending provider JSON paths and enforce public HTTPS URL.
+    let validatedOrigin: string
+    try {
+      const parsed = await assertPublicMonitorUrl(rawSourceUrl, { allowHttp: false, allowPrivate: false })
+      validatedOrigin = `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`
+    }
+    catch (error) {
+      const msg = error instanceof OutboundUrlError ? error.message : 'source_url must be a valid public https:// URL'
+      return response.json({ error: msg }, { status: 422 })
+    }
+
+    const [existingPages, existingMonitors, resolvedPlan] = await Promise.all([
+      StatusPage.where('team_id', teamId).get(),
+      Monitor.where('team_id', teamId).get(),
+      planForTeam(teamId),
+    ])
+    const { plan, limits } = resolvedPlan
+    if (existingPages.length >= limits.statusPages) {
       return response.json(
         { error: limitReachedMessage('status pages', limits.statusPages, plan) },
         { status: PAYMENT_REQUIRED },
@@ -56,35 +63,39 @@ export default new Action({
 
     let imported
     try {
-      imported = await fetchNormalizedStatusPage(provider as 'statuspage' | 'instatus' | 'betterstack', sourceUrl)
+      imported = await fetchNormalizedStatusPage(provider as 'statuspage' | 'instatus' | 'betterstack', validatedOrigin)
     }
     catch (error) {
-      return response.json(
-        { error: `Failed to fetch source status page: ${error instanceof Error ? error.message : String(error)}` },
-        { status: 502 },
-      )
+      const msg = error instanceof OutboundUrlError ? error.message : 'Could not fetch source status page'
+      return response.json({ error: msg }, { status: 502 })
     }
+
+    const remainingMonitors = Number.isFinite(limits.monitors)
+      ? Math.max(0, limits.monitors - existingMonitors.length)
+      : MAX_IMPORT_COMPONENTS
+    const maxComponents = Math.min(remainingMonitors, MAX_IMPORT_COMPONENTS)
+    const componentsToImport = imported.components.slice(0, maxComponents)
 
     const title = String(request.get('title') ?? imported.title)
     const requestedSlug = request.get('slug')
     const slug = requestedSlug ? slugify(String(requestedSlug)) : slugify(title)
 
     const statusPage = await StatusPage.create({
-      teamId: teamId,
+      teamId,
       slug,
       title,
       isPublic: true,
     })
 
     let monitorsCreated = 0
-    for (const [index, component] of imported.components.entries()) {
+    for (const [index, component] of componentsToImport.entries()) {
       const monitor = await Monitor.create({
-        teamId: teamId,
+        teamId,
         name: component.name,
-        url: sourceUrl,
+        url: validatedOrigin,
         type: 'uptime',
         enabled: false,
-        checkIntervalSeconds: 300,
+        checkIntervalSeconds: Math.max(300, limits.checkIntervalFloorSeconds),
         status: component.status,
       })
 
@@ -101,7 +112,8 @@ export default new Action({
     return response.json({
       statusPage,
       monitorsImported: monitorsCreated,
-      note: 'Imported monitors are disabled and point at the source page\'s URL as a placeholder — re-point each at a real, checkable URL and enable it.',
+      monitorsSkipped: Math.max(0, imported.components.length - monitorsCreated),
+      note: 'Imported monitors are disabled and point at the source page URL as a placeholder. Re-point each at a real, checkable URL and enable it.',
     }, { status: 201 })
   },
 })

@@ -11,6 +11,8 @@
  * non-operational values come from provider docs, not a live sample.
  */
 
+import { fetchPublicMonitorUrl } from './outbound'
+
 export interface NormalizedComponent {
   name: string
   status: 'up' | 'down' | 'degraded' | 'unknown'
@@ -66,7 +68,7 @@ const BETTERSTACK_STATUS_MAP: Record<string, NormalizedComponent['status']> = {
  * section but we don't need it here (this is a flat import).
  */
 async function fetchStatuspage(baseUrl: string): Promise<NormalizedStatusPage> {
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/v2/summary.json`)
+  const response = await fetchPublicMonitorUrl(`${baseUrl.replace(/\/$/, '')}/api/v2/summary.json`, {}, { allowHttp: false, allowPrivate: false, timeoutMs: 10_000, maxBytes: 2 * 1024 * 1024 })
   if (!response.ok) throw new Error(`Statuspage.io summary.json responded ${response.status}`)
   const data = await response.json() as {
     page?: { name?: string }
@@ -90,8 +92,8 @@ async function fetchStatuspage(baseUrl: string): Promise<NormalizedStatusPage> {
 async function fetchInstatus(baseUrl: string): Promise<NormalizedStatusPage> {
   const base = baseUrl.replace(/\/$/, '')
   const [summaryRes, componentsRes] = await Promise.all([
-    fetch(`${base}/summary.json`),
-    fetch(`${base}/v2/components.json`),
+    fetchPublicMonitorUrl(`${base}/summary.json`, {}, { allowHttp: false, allowPrivate: false, timeoutMs: 10_000, maxBytes: 2 * 1024 * 1024 }),
+    fetchPublicMonitorUrl(`${base}/v2/components.json`, {}, { allowHttp: false, allowPrivate: false, timeoutMs: 10_000, maxBytes: 2 * 1024 * 1024 }),
   ])
   if (!summaryRes.ok) throw new Error(`Instatus summary.json responded ${summaryRes.status}`)
   if (!componentsRes.ok) throw new Error(`Instatus components.json responded ${componentsRes.status}`)
@@ -114,7 +116,7 @@ async function fetchInstatus(baseUrl: string): Promise<NormalizedStatusPage> {
  * flat import).
  */
 async function fetchBetterStack(baseUrl: string): Promise<NormalizedStatusPage> {
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/index.json`)
+  const response = await fetchPublicMonitorUrl(`${baseUrl.replace(/\/$/, '')}/index.json`, {}, { allowHttp: false, allowPrivate: false, timeoutMs: 10_000, maxBytes: 2 * 1024 * 1024 })
   if (!response.ok) throw new Error(`Better Stack index.json responded ${response.status}`)
   const data = await response.json() as {
     data?: { attributes?: { company_name?: string } }

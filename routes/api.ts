@@ -242,7 +242,7 @@ route.post('/team-forms/switch', 'Actions/Teams/SwitchTeamAction')
 // requester from their real credential (resolveAuthenticatedUser) since
 // native form posts carry only the login cookie, no bearer header.
 route.post('/security-forms/two-factor/enable', 'Actions/Security/DashboardEnableTwoFactorAction')
-route.post('/security-forms/two-factor/disable', 'Actions/Security/DashboardDisableTwoFactorAction')
+route.post('/security-forms/two-factor/disable', 'Actions/Security/DashboardDisableTwoFactorAction').rateLimit(5, 'minute')
 // Enable and recovery-codes answer JSON, not a redirect: each returns the
 // account's recovery codes exactly once, and a body is the only place they
 // can travel without being written down somewhere on the way.
@@ -258,8 +258,8 @@ route.post('/security-forms/passkeys/delete', 'Actions/Security/DashboardDeleteP
 // All four are CSRF-protected (the client sends the double-submit token).
 route.post('/passkeys/register/options', 'Actions/Security/PasskeyRegisterOptionsAction')
 route.post('/passkeys/register/verify', 'Actions/Security/PasskeyRegisterVerifyAction')
-route.post('/passkeys/login/options', 'Actions/Security/PasskeyLoginOptionsAction')
-route.post('/passkeys/login/verify', 'Actions/Security/PasskeyLoginVerifyAction')
+route.post('/passkeys/login/options', 'Actions/Security/PasskeyLoginOptionsAction').rateLimit(10, 'minute')
+route.post('/passkeys/login/verify', 'Actions/Security/PasskeyLoginVerifyAction').rateLimit(10, 'minute')
 
 // Billing (stacksjs/status#1 Phase 9). /checkout is a dashboard form
 // post, same convention as the rest of this block. /webhook is called

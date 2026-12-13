@@ -129,6 +129,7 @@ describe('Passkey WebAuthn end-to-end (stacksjs/status#1 Phase 9 follow-up)', ()
     const loginOptions = await loginOpt.json<{ challenge: string }>()
     const setCookie = loginOpt.headers.get('set-cookie') || ''
     expect(setCookie).toContain('pk_login_challenge=')
+    const challengeCookie = setCookie.split(';')[0]!
 
     // 4. Synthesize a valid assertion signed by the enrolled key.
     const loginClientData = new TextEncoder().encode(JSON.stringify({ type: 'webauthn.get', challenge: loginOptions.challenge, origin: ORIGIN }))
@@ -140,7 +141,7 @@ describe('Passkey WebAuthn end-to-end (stacksjs/status#1 Phase 9 follow-up)', ()
     const p1363 = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, keyPair.privateKey, signed.buffer.slice(0) as ArrayBuffer))
     const der = p1363ToDer(p1363)
 
-    const loginVerify = await featureTest().withHeaders({ 'x-csrf-token': 'pk-csrf-90008', 'cookie': `X-CSRF-Token=pk-csrf-90008; pk_login_challenge=${loginOptions.challenge}` }).post('/api/passkeys/login/verify', {
+    const loginPayload = {
       id: credentialId,
       response: {
         clientDataJSON: bytesToBase64url(loginClientData),
@@ -148,8 +149,13 @@ describe('Passkey WebAuthn end-to-end (stacksjs/status#1 Phase 9 follow-up)', ()
         signature: bytesToBase64url(der),
         userHandle: null,
       },
-    })
+    }
+    const loginVerify = await featureTest().withHeaders({ 'x-csrf-token': 'pk-csrf-90008', 'cookie': `X-CSRF-Token=pk-csrf-90008; ${challengeCookie}` }).post('/api/passkeys/login/verify', loginPayload)
     expect(loginVerify.status).toBe(200)
+
+    // Replaying the same signed assertion + cookie (even with signCount === 0) must be rejected.
+    const replay = await featureTest().withHeaders({ 'x-csrf-token': 'pk-csrf-90008', 'cookie': `X-CSRF-Token=pk-csrf-90008; ${challengeCookie}` }).post('/api/passkeys/login/verify', loginPayload)
+    expect(replay.status).toBe(401)
     const pack = await loginVerify.json<{ token?: string, user?: { id: number } }>()
     expect(pack.token).toBeTruthy()
     expect(pack.user?.id).toBe(userId)

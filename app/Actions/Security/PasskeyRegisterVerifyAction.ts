@@ -79,6 +79,9 @@ export default new Action({
     if (!(await verifyRpIdHash(authData, rpId)))
       return response.json({ verified: false, error: 'Verification failed: relying-party mismatch.' }, { status: 400 })
 
+    if (!authData.userPresent)
+      return response.json({ verified: false, error: 'Verification failed: user presence is required.' }, { status: 400 })
+
     // A credential id is globally unique; if it already belongs to another
     // account, refuse rather than reassign it.
     const clash = await db.selectFrom('passkeys').selectAll().where('id', '=', credentialId).executeTakeFirst() as { user_id?: number } | undefined

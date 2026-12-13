@@ -4,6 +4,7 @@ import { Job } from '@stacksjs/queue'
 import StatusPage from '../Models/StatusPage'
 import StatusPageMonitor from '../Models/StatusPageMonitor'
 import StatusPageSubscriber from '../Models/StatusPageSubscriber'
+import { escapeHtml, statusPageUnsubscribeUrl } from '../Support/html'
 
 /**
  * Emails every subscriber of every status page that shows the affected
@@ -37,11 +38,12 @@ export default new Job({
         // was dead code and failed sends counted as delivered. Not
         // rethrown for the queue to retry: a retry would re-email every
         // subscriber that already got the notification.
+        const unsubUrl = statusPageUnsubscribeUrl(statusPage.slug, String(subscriber.unsubscribe_token ?? ''), statusPage.custom_domain)
         const result = await mail.send({
           to: subscriber.email,
           subject: payload.subject,
-          text: `${payload.message}\n\nUnsubscribe: /status/${statusPage.slug}/unsubscribe/${subscriber.unsubscribe_token}`,
-          html: `<p>${payload.message}</p><p><a href="/status/${statusPage.slug}/unsubscribe/${subscriber.unsubscribe_token}">Unsubscribe</a></p>`,
+          text: `${payload.message}\n\nUnsubscribe: ${unsubUrl}`,
+          html: `<p>${escapeHtml(payload.message)}</p><p><a href="${escapeHtml(unsubUrl)}">Unsubscribe</a></p>`,
         })
 
         if (result.success)

@@ -15,21 +15,26 @@ import { appOrigin } from './service'
  * alongside the bare host, since an `Origin` can carry either form.
  */
 export function sameOrigin(headers: { get?: (name: string) => string | null } | undefined, configured: string = appOrigin()): boolean {
+  const fetchSite = headers?.get?.('sec-fetch-site')?.toLowerCase()
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none')
+    return false
+
   const origin = headers?.get?.('origin')
-  if (!origin)
+  const candidate = origin || headers?.get?.('referer')
+  if (!candidate)
     return true
 
-  let originHost: string
-  let host: string
+  let candidateUrl: URL
+  let configuredUrl: URL
   try {
-    originHost = new URL(origin).host
-    host = new URL(configured).host
+    candidateUrl = new URL(candidate)
+    configuredUrl = new URL(configured)
   }
   catch {
-    // A malformed Origin is not something any browser of ours sent, and with
-    // nothing configured to compare against nobody is accepted.
     return false
   }
-  const bare = host.startsWith('www.') ? host.slice(4) : host
-  return originHost === bare || originHost === `www.${bare}`
+  if (candidateUrl.protocol !== configuredUrl.protocol)
+    return false
+  const bare = configuredUrl.host.startsWith('www.') ? configuredUrl.host.slice(4) : configuredUrl.host
+  return candidateUrl.host === bare || candidateUrl.host === `www.${bare}`
 }

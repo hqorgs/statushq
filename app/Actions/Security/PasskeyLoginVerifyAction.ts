@@ -4,7 +4,7 @@ import { Auth, authCookieForBrowserSession, resolveBrowserSessionPolicy } from '
 import { db } from '@stacksjs/database'
 import { log } from '@stacksjs/logging'
 import { response } from '@stacksjs/router'
-import { base64urlToBytes, decodeClientData, parseAuthenticatorData, relyingParty, verifyAssertionSignature, verifyClientData, verifyRpIdHash } from '../../Support/webauthn'
+import { base64urlToBytes, consumeLoginChallenge, decodeClientData, parseAuthenticatorData, relyingParty, verifyAssertionSignature, verifyClientData, verifyRpIdHash } from '../../Support/webauthn'
 
 /**
  * `POST /passkeys/login/verify` — finish a passwordless passkey sign-in.
@@ -24,13 +24,14 @@ export default new Action({
   description: 'Verify a passkey assertion and sign the user in',
 
   async handle(request) {
-    const challenge = request.cookie('pk_login_challenge')
+    const challengeId = request.cookie('pk_login_challenge')
     const clearChallengeCookie = 'pk_login_challenge=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
     const fail = (message: string, status: ResponseStatus = 401) =>
       response.json({ verified: false, error: message }, { status, headers: { 'Set-Cookie': clearChallengeCookie } })
 
+    const challenge = consumeLoginChallenge(challengeId)
     if (!challenge)
-      return fail('This sign-in attempt expired — try again.')
+      return fail('This sign-in attempt expired. Please try again.')
 
     const credentialId = String(request.get('id') ?? '')
     const resp = request.get('response') as Record<string, unknown> | undefined
@@ -72,6 +73,14 @@ export default new Action({
 
     if (!(await verifyRpIdHash(authData, rpId)))
       return fail('Verification failed: relying-party mismatch.')
+
+    if (!authData.userPresent || !authData.userVerified)
+      return fail('Verification failed: user presence and verification are required.')
+
+    // Reject disabled accounts before issuing a session.
+    const account = await db.selectFrom('users').where('id', '=', Number(row.user_id)).selectAll().executeTakeFirst() as { disabled_at?: unknown } | undefined
+    if (!account || account.disabled_at)
+      return fail('Account is unavailable.')
 
     // Clone detection: a non-zero counter must strictly advance. Many
     // platform authenticators (Apple/Google passkeys) always report 0, in

@@ -7,6 +7,7 @@ import MaintenanceWindowMonitor from '../Models/MaintenanceWindowMonitor'
 import StatusPage from '../Models/StatusPage'
 import StatusPageMonitor from '../Models/StatusPageMonitor'
 import StatusPageSubscriber from '../Models/StatusPageSubscriber'
+import { escapeHtml, statusPageUnsubscribeUrl } from '../Support/html'
 
 /**
  * Emails a status page's subscribers ahead of an upcoming maintenance window
@@ -33,7 +34,7 @@ export default new Job({
 
   async handle() {
     const now = Date.now()
-    const windows = (await MaintenanceWindow.all()).filter((w: any) => w.status !== 'cancelled')
+    const windows = await MaintenanceWindow.where('status', 'scheduled').get()
     let emailed = 0
 
     for (const window of windows) {
@@ -73,11 +74,12 @@ export default new Job({
           // { success: false }); inspect the result rather than let a failed
           // send count as delivered. Not rethrown for a queue retry - a retry
           // would re-email everyone who already received this notice.
+          const unsubUrl = statusPageUnsubscribeUrl(statusPage.slug, String(subscriber.unsubscribe_token ?? ''), statusPage.custom_domain)
           const result = await mail.send({
             to: subscriber.email,
             subject: `Upcoming maintenance: ${window.title}`,
-            text: `${message}\n\nUnsubscribe: /status/${statusPage.slug}/unsubscribe/${subscriber.unsubscribe_token}`,
-            html: `<p>${message}</p><p><a href="/status/${statusPage.slug}/unsubscribe/${subscriber.unsubscribe_token}">Unsubscribe</a></p>`,
+            text: `${message}\n\nUnsubscribe: ${unsubUrl}`,
+            html: `<p>${escapeHtml(message)}</p><p><a href="${escapeHtml(unsubUrl)}">Unsubscribe</a></p>`,
           })
 
           if (result.success)

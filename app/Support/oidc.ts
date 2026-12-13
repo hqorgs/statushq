@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer'
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import process from 'node:process'
 
 /**
@@ -118,6 +118,14 @@ export function clearFlowCookie(): string {
   return `${SSO_FLOW_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
 }
 
+export function constantTimeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a)
+  const right = Buffer.from(b)
+  if (left.length !== right.length)
+    return false
+  return timingSafeEqual(left, right)
+}
+
 export function readFlowCookie(cookieHeader: string | null): SsoFlowState | null {
   if (!cookieHeader)
     return null
@@ -130,7 +138,7 @@ export function readFlowCookie(cookieHeader: string | null): SsoFlowState | null
     return null
 
   const [payload, signature] = raw.split('.')
-  if (!payload || !signature || sign(payload) !== signature)
+  if (!payload || !signature || !constantTimeEqual(sign(payload), signature))
     return null
 
   try {
@@ -165,14 +173,20 @@ export function readFlowCookie(cookieHeader: string | null): SsoFlowState | null
 export function requestOrigin(headers: Headers): string {
   const host = headers.get('x-forwarded-host') ?? headers.get('host') ?? process.env.APP_URL ?? 'localhost'
   const forwardedProto = headers.get('x-forwarded-proto')
-  const bareHost = host.split(':')[0] ?? host
+  const bareHost = (host.split(':')[0] ?? host).toLowerCase()
   const isLocalHost = bareHost === 'localhost' || bareHost === '127.0.0.1' || bareHost.endsWith('.localhost')
 
   const env = (process.env.APP_ENV ?? '').toLowerCase()
-  const isProdLike = env === 'production' || env === 'staging'
+  const isProdLike = env === 'production' || env === 'prod' || env === 'staging' || env === 'stage'
   const appUrl = (process.env.APP_URL ?? '').replace(/\/$/, '')
-  if (isProdLike && isLocalHost && appUrl && !appUrl.includes('localhost'))
-    return appUrl.includes('://') ? appUrl : `https://${appUrl}`
+  if (isProdLike && appUrl && !appUrl.includes('localhost')) {
+    const canonical = appUrl.includes('://') ? appUrl : `https://${appUrl}`
+    let configuredHost = ''
+    try { configuredHost = new URL(canonical).hostname.toLowerCase() } catch {}
+    const trustedHost = configuredHost && (bareHost === configuredHost || bareHost.endsWith(`.${configuredHost}`))
+    if (!trustedHost)
+      return canonical
+  }
 
   const proto = forwardedProto ?? (isLocalHost ? 'http' : 'https')
   return `${proto}://${host}`

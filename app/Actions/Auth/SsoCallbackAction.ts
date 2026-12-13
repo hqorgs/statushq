@@ -7,7 +7,7 @@ import TeamMember from '../../Models/TeamMember'
 import { createPersonalTeam } from '../../lib/teamContext'
 import { createSocialProvider, ssoProvider } from '../../../config/sso'
 import { connectReturn } from '@stacksjs/hq/connect-return'
-import { clearFlowCookie, decodeJwtPayload, discover, randomToken, readFlowCookie, redirectUri } from '../../Support/oidc'
+import { clearFlowCookie, constantTimeEqual, decodeJwtPayload, discover, randomToken, readFlowCookie, redirectUri } from '../../Support/oidc'
 import { ssoFailureHref } from '../../Support/sso-return'
 
 /**
@@ -86,7 +86,7 @@ export default new Action({
     if (!code || !state)
       return fail('sso_missing_code', flow?.next)
 
-    if (!flow || flow.provider !== providerKey || flow.state !== state)
+    if (!flow || flow.provider !== providerKey || !constantTimeEqual(flow.state, state))
       return fail('sso_state_mismatch')
 
     let identity: SsoAssertedIdentity
@@ -108,8 +108,8 @@ export default new Action({
         return fail('sso_exchange_failed', flow.next)
       }
 
-      // Apple echoes our nonce back in the id_token — reject replays.
-      if (providerKey === 'apple' && socialUser.raw?.nonce !== flow.nonce)
+      // Apple echoes our nonce back in the id_token - reject replays.
+      if (providerKey === 'apple' && (!socialUser.raw?.nonce || !constantTimeEqual(String(socialUser.raw.nonce), String(flow.nonce ?? ''))))
         return fail('sso_bad_id_token', flow.next)
 
       let name = socialUser.name || ''
@@ -186,7 +186,7 @@ export default new Action({
       const audOk = Array.isArray(aud) ? aud.includes(provider.clientId) : aud === provider.clientId
       const expOk = typeof claims.exp === 'number' && claims.exp * 1000 > Date.now()
       const issOk = claims.iss === discovery.issuer
-      const nonceOk = claims.nonce === flow.nonce
+      const nonceOk = typeof claims.nonce === 'string' && typeof flow.nonce === 'string' && constantTimeEqual(claims.nonce, flow.nonce)
       if (!audOk || !expOk || !issOk || !nonceOk)
         return fail('sso_bad_id_token', flow.next)
 
@@ -196,10 +196,9 @@ export default new Action({
 
       let email = typeof claims.email === 'string' ? claims.email.toLowerCase() : ''
       let name = typeof claims.name === 'string' ? claims.name : ''
+      let claimEmailVerified: boolean | null = typeof claims.email_verified === 'boolean' ? claims.email_verified : null
 
-      // Some IdPs (notably Okta with minimal scopes) omit profile claims
-      // from the id_token; the userinfo endpoint fills the gap.
-      if ((!email || !name) && discovery.userinfo_endpoint && tokens.access_token) {
+      if ((!email || !name || claimEmailVerified === null) && discovery.userinfo_endpoint && tokens.access_token) {
         try {
           const res = await fetch(discovery.userinfo_endpoint, {
             headers: { Authorization: `Bearer ${tokens.access_token}` },
@@ -210,6 +209,8 @@ export default new Action({
               email = info.email.toLowerCase()
             if (!name && typeof info.name === 'string')
               name = info.name
+            if (claimEmailVerified === null && typeof info.email_verified === 'boolean')
+              claimEmailVerified = info.email_verified
           }
         }
         catch {
@@ -221,7 +222,7 @@ export default new Action({
         subject,
         email,
         name,
-        emailVerified: typeof claims.email_verified === 'boolean' ? claims.email_verified : null,
+        emailVerified: claimEmailVerified,
       }
     }
 
@@ -238,13 +239,15 @@ export default new Action({
       userId = linked.user_id as number
     }
     else {
-      const existing = await User.where('email', email).first()
+      const existing = await User.where('email', email).first() as ({ id?: number, disabled_at?: unknown } & Record<string, unknown>) | null
       if (existing) {
+        if (existing.disabled_at)
+          return fail('sso_login_failed', flow.next)
         // Linking an IdP identity to an existing local account by email
-        // is only safe when the IdP vouches for the address.
-        if (emailVerified === false)
+        // requires explicit email_verified === true from the IdP.
+        if (emailVerified !== true)
           return fail('sso_email_unverified', flow.next)
-        userId = existing.id as number
+        userId = Number(existing.id)
       }
       else {
         // Provision through the regular registration path so hashing,

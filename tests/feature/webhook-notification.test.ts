@@ -20,9 +20,11 @@ describe('Webhook notification payload (stacksjs/status#1)', () => {
   let server: Server
   const received: Array<{ body: any, headers: Record<string, string> }> = []
   const cleanup: { delete: () => Promise<unknown> }[] = []
+  const prevAllowPrivate = process.env.ALLOW_PRIVATE_MONITOR_TARGETS
 
   beforeAll(async () => {
     await awaitConfig()
+    process.env.ALLOW_PRIVATE_MONITOR_TARGETS = 'true'
     server = Bun.serve({
       port: 0,
       async fetch(req) {
@@ -34,6 +36,8 @@ describe('Webhook notification payload (stacksjs/status#1)', () => {
 
   afterAll(() => {
     server.stop(true)
+    if (prevAllowPrivate === undefined) delete process.env.ALLOW_PRIVATE_MONITOR_TARGETS
+    else process.env.ALLOW_PRIVATE_MONITOR_TARGETS = prevAllowPrivate
   })
 
   afterEach(async () => {

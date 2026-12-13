@@ -1,3 +1,5 @@
+import { fetchPublicMonitorUrl, monitorUrlProblem } from '../Support/outbound'
+
 /**
  * An app's routes, checked as one monitor.
  *
@@ -80,25 +82,14 @@ export function routeCheckLimit(plan: string): number {
 export function checkableOrigin(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 2048)
     return null
-  let url: URL
+  if (monitorUrlProblem(value, { allowHttp: true, allowPrivate: false }))
+    return null
   try {
-    url = new URL(value)
+    return new URL(value).origin
   }
   catch {
     return null
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:')
-    return null
-  if (url.username || url.password)
-    return null
-  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  // A monitor asks from this server. An address that names this server, or a
-  // network only it can see, would turn a sync into a way to probe inside.
-  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal'))
-    return null
-  if (/^(?:127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host) || host === '::1' || /^f[cd][0-9a-f]{2}:/.test(host) || host.startsWith('fe80:'))
-    return null
-  return url.origin
 }
 
 /** Whether a status is one a check accepts. */
@@ -245,14 +236,14 @@ export interface SuiteRunOptions {
 
 /** Ask one check, and say whether the answer is one it accepts. */
 export async function runCheck(baseUrl: string, check: RouteCheck, options: SuiteRunOptions = {}): Promise<RouteResult> {
-  const request = options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init))
+  const timeoutMs = options.timeoutMs ?? 10_000
+  const request = options.fetch ?? ((url: string, init: RequestInit) =>
+    fetchPublicMonitorUrl(url, init, { allowHttp: true, maxRedirects: 0, timeoutMs, maxBytes: 1024 * 1024 }))
   const now = options.now ?? (() => performance.now())
   const started = now()
   try {
     const response = await request(`${baseUrl}${check.path}`, {
       method: check.method,
-      // Never followed: a redirect is an answer, and following one could leave
-      // the app this suite was given.
       redirect: 'manual',
       headers: {
         'Accept': check.kind === 'page' ? 'text/html,*/*;q=0.8' : 'application/json,*/*;q=0.8',
@@ -260,10 +251,9 @@ export async function runCheck(baseUrl: string, check: RouteCheck, options: Suit
         ...(check.send ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(check.send ? { body: '{}' } : {}),
-      signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
+      signal: AbortSignal.timeout(timeoutMs),
     })
-    // Read and dropped, so the connection is given back.
-    await response.arrayBuffer().catch(() => {})
+    await response.body?.cancel().catch(() => {})
     const ms = Math.round(now() - started)
     if (statusMatches(check.expect, response.status))
       return { id: check.id, ok: true, status: response.status, ms }

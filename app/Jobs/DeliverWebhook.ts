@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { log } from '@stacksjs/logging'
 import { Job } from '@stacksjs/queue'
 import WebhookSubscription from '../Models/WebhookSubscription'
+import { fetchPublicMonitorUrl } from '../Support/outbound'
 
 /**
  * Delivers one signed webhook payload to one subscription. Own job (not
@@ -24,7 +25,7 @@ export default new Job({
     const signature = createHmac('sha256', subscription.secret).update(body).digest('hex')
 
     try {
-      const response = await fetch(subscription.url, {
+      const response = await fetchPublicMonitorUrl(subscription.url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -32,8 +33,7 @@ export default new Job({
           'X-Webhook-Event': payload.event,
         },
         body,
-        signal: AbortSignal.timeout(10_000),
-      })
+      }, { allowHttp: true, maxRedirects: 0, timeoutMs: 10_000, maxBytes: 256 * 1024 })
       // Cancel the unused body stream so the socket is released immediately
       // without buffering arbitrary response payloads into RAM.
       await response.body?.cancel().catch(() => {})

@@ -216,7 +216,7 @@ describe('what ships with it', () => {
 
   test('the approve action checks origin, session and attempts before the code', () => {
     const action = read('app/Actions/Hq/ApproveConnectAction.ts')
-    const order = ['sameOrigin(request.headers)', 'requireTeamId(request)', 'rateLimit(', 'hq.approveConnect(']
+    const order = ['sameOrigin(request.headers)', 'requireTeamRole(request', 'rateLimit(', 'hq.approveConnect(']
     const at = order.map(text => action.indexOf(text))
     expect(at.every(index => index > 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
