@@ -75,6 +75,20 @@ describe('memory in a container', () => {
     expect(readMemory(reader(files)).source).toBe('proc-meminfo')
   })
 
+  test('resolves cgroup v2 subpath from /proc/self/cgroup for systemd slices', () => {
+    const usage = readMemory(reader({
+      '/proc/self/cgroup': '0::/system.slice/app.service\n',
+      '/sys/fs/cgroup/system.slice/app.service/memory.max': String(256 * MB),
+      '/sys/fs/cgroup/system.slice/app.service/memory.current': String(128 * MB),
+      '/sys/fs/cgroup/system.slice/app.service/memory.stat': 'inactive_file 0\n',
+      '/proc/meminfo': MEMINFO,
+    }))
+
+    expect(usage.source).toBe('cgroup-v2')
+    expect(usage.totalBytes).toBe(256 * MB)
+    expect(usage.usedBytes).toBe(128 * MB)
+  })
+
   test('cgroup v1 is read when v2 is absent', () => {
     const usage = readMemory(reader({
       '/sys/fs/cgroup/memory/memory.limit_in_bytes': String(512 * MB),

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { parseArgs, run } from '../../packages/agent/src/cli'
+import { startReporter } from '../../packages/agent/src/reporter'
 
 /**
  * The CLI is the no-code path — a box with cron and no application code.
@@ -26,6 +27,14 @@ describe('parseArgs', () => {
 
   test('the command defaults to report', () => {
     expect(parseArgs([]).command).toBe('report')
+  })
+
+  test('supports --key=value flag syntax', () => {
+    const { command, flags } = parseArgs(['watch', '--token=secret123', '--url=https://status.example', '--interval=30'])
+    expect(command).toBe('watch')
+    expect(flags.token).toBe('secret123')
+    expect(flags.url).toBe('https://status.example')
+    expect(flags.interval).toBe('30')
   })
 })
 
@@ -90,6 +99,33 @@ describe('run', () => {
     }
     finally {
       console.error = error
+    }
+  })
+
+  test('startReporter calls onError on HTTP 500 and redacts the token', async () => {
+    const originalFetch = globalThis.fetch
+    const seenErrors: string[] = []
+    globalThis.fetch = (async () => new Response('invalid token secret-tok-999', { status: 500 })) as unknown as typeof fetch
+
+    const reporter = startReporter({
+      url: 'https://statushq.test',
+      token: 'secret-tok-999',
+      intervalMs: 60_000,
+      onError: err => seenErrors.push(err.message),
+    })
+
+    try {
+      // First send primes CPU baseline; wait briefly then trigger second send
+      await new Promise(r => setTimeout(r, 30))
+      const ok = await reporter.send()
+      expect(ok).toBe(false)
+      expect(seenErrors.length).toBeGreaterThanOrEqual(1)
+      expect(seenErrors[0]).toContain('HTTP 500')
+      expect(seenErrors[0]).not.toContain('secret-tok-999')
+    }
+    finally {
+      reporter.stop()
+      globalThis.fetch = originalFetch
     }
   })
 })

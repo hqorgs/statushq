@@ -41,9 +41,24 @@ export const systemFileReader: FileReader = (path) => {
   }
 }
 
+const BOOT_HR_NS = process.hrtime.bigint()
+
 export const systemClock: Clock = {
-  monotonicNanos: () => Number(process.hrtime.bigint()),
+  // Subtracting a startup bigint baseline before Number() keeps precision
+  // intact even on hosts with >104 days of uptime.
+  monotonicNanos: () => Number(process.hrtime.bigint() - BOOT_HR_NS),
   unixSeconds: () => Math.floor(Date.now() / 1000),
+}
+
+function cgroupV2BasePath(files: FileReader): string {
+  const raw = files('/proc/self/cgroup')
+  if (raw) {
+    const match = raw.match(/^0::([^\r\n]+)$/m)
+    const rel = match?.[1]?.trim()
+    if (rel && rel !== '/' && rel.startsWith('/') && !rel.includes('..'))
+      return `/sys/fs/cgroup${rel.replace(/\/+$/, '')}`
+  }
+  return '/sys/fs/cgroup'
 }
 
 const CGROUP = {
@@ -119,15 +134,17 @@ export function readMemory(files: FileReader = systemFileReader): MemoryUsage {
 }
 
 function cgroupV2Memory(files: FileReader): MemoryUsage | null {
-  const limit = cgroupLimit(files(CGROUP.v2Memory.max))
-  const current = parseInteger(files(CGROUP.v2Memory.current))
+  const base = cgroupV2BasePath(files)
+  const readV2 = (file: string, fallback: string) => (base !== '/sys/fs/cgroup' ? files(`${base}/${file}`) : null) ?? files(fallback)
+  const limit = cgroupLimit(readV2('memory.max', CGROUP.v2Memory.max))
+  const current = parseInteger(readV2('memory.current', CGROUP.v2Memory.current))
   if (limit === null || current === null)
     return null
 
   // Excluding the inactive file cache matches what kubelet calls the working
   // set. Page cache is reclaimable under pressure, so counting it would put
   // every long-running container at ~100% forever.
-  const inactiveFile = parseStatValue(files(CGROUP.v2Memory.stat) ?? '', 'inactive_file') ?? 0
+  const inactiveFile = parseStatValue(readV2('memory.stat', CGROUP.v2Memory.stat) ?? '', 'inactive_file') ?? 0
   return { usedBytes: Math.max(0, current - inactiveFile), totalBytes: limit, source: 'cgroup-v2' }
 }
 
@@ -246,8 +263,10 @@ function entitledMicros(clock: Clock, cores: number): number {
 }
 
 function cgroupV2Cpu(files: FileReader, clock: Clock): CpuSnapshot | null {
-  const usageMicros = parseStatValue(files(CGROUP.v2Cpu.stat) ?? '', 'usage_usec')
-  const cores = parseCgroupQuota(files(CGROUP.v2Cpu.max))
+  const base = cgroupV2BasePath(files)
+  const readV2 = (file: string, fallback: string) => (base !== '/sys/fs/cgroup' ? files(`${base}/${file}`) : null) ?? files(fallback)
+  const usageMicros = parseStatValue(readV2('cpu.stat', CGROUP.v2Cpu.stat) ?? '', 'usage_usec')
+  const cores = parseCgroupQuota(readV2('cpu.max', CGROUP.v2Cpu.max))
   if (usageMicros === null || cores === null)
     return null
 

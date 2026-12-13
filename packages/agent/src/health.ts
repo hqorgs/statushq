@@ -1,5 +1,14 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import type { CpuSampler, FileReader, MemorySource } from './metrics'
 import { collect, cpuPercent, createCpuSampler, diskPercent, memory, systemFileReader } from './metrics'
+
+function secretsEqual(a: string | null, b: string): boolean {
+  if (!a)
+    return false
+  const ha = createHash('sha256').update(a).digest()
+  const hb = createHash('sha256').update(b).digest()
+  return timingSafeEqual(ha, hb)
+}
 
 /**
  * The pull side: expose an endpoint StatusHQ (or Oh Dear) polls.
@@ -123,7 +132,7 @@ export function cpuUsageCheck(options: { warning?: number, failure?: number, sam
     '%',
     { warning: options.warning ?? 75, failure: options.failure ?? 90 },
     'cpu_used_percentage',
-    'no previous sample to compare against yet — usage is a rate, so the first reading cannot report one',
+    'no previous sample to compare against yet, because usage is a rate and the first reading cannot report one',
   )
 }
 
@@ -162,7 +171,7 @@ export function createHealthHandler(options: { checks: Check[], secret?: string 
   return async (request: Request): Promise<Response> => {
     if (options.secret) {
       const presented = request.headers.get('oh-dear-health-check-secret')
-      if (presented !== options.secret)
+      if (!secretsEqual(presented, options.secret))
         return Response.json({ error: 'Invalid health check secret' }, { status: 403 })
     }
 

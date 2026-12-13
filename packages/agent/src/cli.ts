@@ -1,12 +1,13 @@
 #!/usr/bin/env node
+import { realpathSync } from 'node:fs'
+import { resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { resolve } from 'node:path'
 import { collect } from './metrics'
 import { metricsEndpoint, startReporter } from './reporter'
 
 /**
- * `statushq-agent` — the no-code path.
+ * `statushq-agent` - the no-code path.
  *
  * A Stacks app can import the library and push from its own scheduler, but a
  * plain box with cron should not have to write a sampler loop to report CPU.
@@ -14,7 +15,7 @@ import { metricsEndpoint, startReporter } from './reporter'
  * provider: install, set two variables, done.
  */
 
-const USAGE = `statushq-agent — report host metrics to StatusHQ
+const USAGE = `statushq-agent - report host metrics to StatusHQ
 
 Usage:
   statushq-agent report [options]     Take one sample and send it
@@ -46,6 +47,13 @@ export function parseArgs(argv: string[]): { command: string, flags: Flags } {
     const arg = rest[i]!
     if (!arg.startsWith('--'))
       continue
+
+    const eqIdx = arg.indexOf('=')
+    if (eqIdx > 2) {
+      const key = arg.slice(2, eqIdx)
+      flags[key] = arg.slice(eqIdx + 1)
+      continue
+    }
 
     const key = arg.slice(2)
     const next = rest[i + 1]
@@ -99,18 +107,26 @@ export async function run(argv: string[], env: Record<string, string | undefined
       host,
       mount,
       intervalMs: (Number.isFinite(seconds) && seconds > 0 ? seconds : 60) * 1000,
+      unref: false,
+      dryRun: Boolean(flags.dry),
     })
 
-    for (const signal of ['SIGINT', 'SIGTERM'] as const)
-      process.on(signal, () => { reporter.stop(); process.exit(0) })
-
-    // Resolves only on signal: watch is a foreground process by design, so a
-    // supervisor (systemd, pm2, a container) owns its lifecycle.
-    return await new Promise<number>(() => {})
+    // Resolve cleanly on SIGINT/SIGTERM while keeping the event loop alive via
+    // unref: false on the reporter interval (avoids Node.js exit code 13).
+    return await new Promise<number>((resolveExit) => {
+      const stop = () => {
+        reporter.stop()
+        process.off('SIGINT', stop)
+        process.off('SIGTERM', stop)
+        resolveExit(0)
+      }
+      process.on('SIGINT', stop)
+      process.on('SIGTERM', stop)
+    })
   }
 
   // One-shot: both CPU readings are taken here, a second apart. Fine for cron,
-  // wrong inside a server — that is what startReporter is for.
+  // wrong inside a server - that is what startReporter is for.
   const metrics = await collect({ mount })
   const payload = { ...metrics, ...(host === undefined ? {} : { host }) }
 
@@ -119,23 +135,39 @@ export async function run(argv: string[], env: Record<string, string | undefined
     return 0
   }
 
-  const response = await fetch(metricsEndpoint(url, token), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(10_000),
-  })
+  try {
+    const response = await fetch(metricsEndpoint(url, token), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    })
 
-  if (!response.ok) {
-    console.error(`Ingest responded ${response.status}: ${await response.text()}`)
+    if (!response.ok) {
+      const bodyText = await response.text().catch(() => '')
+      console.error(`Ingest responded ${response.status}: ${bodyText.slice(0, 300)}`)
+      return 1
+    }
+    await response.body?.cancel?.().catch(() => {})
+    return 0
+  }
+  catch (error) {
+    const msg = error instanceof Error ? error.message : String(error)
+    console.error(`Ingest request failed: ${msg.replaceAll(token, '[redacted]')}`)
     return 1
   }
-
-  return 0
 }
 
-const launchedAsScript = process.argv[1] !== undefined
-  && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+function isLaunchedAsScript(): boolean {
+  if (!process.argv[1])
+    return false
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+  }
+  catch {
+    return resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  }
+}
 
-if (import.meta.main || launchedAsScript)
+if (import.meta.main || isLaunchedAsScript())
   process.exit(await run(process.argv.slice(2)))

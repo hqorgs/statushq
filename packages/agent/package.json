@@ -1,7 +1,7 @@
 {
   "name": "@statushq/agent",
   "version": "0.1.0",
-  "description": "Report host metrics and application health to StatusHQ from any Bun or Node app — push, pull, or both.",
+  "description": "Report host metrics and application health to StatusHQ from any Bun or Node app: push, pull, or both.",
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",
