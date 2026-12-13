@@ -134,7 +134,7 @@ export async function legacyReceiveMetrics(request: any, monitor: any): Promise<
       incident_id: (incident as any).id,
       message: 'Agent metrics are being received again.',
       status: 'resolved',
-      posted_at: checkedAt,
+      postedAt: checkedAt,
     })
   }
 

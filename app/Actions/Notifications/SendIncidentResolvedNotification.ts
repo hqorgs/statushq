@@ -39,7 +39,6 @@ export default eventAction({
     }
 
     const attachments = await MonitorNotificationChannel.where('monitor_id', monitor.id).get()
-    if (attachments.length === 0) return
 
     const subject = `✅ ${monitor.name} has recovered`
     const message = `${monitor.url} is passing its ${monitor.type} check again.`

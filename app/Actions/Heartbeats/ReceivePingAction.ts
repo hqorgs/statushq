@@ -1,7 +1,7 @@
 import { Action } from '@stacksjs/actions'
 import { response } from '@stacksjs/router'
 import { isPingKind, runDurationSeconds } from '../../lib/heartbeat'
-import { openIncident } from '../../lib/maintenance'
+import { isMonitorInMaintenance, openIncident } from '../../lib/maintenance'
 import HeartbeatMonitor from '../../Models/HeartbeatMonitor'
 import Incident from '../../Models/Incident'
 import IncidentUpdate from '../../Models/IncidentUpdate'
@@ -53,7 +53,7 @@ export default new Action({
 
     if (kind === 'fail') {
       await heartbeat.update({ last_fail_at: now })
-      if (monitor && monitor.status !== 'down') {
+      if (monitor && monitor.enabled && monitor.status !== 'down' && !(await isMonitorInMaintenance(monitor.id))) {
         await monitor.update({ status: 'down', last_checked_at: now })
         void broadcastMonitorUpdate(monitor.id)
         await openIncident({
@@ -67,27 +67,36 @@ export default new Action({
       return { success: true, recorded: 'fail' }
     }
 
-    // Success ping: stamp the arrival, measure duration against any open run,
-    // and recover the monitor if it was down.
+    // Success ping: stamp the arrival, measure duration only if a /start ping
+    // arrived AFTER the previous success ping (otherwise duration would measure
+    // against a stale run), and mark/recover the monitor.
     const startedAtMs = heartbeat.last_started_at ? Date.parse(heartbeat.last_started_at) : null
-    const duration = runDurationSeconds(Number.isFinite(startedAtMs as number) ? startedAtMs : null, Date.parse(now))
+    const prevPingAtMs = heartbeat.last_ping_at ? Date.parse(heartbeat.last_ping_at) : null
+    const hasFreshStart = startedAtMs != null && Number.isFinite(startedAtMs)
+      && (prevPingAtMs == null || !Number.isFinite(prevPingAtMs) || startedAtMs > prevPingAtMs)
+    const duration = hasFreshStart ? runDurationSeconds(startedAtMs, Date.parse(now)) : null
     await heartbeat.update(duration == null ? { last_ping_at: now } : { last_ping_at: now, last_duration_seconds: duration })
 
-    if (monitor && monitor.status === 'down') {
+    if (monitor) {
+      const wasDown = monitor.status === 'down'
+      const statusChanged = monitor.status !== 'up'
       await monitor.update({ status: 'up', last_checked_at: now })
-      void broadcastMonitorUpdate(monitor.id)
-      const open = await Incident.where('monitor_id', monitor.id)
-        .where('status', '!=', 'resolved')
-        .orderByDesc('created_at')
-        .first()
-      if (open) {
-        await open.update({ status: 'resolved', resolved_at: now })
-        await IncidentUpdate.create({
-          incident_id: open.id,
-          message: 'Scheduled task checked in again - monitor recovered.',
-          status: 'resolved',
-          postedAt: now,
-        })
+      if (statusChanged)
+        void broadcastMonitorUpdate(monitor.id)
+      if (wasDown) {
+        const openIncidents = await Incident.where('monitor_id', monitor.id)
+          .where('status', '!=', 'resolved')
+          .orderByDesc('id')
+          .get()
+        for (const open of openIncidents) {
+          await open.update({ status: 'resolved', resolved_at: now })
+          await IncidentUpdate.create({
+            incident_id: open.id,
+            message: 'Scheduled task checked in again - monitor recovered.',
+            status: 'resolved',
+            postedAt: now,
+          })
+        }
       }
     }
 

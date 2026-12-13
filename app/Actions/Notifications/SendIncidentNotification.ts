@@ -47,7 +47,6 @@ export default eventAction({
     }
 
     const attachments = await MonitorNotificationChannel.where('monitor_id', monitor.id).get()
-    if (attachments.length === 0) return
 
     // Not every incident is an outage. Blocklist listings, broken links,
     // slowdowns, score drops and host resource breaches are "issues"

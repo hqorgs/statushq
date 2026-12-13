@@ -64,8 +64,9 @@ export function expandWindowIntervals(
   const intervals: Interval[] = []
   try {
     // Scan from just before the earliest occurrence that could still cover
-    // fromMs (one that began up to `duration` earlier).
-    let cursor = fromMs - duration - 1
+    // fromMs, clamped to the window's own starts_at anchor so a future
+    // recurring window never suppresses checks before it begins.
+    let cursor = Math.max(fromMs - duration - 1, startMs - 1)
     for (let i = 0; i < MAX_OCCURRENCES; i++) {
       const next = parseCron(cron, cursor)
       if (!next)

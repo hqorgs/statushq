@@ -6,7 +6,7 @@ import { db } from '@stacksjs/database'
 
 /** Generate a 256-bit URL-safe CSPRNG secret token (pingToken, metricsToken, unsubscribeToken). */
 export function generateSecretToken(): string {
-  return randomBytes(32).toString('base64url')
+  return randomBytes(32).toString('hex')
 }
 
 /** Short SHA-256 version fingerprint for password-hash rotation invalidation. */

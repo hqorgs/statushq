@@ -7,6 +7,8 @@ import { openIncident } from '../lib/maintenance'
 import { channelFiresFor } from '../lib/notificationSeverity'
 import CheckResult from '../Models/CheckResult'
 import DomainRegistration from '../Models/DomainRegistration'
+import Incident from '../Models/Incident'
+import IncidentUpdate from '../Models/IncidentUpdate'
 import Monitor from '../Models/Monitor'
 import MonitorNotificationChannel from '../Models/MonitorNotificationChannel'
 import SendNotification from './SendNotification'
@@ -158,57 +160,85 @@ export default new Job({
       return
     }
 
-    // Fetch the previous record before writing the new one — it anchors the
+    // Fetch the previous record before writing the new one - it anchors the
     // once-per-threshold warning dedup below.
-    const previous = await DomainRegistration.where('monitor_id', monitor.id).orderByDesc('created_at').first()
+    const previous = await DomainRegistration.where('monitor_id', monitor.id).orderByDesc('id').first()
+
+    const registeredDate = registeredRaw ? parseWhoisDate(registeredRaw) : null
+    const registeredIso = registeredDate && !Number.isNaN(registeredDate.getTime()) ? registeredDate.toISOString() : undefined
 
     await DomainRegistration.create({
       monitor_id: monitor.id,
       registrar: registrar ?? 'Unknown',
-      registeredAt: registeredRaw ? parseWhoisDate(registeredRaw).toISOString() : undefined,
+      registeredAt: registeredIso,
       expiresAt: expiresAt.toISOString(),
       lastCheckedAt: checkedAt,
     })
 
     const daysUntilExpiry = Math.floor((expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
 
-    if (daysUntilExpiry < 0) {
-      await openIncident({
-        monitor_id: monitor.id,
-        started_at: checkedAt,
-        cause: `Domain ${domain} registration expired ${Math.abs(daysUntilExpiry)} day(s) ago`,
-        status: 'investigating',
-        impacted_checks: JSON.stringify([{ type: 'domain', daysUntilExpiry }]),
+    const openDomainIncidents = (await Incident.where('monitor_id', monitor.id).where('status', '!=', 'resolved').get())
+      .filter((incident: any) => {
+        try {
+          const impacted = JSON.parse(incident.impacted_checks || '[]')
+          return Array.isArray(impacted) && impacted.some((entry: any) => entry?.type === 'domain')
+        }
+        catch {
+          return false
+        }
       })
+
+    if (daysUntilExpiry < 0) {
+      if (openDomainIncidents.length === 0) {
+        await openIncident({
+          monitor_id: monitor.id,
+          started_at: checkedAt,
+          cause: `Domain ${domain} registration has expired (expired on ${expiresAt.toISOString().slice(0, 10)})`,
+          status: 'investigating',
+          impacted_checks: JSON.stringify([{ type: 'domain', daysUntilExpiry }]),
+        })
+      }
       log.warn(`[job] RunDomainCheck: ${domain} registration EXPIRED`)
     }
-    else if (WARNING_THRESHOLDS_DAYS.some(days => daysUntilExpiry <= days)) {
-      // Notify channels once per threshold crossing (30/14/7/1 days), not on
-      // every check. A renewal pushes expiry out, so previousThreshold simply
-      // stops matching and no further warnings fire.
-      const threshold = crossedThreshold(daysUntilExpiry)
-      const previousDaysUntilExpiry = previous
-        ? Math.floor((new Date(previous.expires_at).getTime() - new Date(previous.last_checked_at || previous.created_at).getTime()) / (1000 * 60 * 60 * 24))
-        : null
-      const previousThreshold = previousDaysUntilExpiry === null ? null : crossedThreshold(previousDaysUntilExpiry)
-
-      if (threshold !== null && threshold !== previousThreshold) {
-        // Domain-expiry warnings are soft "issue" events, so only channels that
-        // fire on issues (or both) hear them - a down-only pager stays quiet.
-        const attachments = (await MonitorNotificationChannel.where('monitor_id', monitor.id).get())
-          .filter(attachment => channelFiresFor(attachment.fires_on, 'issue'))
-        for (const attachment of attachments) {
-          await SendNotification.dispatch({
-            channelId: attachment.notification_channel_id,
-            subject: `⚠️ ${monitor.name}: domain expires in ${daysUntilExpiry} day(s)`,
-            message: `The registration for ${domain} expires on ${expiresAt.toISOString().slice(0, 10)}. Renew it with your registrar to keep the domain.`,
-            severity: 'warning',
-          })
-        }
-        log.warn(`[job] RunDomainCheck: ${domain} registration expires in ${daysUntilExpiry} day(s) — notified ${attachments.length} channel(s)`)
+    else {
+      for (const incident of openDomainIncidents) {
+        await (incident as any).update({ status: 'resolved', resolved_at: checkedAt })
+        await IncidentUpdate.create({
+          incident_id: incident.id,
+          message: `Domain ${domain} registration is active again (expires on ${expiresAt.toISOString().slice(0, 10)}).`,
+          status: 'resolved',
+          postedAt: checkedAt,
+        })
       }
-      else {
-        log.warn(`[job] RunDomainCheck: ${domain} registration expires in ${daysUntilExpiry} day(s)`)
+
+      if (WARNING_THRESHOLDS_DAYS.some(days => daysUntilExpiry <= days)) {
+        // Notify channels once per threshold crossing (30/14/7/1 days), not on
+        // every check. A renewal pushes expiry out, so previousThreshold simply
+        // stops matching and no further warnings fire.
+        const threshold = crossedThreshold(daysUntilExpiry)
+        const previousDaysUntilExpiry = previous
+          ? Math.floor((new Date(previous.expires_at).getTime() - new Date(previous.last_checked_at || previous.created_at).getTime()) / (1000 * 60 * 60 * 24))
+          : null
+        const previousThreshold = previousDaysUntilExpiry === null ? null : crossedThreshold(previousDaysUntilExpiry)
+
+        if (threshold !== null && threshold !== previousThreshold) {
+          // Domain-expiry warnings are soft "issue" events, so only channels that
+          // fire on issues (or both) hear them - a down-only pager stays quiet.
+          const attachments = (await MonitorNotificationChannel.where('monitor_id', monitor.id).get())
+            .filter(attachment => channelFiresFor(attachment.fires_on, 'issue'))
+          for (const attachment of attachments) {
+            await SendNotification.dispatch({
+              channelId: attachment.notification_channel_id,
+              subject: `⚠️ ${monitor.name}: domain expires in ${daysUntilExpiry} day(s)`,
+              message: `The registration for ${domain} expires on ${expiresAt.toISOString().slice(0, 10)}. Renew it with your registrar to keep the domain.`,
+              severity: 'warning',
+            })
+          }
+          log.warn(`[job] RunDomainCheck: ${domain} registration expires in ${daysUntilExpiry} day(s) - notified ${attachments.length} channel(s)`)
+        }
+        else {
+          log.warn(`[job] RunDomainCheck: ${domain} registration expires in ${daysUntilExpiry} day(s)`)
+        }
       }
     }
 

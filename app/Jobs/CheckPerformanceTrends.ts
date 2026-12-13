@@ -35,6 +35,8 @@ function percentile(sorted: number[], p: number): number {
  * thresholds differ on purpose — see RECOVERY_MULTIPLIER. Informational
  * ('monitoring'), not a declared outage — the monitor may well still be 'up'.
  */
+const PERFORMANCE_MONITOR_TYPES = ['uptime', 'performance', 'health', 'ping', 'tcp_port'] as const
+
 export default new Job({
   name: 'CheckPerformanceTrends',
   description: 'Detect response-time degradation across monitors',
@@ -43,7 +45,9 @@ export default new Job({
   timeout: 60,
 
   async handle() {
-    const monitors = await Monitor.where('enabled', true).get()
+    const monitors = await Monitor.where('enabled', true)
+      .whereIn('type', [...PERFORMANCE_MONITOR_TYPES])
+      .get()
     const now = Date.now()
     const nowIso = new Date(now).toISOString()
     const oneHourAgo = new Date(now - 60 * 60 * 1000).toISOString()
@@ -57,6 +61,7 @@ export default new Job({
       const recent = await db.selectFrom('check_results')
         .select(['response_time_ms'])
         .where('monitor_id', '=', monitor.id)
+        .where('status', '!=', 'down')
         .where('checked_at', '>=', oneHourAgo)
         .where('checked_at', '<=', nowIso)
         .execute() as Array<{ response_time_ms: number | null }>
@@ -66,6 +71,7 @@ export default new Job({
       const baseline = await db.selectFrom('check_results')
         .select(['response_time_ms'])
         .where('monitor_id', '=', monitor.id)
+        .where('status', '!=', 'down')
         .where('checked_at', '>=', sevenDaysAgo)
         .where('checked_at', '<=', oneHourAgo)
         .execute() as Array<{ response_time_ms: number | null }>
@@ -115,7 +121,7 @@ export default new Job({
           await (incident as any).update({ status: 'resolved', resolved_at: resolvedAt })
           await IncidentUpdate.create({
             incident_id: incident.id,
-            message: `Response time recovered — p95 over the last hour (${recentP95}ms) is back within ${RECOVERY_MULTIPLIER}x the 7-day baseline (${baselineP95}ms).`,
+            message: `Response time recovered - p95 over the last hour (${recentP95}ms) is back within ${RECOVERY_MULTIPLIER}x the 7-day baseline (${baselineP95}ms).`,
             status: 'resolved',
             postedAt: resolvedAt,
           })

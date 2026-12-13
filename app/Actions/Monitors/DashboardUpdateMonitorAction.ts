@@ -85,22 +85,45 @@ export default new Action({
     if (parsed.values.check_interval_seconds < limits.checkIntervalFloorSeconds)
       return back(`?error=plan_interval&floor=${limits.checkIntervalFloorSeconds}`)
 
+    // Preserve unmanaged config keys (e.g. routeSuite, healthRequiredChecks,
+    // maxBackoffMultiplier, metrics thresholds) that the dashboard form does not edit.
+    const FORM_MANAGED_CONFIG_KEYS = new Set([
+      'port', 'path', 'healthSecret', 'healthMaxAgeSeconds',
+      'pingCount', 'packetLossThresholdPercent', 'fullScan', 'expectedPorts',
+      'alertOnFingerprintChange', 'origin_ip', 'device',
+      'method', 'headers', 'body', 'expectedStatus', 'latencyThresholdMs',
+    ])
+    let mergedConfig = parsed.values.config
+    try {
+      const existingCfg = monitor.config ? JSON.parse(monitor.config) : {}
+      const nextCfg = JSON.parse(parsed.values.config)
+      if (existingCfg && typeof existingCfg === 'object' && !Array.isArray(existingCfg)) {
+        for (const [k, v] of Object.entries(existingCfg)) {
+          if (!FORM_MANAGED_CONFIG_KEYS.has(k) && !(k in nextCfg))
+            nextCfg[k] = v
+        }
+        mergedConfig = JSON.stringify(nextCfg)
+      }
+    }
+    catch {}
+
     await monitor.update({
       name: parsed.values.name,
       url: parsed.values.url,
       type: parsed.values.type,
       enabled: parsed.values.enabled,
       check_interval_seconds: parsed.values.check_interval_seconds,
-      config: parsed.values.config,
+      config: mergedConfig,
       // Never touches an existing monitors.metrics_token in either direction.
       // It never cleared one, and it no longer sets one.
       server_id: serverId,
     })
 
     // Keep the heartbeat row in step with the monitor's type: switching TO
-    // cron needs one (without it the monitor can never alert), and an
-    // existing one is updated in place so its ping token - which the
-    // operator may already have wired into a cron job - survives the edit.
+    // cron needs one (without it the monitor can never alert), switching AWAY
+    // from cron removes any stale heartbeat row so CheckOverdueHeartbeats won't
+    // keep alerting on an orphaned row, and an existing one is updated in place
+    // so its ping token survives the edit.
     if (parsed.values.type === 'cron' && parsed.heartbeat) {
       const existing = await HeartbeatMonitor.where('monitor_id', monitorId).first()
       if (existing) {
@@ -119,6 +142,11 @@ export default new Action({
           cronExpression: parsed.heartbeat.cron_expression,
         })
       }
+    }
+    else {
+      const staleHeartbeats = await HeartbeatMonitor.where('monitor_id', monitorId).get()
+      for (const hb of staleHeartbeats)
+        await hb.delete()
     }
 
     return back('?saved=1')

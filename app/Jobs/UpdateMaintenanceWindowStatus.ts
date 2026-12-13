@@ -47,12 +47,14 @@ export default new Job({
         continue
       }
 
-      if (window.status === 'scheduled' && now >= new Date(window.starts_at).getTime()) {
-        await window.update({ status: 'active' })
+      const startsAtMs = new Date(window.starts_at).getTime()
+      const endsAtMs = new Date(window.ends_at).getTime()
+      if (Number.isFinite(endsAtMs) && now >= endsAtMs) {
+        await window.update({ status: 'completed' })
         transitioned++
       }
-      else if (window.status === 'active' && now >= new Date(window.ends_at).getTime()) {
-        await window.update({ status: 'completed' })
+      else if (window.status === 'scheduled' && Number.isFinite(startsAtMs) && now >= startsAtMs) {
+        await window.update({ status: 'active' })
         transitioned++
       }
     }

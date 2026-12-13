@@ -6,6 +6,7 @@ import { Job } from '@stacksjs/queue'
 import CheckResult from '../Models/CheckResult'
 import DnsSnapshot from '../Models/DnsSnapshot'
 import Incident from '../Models/Incident'
+import IncidentUpdate from '../Models/IncidentUpdate'
 import { openIncident } from '../lib/maintenance'
 import Monitor from '../Models/Monitor'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
@@ -172,6 +173,40 @@ export default new Job({
         ? `Snapshotted ${recordTypesResolved} record type(s), changed: ${changedTypes.join(', ')}`
         : `Snapshotted ${recordTypesResolved} record type(s)`
       : `DNS resolution failed for ${hostname}: no record types resolved`
+
+    const resolutionIncidents = (await Incident.where('monitor_id', monitor.id).where('status', '!=', 'resolved').get())
+      .filter((incident: any) => {
+        try {
+          const impacted = JSON.parse(incident.impacted_checks || '[]')
+          return Array.isArray(impacted) && impacted.some((entry: any) => entry?.type === 'dns' && entry?.reason === 'resolution_failed')
+        }
+        catch {
+          return false
+        }
+      })
+
+    if (status === 'down') {
+      if (resolutionIncidents.length === 0) {
+        await openIncident({
+          monitor_id: monitor.id,
+          started_at: checkedAt,
+          cause: `DNS resolution failed for ${hostname}: no record types resolved`,
+          status: 'investigating',
+          impacted_checks: JSON.stringify([{ type: 'dns', reason: 'resolution_failed', hostname }]),
+        })
+      }
+    }
+    else {
+      for (const incident of resolutionIncidents) {
+        await (incident as any).update({ status: 'resolved', resolved_at: checkedAt })
+        await IncidentUpdate.create({
+          incident_id: incident.id,
+          message: `DNS resolution recovered for ${hostname} (${recordTypesResolved} record type(s) resolved).`,
+          status: 'resolved',
+          postedAt: checkedAt,
+        })
+      }
+    }
 
     await CheckResult.create({
       monitor_id: monitor.id,

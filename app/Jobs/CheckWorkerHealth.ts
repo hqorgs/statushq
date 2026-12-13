@@ -43,7 +43,8 @@ export default new Job({
     // their status page hasn't moved.
     const staleAfterMs = Math.max(shortestIntervalSeconds * 3, 600) * 1000
 
-    const latest = await CheckResult.orderByDesc('checked_at').first()
+    const localRegion = process.env.WORKER_REGION || 'default'
+    const latest = await CheckResult.where('region', localRegion).orderByDesc('checked_at').first()
     const latestAt = latest ? new Date(latest.checked_at).getTime() : 0
     const staleMs = Date.now() - latestAt
     const healthy = staleMs < staleAfterMs

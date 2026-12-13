@@ -1,7 +1,7 @@
 import { log } from '@stacksjs/logging'
 import { Job } from '@stacksjs/queue'
 import { evaluateHeartbeat } from '../lib/heartbeat'
-import { openIncident } from '../lib/maintenance'
+import { isMonitorInMaintenance, openIncident } from '../lib/maintenance'
 import HeartbeatMonitor from '../Models/HeartbeatMonitor'
 import Monitor from '../Models/Monitor'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
@@ -39,7 +39,9 @@ export default new Job({
         continue
 
       const monitor = await Monitor.find(heartbeat.monitor_id)
-      if (!monitor || monitor.status === 'down')
+      if (!monitor || !monitor.enabled || monitor.status === 'down')
+        continue
+      if (await isMonitorInMaintenance(monitor.id, now))
         continue
 
       const checkedAt = new Date().toISOString()
