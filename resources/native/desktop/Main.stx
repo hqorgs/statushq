@@ -80,8 +80,18 @@ const connectCode = state('')
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const profileName = derived(() => profile()?.name || 'StatusHQ Workspace')
-const quickProfiles = derived(() => profiles().slice(0, 5))
-const extraProfileCount = derived(() => Math.max(0, profiles().length - 5))
+const switcherOpen = state(false)
+const projectSearch = state('')
+const filteredProfiles = derived(() => {
+  const q = projectSearch().trim().toLowerCase()
+  const list = profiles()
+  if (!q)
+    return list
+  return list.filter((item) => {
+    const hay = `${item.name || ''} ${(item as any).project || ''} ${(item as any).siteId || ''} ${item.url || ''} ${sourceLabel(item.source)}`.toLowerCase()
+    return hay.includes(q)
+  })
+})
 const profileHost = derived(() => {
   const p = profile()
   return p ? (p.localPath || p.url.replace(/^https?:\/\//, '')) : 'Sign in to sync StatusHQ'
@@ -283,6 +293,17 @@ async function syncAndRefresh(forceRescan = false): Promise<void> {
     monitors.set([])
 }
 
+function toggleSwitcher(): void {
+  if (profiles().length === 0) {
+    openSettings('workspaces')
+    return
+  }
+  const next = !switcherOpen()
+  switcherOpen.set(next)
+  if (!next)
+    projectSearch.set('')
+}
+
 function chooseProfile(id: string): void {
   const picked = selectProfile(id)
   if (!picked)
@@ -290,6 +311,8 @@ function chooseProfile(id: string): void {
   profile.set(picked)
   profiles.set(loadProfiles().profiles)
   selectedMonitor.set(null)
+  switcherOpen.set(false)
+  projectSearch.set('')
   void refresh()
 }
 
@@ -340,13 +363,75 @@ onMount(() => {
 
 <View class="flex-1 flex-row" :style="rootCanvasStyle()" testID="statushq-main">
   <!-- Multi-Color Sidebar (each page has its own distinct accent & backdrop color) -->
-  <View class="w-[220px] shrink-0 flex-col justify-between pt-[48px] pb-[14px] px-[12px]">
+  <View class="w-[220px] shrink-0 flex-col justify-between pt-[46px] pb-[14px] px-[12px]">
     <View class="flex-col">
+      <!-- Top-Left Switcher -->
+      <View class="flex-col mb-[10px]">
+        <Pressable
+          testID="project-switcher"
+          class="flex-row items-center gap-[8px] h-[36px] px-[10px] rounded-[10px] border"
+          style="background-color: #ffffff1c; border-color: #ffffff2e"
+          @click="toggleSwitcher()"
+        >
+          <View class="w-[20px] h-[20px] rounded-[6px] items-center justify-center" style="background-color: #ffffff26">
+            <Icon symbol="folder.fill" class="w-[11px] h-[11px]" style="color: #ffffff" />
+          </View>
+          <Text class="flex-1 text-[12px] font-semibold" style="color: #ffffff" :numberOfLines="1" :text="profile() ? profileName() : 'Connect Project'" />
+          <Icon :symbol="switcherOpen() ? 'chevron.up' : 'chevron.up.chevron.down'" class="w-[10px] h-[10px]" style="color: #ffffffbf" />
+        </Pressable>
+
+        <!-- Searchable Switcher Popover Panel -->
+        <View :if="switcherOpen()" testID="project-switcher-panel" class="flex-col mt-[6px] p-[8px] rounded-[12px] border" style="background-color: #0000004d; border-color: #ffffff30">
+          <View class="flex-row items-center gap-[6px] h-[30px] px-[8px] rounded-[8px] border" style="background-color: #ffffff1a; border-color: #ffffff2e">
+            <Icon symbol="magnifyingglass" class="w-[11px] h-[11px]" style="color: #ffffffb8" />
+            <TextInput
+              testID="project-switcher-input"
+              class="flex-1 h-[18px] text-[12px]"
+              style="color: #ffffff"
+              :bordered="false"
+              placeholder="Switch project..."
+              :value="projectSearch()"
+              @input="projectSearch.set(readEventText($event))"
+            />
+          </View>
+
+          <ScrollView class="mt-[6px]" :style="'height: ' + Math.min(200, Math.max(36, filteredProfiles().length * 32)) + 'px'">
+            <View class="flex-col gap-[2px]">
+              <Pressable
+                :for="item in filteredProfiles()"
+                :key="item.id"
+                class="flex-row items-center gap-[8px] h-[30px] px-[8px] rounded-[7px]"
+                :style="profile()?.id === item.id ? 'background-color: #ffffff28' : 'background-color: transparent'"
+                @click="chooseProfile(item.id)"
+              >
+                <Icon :if="profile()?.id === item.id" symbol="checkmark" class="w-[10px] h-[10px]" style="color: #ffffff" />
+                <View :if="profile()?.id !== item.id" class="w-[10px] items-center justify-center">
+                  <View class="w-[5px] h-[5px] rounded-full" style="background-color: #ffffff4d" />
+                </View>
+                <Text class="flex-1 text-[12px] font-medium" :style="profile()?.id === item.id ? 'color: #ffffff' : 'color: #ffffffd6'" :numberOfLines="1" :text="item.name" />
+                <Text class="text-[9px] font-semibold" style="color: #ffffff85" :text="sourceLabel(item.source)" />
+              </Pressable>
+              <View :if="filteredProfiles().length === 0" class="h-[34px] items-center justify-center">
+                <Text class="text-[11px]" style="color: #ffffff99" :text="'No matching projects'" />
+              </View>
+            </View>
+          </ScrollView>
+
+          <View class="h-[1px] my-[6px]" style="background-color: #ffffff22" />
+          <Pressable
+            class="flex-row items-center gap-[6px] h-[28px] px-[8px] rounded-[7px]"
+            @click="switcherOpen.set(false); projectSearch.set(''); openSettings('workspaces')"
+          >
+            <Icon symbol="gearshape" class="w-[11px] h-[11px]" style="color: #ffffffb8" />
+            <Text class="text-[11px] font-medium" style="color: #ffffffd6" :text="'Manage Projects…'" />
+          </Pressable>
+        </View>
+      </View>
       <Pressable
         testID="nav-overview"
         class="flex-row items-center gap-[10px] h-[40px] px-[10px] rounded-[10px]"
         :style="activeSection() === 'overview' ? 'background-color: #ffffff2e' : 'background-color: transparent'"
-        @click="activeSection.set('overview')"
+        @click="switcherOpen.set(false); activeSection.set('overview')"
       >
         <View class="w-[28px] h-[28px] rounded-[8px] items-center justify-center bg-gradient-to-br from-[#34d399] to-[#059669] shadow-sm">
           <Icon symbol="sparkles" class="w-[14px] h-[14px]" style="color: #ffffff" />
@@ -361,7 +446,7 @@ onMount(() => {
           testID="nav-monitors"
           class="flex-row items-center gap-[10px] h-[40px] px-[10px] rounded-[10px]"
           :style="activeSection() === 'monitors' ? 'background-color: #ffffff2e' : 'background-color: transparent'"
-          @click="activeSection.set('monitors')"
+          @click="switcherOpen.set(false); activeSection.set('monitors')"
         >
           <View class="w-[28px] h-[28px] rounded-[8px] items-center justify-center bg-gradient-to-br from-[#22d3ee] to-[#0891b2] shadow-sm">
             <Icon symbol="waveform.path.ecg" class="w-[14px] h-[14px]" style="color: #ffffff" />
@@ -376,7 +461,7 @@ onMount(() => {
           testID="nav-incidents"
           class="flex-row items-center gap-[10px] h-[40px] px-[10px] rounded-[10px]"
           :style="activeSection() === 'incidents' ? 'background-color: #ffffff2e' : 'background-color: transparent'"
-          @click="activeSection.set('incidents')"
+          @click="switcherOpen.set(false); activeSection.set('incidents')"
         >
           <View class="w-[28px] h-[28px] rounded-[8px] items-center justify-center bg-gradient-to-br from-[#fb7185] to-[#e11d48] shadow-sm">
             <Icon symbol="bell.badge.fill" class="w-[14px] h-[14px]" style="color: #ffffff" />
@@ -391,40 +476,12 @@ onMount(() => {
           testID="nav-quotas"
           class="flex-row items-center gap-[10px] h-[40px] px-[10px] rounded-[10px]"
           :style="activeSection() === 'quotas' ? 'background-color: #ffffff2e' : 'background-color: transparent'"
-          @click="activeSection.set('quotas')"
+          @click="switcherOpen.set(false); activeSection.set('quotas')"
         >
           <View class="w-[28px] h-[28px] rounded-[8px] items-center justify-center bg-gradient-to-br from-[#818cf8] to-[#4f46e5] shadow-sm">
             <Icon symbol="gauge.with.dots.needle.67percent" class="w-[14px] h-[14px]" style="color: #ffffff" />
           </View>
           <Text class="flex-1 text-[13px] font-medium" style="color: #ffffff" :text="'Quotas'" />
-        </Pressable>
-      </View>
-      <!-- Auto-discovered Local Projects Quick Switcher -->
-      <View :if="profiles().length > 1" class="flex-col gap-[2px] mt-[14px]">
-        <View class="flex-row items-center justify-between px-[8px] pb-[4px]">
-          <Text class="text-[10px] font-bold tracking-wider" style="color: #ffffff80" :text="'PROJECTS'" />
-          <Pressable @click="openSettings('workspaces')">
-            <Text class="text-[10px] font-semibold" style="color: #ffffffa8" :text="String(profiles().length)" />
-          </Pressable>
-        </View>
-        <Pressable
-          :for="item in quickProfiles()"
-          :key="item.id"
-          class="flex-row items-center gap-[8px] h-[28px] px-[8px] rounded-[7px]"
-          :style="profile()?.id === item.id ? 'background-color: #ffffff26' : 'background-color: transparent'"
-          @click="chooseProfile(item.id)"
-        >
-          <View class="w-[6px] h-[6px] rounded-full" :style="profile()?.id === item.id ? 'background-color: #ffffff' : 'background-color: #ffffff44'" />
-          <Text class="flex-1 text-[12px] font-medium" :style="profile()?.id === item.id ? 'color: #ffffff' : 'color: #ffffffc8'" :numberOfLines="1" :text="item.name" />
-          <Text class="text-[9px] font-semibold" style="color: #ffffff80" :text="sourceLabel(item.source)" />
-        </Pressable>
-        <Pressable
-          :if="extraProfileCount() > 0"
-          class="flex-row items-center gap-[6px] h-[26px] px-[8px] rounded-[7px]"
-          @click="openSettings('workspaces')"
-        >
-          <Icon symbol="ellipsis.circle" class="w-[11px] h-[11px]" style="color: #ffffff88" />
-          <Text class="text-[11px] font-medium" style="color: #ffffff99" :text="'+' + extraProfileCount() + ' more in Settings'" />
         </Pressable>
       </View>
     </View>
@@ -535,7 +592,7 @@ onMount(() => {
           </View>
 
           <View class="flex-row gap-[14px] pt-[8px]">
-            <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff12; border-color: #ffffff22" @click="activeSection.set('monitors')">
+            <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff12; border-color: #ffffff22" @click="switcherOpen.set(false); activeSection.set('monitors')">
               <View class="flex-row items-center justify-between">
                 <Text class="text-[13px] font-semibold" style="color: #ffffff" :text="'Endpoint Monitors'" />
                 <View class="w-[36px] h-[36px] rounded-full items-center justify-center bg-gradient-to-br from-[#22d3ee] to-[#0891b2]">
@@ -545,7 +602,7 @@ onMount(() => {
               <Text class="text-[12px] pt-[12px]" style="color: #ffffffb8" :text="'Inspect live endpoint health, uptime percentages, and response latency.'" />
             </Pressable>
 
-            <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff12; border-color: #ffffff22" @click="activeSection.set('incidents')">
+            <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff12; border-color: #ffffff22" @click="switcherOpen.set(false); activeSection.set('incidents')">
               <View class="flex-row items-center justify-between">
                 <Text class="text-[13px] font-semibold" style="color: #ffffff" :text="'Incident Feed'" />
                 <View class="w-[36px] h-[36px] rounded-full items-center justify-center bg-gradient-to-br from-[#fb7185] to-[#e11d48]">
@@ -555,7 +612,7 @@ onMount(() => {
               <Text class="text-[12px] pt-[12px]" style="color: #ffffffb8" :text="'Track ongoing outages, root causes, and resolution history in real time.'" />
             </Pressable>
 
-            <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff12; border-color: #ffffff22" @click="activeSection.set('quotas')">
+            <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff12; border-color: #ffffff22" @click="switcherOpen.set(false); activeSection.set('quotas')">
               <View class="flex-row items-center justify-between">
                 <Text class="text-[13px] font-semibold" style="color: #ffffff" :text="'Plan Quotas'" />
                 <View class="w-[36px] h-[36px] rounded-full items-center justify-center bg-gradient-to-br from-[#818cf8] to-[#4f46e5]">
@@ -592,7 +649,7 @@ onMount(() => {
                 </View>
               </View>
               <View class="flex-row items-center gap-[10px] pt-[4px]">
-                <Pressable class="flex-row items-center justify-center gap-[6px] h-[34px] px-[16px] rounded-full" style="background-color: #ffffff" @click="activeSection.set('monitors')">
+                <Pressable class="flex-row items-center justify-center gap-[6px] h-[34px] px-[16px] rounded-full" style="background-color: #ffffff" @click="switcherOpen.set(false); activeSection.set('monitors')">
                   <Icon symbol="waveform.path.ecg" class="w-[13px] h-[13px]" style="color: #064e3b" />
                   <Text class="text-[12px] font-bold text-center" style="color: #064e3b" :text="'Inspect Monitors'" />
                 </Pressable>
@@ -629,7 +686,7 @@ onMount(() => {
                 </View>
               </Pressable>
 
-              <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff14; border-color: #ffffff24" @click="activeSection.set('incidents')">
+              <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff14; border-color: #ffffff24" @click="switcherOpen.set(false); activeSection.set('incidents')">
                 <View class="flex-row items-center justify-between">
                   <View class="flex-row items-center gap-[8px]">
                     <View class="w-[24px] h-[24px] rounded-[7px] items-center justify-center bg-gradient-to-br from-[#fb7185] to-[#e11d48]">
@@ -654,7 +711,7 @@ onMount(() => {
             </View>
 
             <View class="flex-row gap-[14px]">
-              <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff14; border-color: #ffffff24" @click="activeSection.set('monitors')">
+              <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff14; border-color: #ffffff24" @click="switcherOpen.set(false); activeSection.set('monitors')">
                 <View class="flex-row items-center justify-between">
                   <View class="flex-row items-center gap-[8px]">
                     <View class="w-[24px] h-[24px] rounded-[7px] items-center justify-center bg-gradient-to-br from-[#fbbf24] to-[#d97706]">
@@ -677,7 +734,7 @@ onMount(() => {
                 </View>
               </Pressable>
 
-              <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff14; border-color: #ffffff24" @click="activeSection.set('quotas')">
+              <Pressable class="flex-1 flex-col justify-between p-[18px] rounded-[18px] border" style="background-color: #ffffff14; border-color: #ffffff24" @click="switcherOpen.set(false); activeSection.set('quotas')">
                 <View class="flex-row items-center justify-between">
                   <View class="flex-row items-center gap-[8px]">
                     <View class="w-[24px] h-[24px] rounded-[7px] items-center justify-center bg-gradient-to-br from-[#818cf8] to-[#4f46e5]">
@@ -705,7 +762,7 @@ onMount(() => {
           <View class="flex-col gap-[8px] p-[18px] rounded-[18px] border" style="background-color: #ffffff12; border-color: #ffffff22">
             <View class="flex-row items-center justify-between pb-[4px]">
               <Text class="text-[14px] font-semibold" style="color: #ffffff" :text="'Monitored Endpoints'" />
-              <Pressable class="h-[24px] px-[12px] rounded-full items-center justify-center" style="background-color: #ffffff18" @click="activeSection.set('monitors')">
+              <Pressable class="h-[24px] px-[12px] rounded-full items-center justify-center" style="background-color: #ffffff18" @click="switcherOpen.set(false); activeSection.set('monitors')">
                 <Text class="text-[11px] font-semibold text-center" style="color: #ffffff" :text="'View All'" />
               </Pressable>
             </View>

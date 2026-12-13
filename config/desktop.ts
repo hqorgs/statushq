@@ -9,7 +9,7 @@ const config: DesktopConfig = {
     bundleId: 'org.statushq.app',
     teamId: envVars.APPLE_TEAM_ID || '3JJRNQW6B7',
     version: envVars.MACOS_APP_VERSION || '1.0.0',
-    buildNumber: envVars.APPLE_BUILD_NUMBER || '2',
+    buildNumber: envVars.APPLE_BUILD_NUMBER || '3',
     minimumSystemVersion: '13.0',
     category: 'public.app-category.developer-tools',
     url: envVars.STATUSHQ_URL || 'https://statushq.org',
