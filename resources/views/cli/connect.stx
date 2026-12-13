@@ -143,8 +143,8 @@ async function approve(e: Event) {
       @if (!signedIn)
         <h1 ref="signin">Sign in to connect your app</h1>
         <p class="sub">Your terminal is waiting for you to approve this connection. Sign in and you will come straight back here to enter the confirmation code it is showing. If you sign in in another tab instead, this page moves on when you come back to it.</p>
-        <a class="button" href="{{ signInHref }}" data-no-router>Sign in</a>
-        <p class="alt">No account yet? <a href="{{ registerHref }}" data-no-router>Create one</a></p>
+        <StxLink class="button" to="{{ signInHref }}">Sign in</StxLink>
+        <p class="alt">No account yet? <StxLink to="{{ registerHref }}">Create one</StxLink></p>
       @endif
 
       @if (signedIn && !pending)

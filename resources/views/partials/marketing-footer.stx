@@ -39,6 +39,7 @@ const IS_SIGNED_IN = !!sessionCookie(typeof cookies !== 'undefined' ? cookies : 
         <li><StxLink to="/features/broken-links">Broken links</StxLink></li>
         <li><StxLink to="/features/cron-monitoring">Cron &amp; heartbeats</StxLink></li>
         <li><StxLink to="/features/performance-monitoring">Performance</StxLink></li>
+        <li><StxLink to="/features/port-scan-monitoring">Port scanning</StxLink></li>
         <li><StxLink to="/features">All features</StxLink></li>
       </ul>
     </div>

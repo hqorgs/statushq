@@ -96,7 +96,7 @@ export const CHANNEL_TYPES: ChannelType[] = [
     label: 'PagerDuty',
     setup: 'PagerDuty → Services → your service → Integrations → add an Events API v2 integration, then copy its Integration Key.',
     fields: [
-      { name: 'cfg_routing_key', key: 'routingKey', label: 'Integration key', input: 'text', required: true, placeholder: 'R0XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX', help: 'Events API v2 routing key — 32 characters.' },
+      { name: 'cfg_routing_key', key: 'routingKey', label: 'Integration key', input: 'text', required: true, placeholder: 'R0XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX', help: 'Events API v2 routing key (32 characters).' },
     ],
   },
   {
@@ -121,14 +121,14 @@ export const CHANNEL_TYPES: ChannelType[] = [
     label: 'ntfy',
     setup: 'Pick any topic name and subscribe to it in the ntfy app. Anyone who knows a public topic can read it, so choose something unguessable.',
     fields: [
-      { name: 'cfg_ntfy_topic', key: 'topic', label: 'Topic', input: 'text', required: true, placeholder: 'statushq-a8f3c1', help: 'The topic name only — not a full URL.' },
+      { name: 'cfg_ntfy_topic', key: 'topic', label: 'Topic', input: 'text', required: true, placeholder: 'statushq-a8f3c1', help: 'The topic name only, not a full URL.' },
       { name: 'cfg_ntfy_server', key: 'server', label: 'Server', input: 'url', required: false, placeholder: 'https://ntfy.sh', help: 'Leave blank to use the public ntfy.sh server.' },
     ],
   },
   {
     value: 'webhook',
     label: 'Webhook',
-    setup: 'Your endpoint receives a JSON POST with event, severity, subject, message, monitor and incident — see docs/operate/notifications.md for the payload.',
+    setup: 'Your endpoint receives a JSON POST with event, severity, subject, message, monitor and incident. See docs/operate/notifications.md for the payload.',
     fields: [
       { name: 'cfg_webhook_url', key: 'url', label: 'Endpoint URL', input: 'url', required: true, placeholder: 'https://example.com/hooks/statushq' },
       { name: 'cfg_webhook_headers', key: 'headers', label: 'Extra headers', input: 'json', required: false, placeholder: '{"Authorization": "Bearer ..."}', help: 'Optional JSON object, sent with every request. Leave blank for none.' },

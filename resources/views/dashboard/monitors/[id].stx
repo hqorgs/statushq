@@ -858,7 +858,7 @@ const HEARTBEAT_HAS_FAILED = !!__heartbeat?.hasFailed
         </div>
         <div class="card-body">
           @if (APP_HEALTH_STALE)
-            <p class="subhead">The endpoint answered, but the report it returned was older than this monitor's freshness window &mdash; so these results are not evidence about the application right now, and the monitor is down on that basis alone.</p>
+            <p class="subhead">The endpoint answered, but the report it returned was older than this monitor's freshness window, so these results are not evidence about the application right now, and the monitor is down on that basis alone.</p>
           @endif
           <dl class="kv">
             @foreach (__appHealth.checks as check)
@@ -901,12 +901,12 @@ const HEARTBEAT_HAS_FAILED = !!__heartbeat?.hasFailed
                 <div><dt>Last reported failure</dt><dd>{{ __heartbeat.lastFail }}</dd></div>
               @endif
             </dl>
-            <p class="subhead">Ping this URL when the job finishes successfully. Treat it as a secret &mdash; it is the only credential this endpoint has.</p>
+            <p class="subhead">Ping this URL when the job finishes successfully. Treat it as a secret, as it is the only credential this endpoint has.</p>
             <pre class="code-block">{!! __heartbeat.pingHtml !!}</pre>
             <p class="subhead">In a crontab, that is:</p>
             <pre class="code-block">{!! __heartbeat.crontabHtml !!}</pre>
           @else
-            <p class="subhead">This monitor has no heartbeat configured, so nothing is watching it and it has no ping URL &mdash; it can never alert. Saving the monitor settings below generates one.</p>
+            <p class="subhead">This monitor has no heartbeat configured, so nothing is watching it and it has no ping URL, which means it can never alert. Saving the monitor settings below generates one.</p>
           @endif
         </div>
       </section>

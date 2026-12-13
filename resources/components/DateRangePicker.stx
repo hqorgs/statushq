@@ -241,14 +241,14 @@ function pickEscape(e: KeyboardEvent): void {
   </summary>
   <div class="drp-backdrop" @click="pickClose" aria-hidden="true"></div>
   <div class="date-popover drp" role="dialog" aria-label="Reporting period">
-    <div class="drp-presets" role="list">
-      <button type="button" role="listitem" :class="pickPresetClass('24h')" @click="pickApply('24h')">Last 24 hours</button>
-      <button type="button" role="listitem" :class="pickPresetClass('7d')" @click="pickApply('7d')">Last 7 days</button>
-      <button type="button" role="listitem" :class="pickPresetClass('30d')" @click="pickApply('30d')">Last 30 days</button>
-      <button type="button" role="listitem" :class="pickPresetClass('today')" @click="pickApply('today')">Today</button>
-      <button type="button" role="listitem" :class="pickPresetClass('yesterday')" @click="pickApply('yesterday')">Yesterday</button>
-      <button type="button" role="listitem" :class="pickPresetClass('this-month')" @click="pickApply('this-month')">This month</button>
-      <button type="button" role="listitem" :class="pickPresetClass('last-month')" @click="pickApply('last-month')">Last month</button>
+    <div class="drp-presets" role="group" aria-label="Quick presets">
+      <button type="button" :class="pickPresetClass('24h')" @click="pickApply('24h')">Last 24 hours</button>
+      <button type="button" :class="pickPresetClass('7d')" @click="pickApply('7d')">Last 7 days</button>
+      <button type="button" :class="pickPresetClass('30d')" @click="pickApply('30d')">Last 30 days</button>
+      <button type="button" :class="pickPresetClass('today')" @click="pickApply('today')">Today</button>
+      <button type="button" :class="pickPresetClass('yesterday')" @click="pickApply('yesterday')">Yesterday</button>
+      <button type="button" :class="pickPresetClass('this-month')" @click="pickApply('this-month')">This month</button>
+      <button type="button" :class="pickPresetClass('last-month')" @click="pickApply('last-month')">Last month</button>
     </div>
 
     <div class="drp-cals">
@@ -257,10 +257,10 @@ function pickEscape(e: KeyboardEvent): void {
           <button type="button" class="drp-nav" @click="pickMove(-1)" aria-label="Previous month">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           </button>
-          <select class="drp-sel" aria-label="Month" :value="pickMonthIdx(calYm())" @change="pickLeftMonth">
+          <select class="drp-sel" aria-label="Start month" :value="pickMonthIdx(calYm())" @change="pickLeftMonth">
             <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
           </select>
-          <select class="drp-sel" aria-label="Year" :value="pickYearOf(calYm())" @change="pickLeftYear">
+          <select class="drp-sel" aria-label="Start year" :value="pickYearOf(calYm())" @change="pickLeftYear">
             <option x-for="yr in pickYears" :value="yr" x-text="yr"></option>
           </select>
           {{-- Hidden beside the second calendar; the phone layout, which shows one
@@ -278,10 +278,10 @@ function pickEscape(e: KeyboardEvent): void {
       <div class="drp-cal is-right">
         <div class="drp-head">
           <span class="drp-nav is-hidden" aria-hidden="true"></span>
-          <select class="drp-sel" aria-label="Month" :value="pickMonthIdx(pickRightYm())" @change="pickRightMonth">
+          <select class="drp-sel" aria-label="End month" :value="pickMonthIdx(pickRightYm())" @change="pickRightMonth">
             <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
           </select>
-          <select class="drp-sel" aria-label="Year" :value="pickYearOf(pickRightYm())" @change="pickRightYear">
+          <select class="drp-sel" aria-label="End year" :value="pickYearOf(pickRightYm())" @change="pickRightYear">
             <option x-for="yr in pickYears" :value="yr" x-text="yr"></option>
           </select>
           <button type="button" class="drp-nav" @click="pickMove(1)" aria-label="Next month">

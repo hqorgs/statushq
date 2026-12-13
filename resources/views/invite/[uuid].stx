@@ -59,7 +59,7 @@ const query = (typeof __stxServeSearch !== 'undefined' && __stxServeSearch) ? ne
 const errorCode = query.get('error') || ''
 const ERROR_MESSAGES: Record<string, string> = {
   bad_credentials: 'That password does not match the existing account for this email. Enter your current password to accept.',
-  weak_password: 'Password must be at least 6 characters.',
+  weak_password: 'Password must be at least 8 characters.',
   name_required: 'Please enter your name.',
   register_failed: 'Something went wrong creating your account. Please try again.',
   invalid: 'This invite is no longer valid.',
@@ -69,11 +69,6 @@ const errorMessage = ERROR_MESSAGES[errorCode] || ''
 useHead({
   title: `Join ${teamName} · ${appName}`,
   meta: [{ name: 'robots', content: 'noindex' }],
-  link: [
-    { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
-    { rel: 'icon', href: '/favicon-32.png', type: 'image/png', sizes: '32x32' },
-    { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-  ],
 })
 </script>
 
@@ -123,7 +118,7 @@ useHead({
     @endif
 
     <h1>Join {{ teamName }}</h1>
-    <p class="sub">You've been invited to <strong>{{ teamName }}</strong> as<span class="role-pill">{{ role }}</span>. {{ acceptHint }}</p>
+    <p class="sub">You've been invited to <strong>{{ teamName }}</strong> as <span class="role-pill">{{ role }}</span>. {{ acceptHint }}</p>
 
     <form method="POST" action="/api/invite-forms/{{ inviteUuid }}/accept">
       <div class="field">
@@ -138,7 +133,7 @@ useHead({
       @endif
       <div class="field">
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="{{ hasAccount ? 'current-password' : 'new-password' }}" placeholder="{{ hasAccount ? 'Your existing password' : 'At least 6 characters' }}" minlength="6" required aria-invalid="{{ errorMessage ? 'true' : 'false' }}"@if (errorMessage) aria-describedby="form-error"@endif>
+        <input id="password" name="password" type="password" autocomplete="{{ hasAccount ? 'current-password' : 'new-password' }}" placeholder="{{ hasAccount ? 'Your existing password' : 'At least 8 characters' }}" minlength="8" required aria-invalid="{{ errorMessage ? 'true' : 'false' }}"@if (errorMessage) aria-describedby="form-error"@endif>
         @if (!hasAccount)
           <p class="help">This becomes your password for signing in.</p>
         @endif

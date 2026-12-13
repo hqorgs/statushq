@@ -333,7 +333,7 @@ async function handlePasskey(): Promise<void> {
           <div class="sso-divider">or</div>
           <div class="sso-buttons">
             @foreach (ssoProviders as p)
-              <a class="button sso" href="{{ withSsoReturn(p.key, ssoNext) }}" data-no-router><span class="sso-icon sso-icon-{{ p.key }}"></span>Continue with {{ p.label }}</a>
+              <a class="button sso" href="{{ withSsoReturn(p.key, ssoNext) }}"><span class="sso-icon sso-icon-{{ p.key }}"></span>Continue with {{ p.label }}</a>
             @endforeach
           </div>
         @endif

@@ -7,7 +7,7 @@
   server script. The
   logout form is stamped by csrf-forms.js, loaded in app-head.stx.
 -->
-<nav ref="navRoot" class="app-nav">
+<nav ref="navRoot" class="app-nav" aria-label="Dashboard">
   <div class="app-nav-inner app-shell">
     {{-- Points at /dashboard, not /. This nav only ever renders on
          post-login dashboard pages, where the logo is the way back to the
@@ -61,13 +61,13 @@
          partials/app-head.stx for why that is done in CSS rather than with
          data-stx-active-class here. --}}
     <div class="app-links" aria-label="Dashboard sections">
-      <StxLink to="/dashboard" class="{{ NAV_ACTIVE === 'overview' ? 'active' : '' }}">Overview</StxLink>
-      <StxLink to="/dashboard/monitors" class="{{ NAV_ACTIVE === 'monitors' ? 'active' : '' }}">Monitors</StxLink>
-      <StxLink to="/dashboard/servers" class="{{ NAV_ACTIVE === 'servers' ? 'active' : '' }}">Servers</StxLink>
-      <StxLink to="/dashboard/incidents" class="{{ NAV_ACTIVE === 'incidents' ? 'active' : '' }}">Incidents</StxLink>
-      <StxLink to="/dashboard/status-pages" class="{{ NAV_ACTIVE === 'status-pages' ? 'active' : '' }}">Status pages</StxLink>
-      <StxLink to="/dashboard/maintenance" class="{{ NAV_ACTIVE === 'maintenance' ? 'active' : '' }}">Maintenance</StxLink>
-      <StxLink to="/dashboard/settings/notifications" class="{{ NAV_ACTIVE === 'settings' ? 'active' : '' }}">Settings</StxLink>
+      <StxLink to="/dashboard" class="{{ NAV_ACTIVE === 'overview' ? 'active' : '' }}" aria-current="{{ NAV_ACTIVE === 'overview' ? 'page' : 'false' }}">Overview</StxLink>
+      <StxLink to="/dashboard/monitors" class="{{ NAV_ACTIVE === 'monitors' ? 'active' : '' }}" aria-current="{{ NAV_ACTIVE === 'monitors' ? 'page' : 'false' }}">Monitors</StxLink>
+      <StxLink to="/dashboard/servers" class="{{ NAV_ACTIVE === 'servers' ? 'active' : '' }}" aria-current="{{ NAV_ACTIVE === 'servers' ? 'page' : 'false' }}">Servers</StxLink>
+      <StxLink to="/dashboard/incidents" class="{{ NAV_ACTIVE === 'incidents' ? 'active' : '' }}" aria-current="{{ NAV_ACTIVE === 'incidents' ? 'page' : 'false' }}">Incidents</StxLink>
+      <StxLink to="/dashboard/status-pages" class="{{ NAV_ACTIVE === 'status-pages' ? 'active' : '' }}" aria-current="{{ NAV_ACTIVE === 'status-pages' ? 'page' : 'false' }}">Status pages</StxLink>
+      <StxLink to="/dashboard/maintenance" class="{{ NAV_ACTIVE === 'maintenance' ? 'active' : '' }}" aria-current="{{ NAV_ACTIVE === 'maintenance' ? 'page' : 'false' }}">Maintenance</StxLink>
+      <StxLink to="/dashboard/settings/notifications" class="{{ NAV_ACTIVE === 'settings' ? 'active' : '' }}" aria-current="{{ NAV_ACTIVE === 'settings' ? 'page' : 'false' }}">Settings</StxLink>
     </div>
     <div class="app-nav-right">
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle color theme">
