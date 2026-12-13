@@ -20,8 +20,10 @@ describe('Application health endpoint (spatie/laravel-health schema)', () => {
   let responseBody = ''
   let responseStatus = 200
   let lastSecretHeader: string | null = null
+  const prevAllowPrivate = process.env.ALLOW_PRIVATE_MONITOR_TARGETS
 
   beforeAll(() => {
+    process.env.ALLOW_PRIVATE_MONITOR_TARGETS = 'true'
     server = Bun.serve({
       port: 0,
       fetch: (request) => {
@@ -30,7 +32,13 @@ describe('Application health endpoint (spatie/laravel-health schema)', () => {
       },
     })
   })
-  afterAll(() => server.stop(true))
+  afterAll(() => {
+    server.stop(true)
+    if (prevAllowPrivate === undefined)
+      delete process.env.ALLOW_PRIVATE_MONITOR_TARGETS
+    else
+      process.env.ALLOW_PRIVATE_MONITOR_TARGETS = prevAllowPrivate
+  })
 
   async function cleanup(): Promise<void> {
     for (const monitor of await Monitor.where('team_id', TEAM_ID).get()) {

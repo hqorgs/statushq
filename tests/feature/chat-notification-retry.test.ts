@@ -27,8 +27,10 @@ const WEBHOOK_URLS: Record<string, string> = {
 }
 const realFetch = globalThis.fetch
 let chatTarget = ''
+const prevAllowPrivate = process.env.ALLOW_PRIVATE_MONITOR_TARGETS
 
 beforeAll(() => {
+  process.env.ALLOW_PRIVATE_MONITOR_TARGETS = 'true'
   server = Bun.serve({ port: 0, async fetch(request) {
     if (new URL(request.url).pathname === '/health')
       return Response.json(healthReport, { status: 503 })
@@ -70,6 +72,10 @@ test('every mail indicator produces a failed observation and a Discord incident 
 afterAll(() => {
   globalThis.fetch = realFetch
   server.stop(true)
+  if (prevAllowPrivate === undefined)
+    delete process.env.ALLOW_PRIVATE_MONITOR_TARGETS
+  else
+    process.env.ALLOW_PRIVATE_MONITOR_TARGETS = prevAllowPrivate
 })
 
 for (const provider of ['discord', 'slack', 'teams']) {

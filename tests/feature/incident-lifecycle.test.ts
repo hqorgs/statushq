@@ -38,13 +38,19 @@ async function cleanupTeamFixtures(): Promise<void> {
 describe('Incident open/resolve lifecycle (stacksjs/status#1 Phase 1)', () => {
   let server: Server
   let shouldFail = false
+  const prevAllowPrivate = process.env.ALLOW_PRIVATE_MONITOR_TARGETS
 
   beforeAll(async () => {
+    process.env.ALLOW_PRIVATE_MONITOR_TARGETS = 'true'
     await cleanupTeamFixtures()
   })
 
   afterAll(() => {
     server?.stop()
+    if (prevAllowPrivate === undefined)
+      delete process.env.ALLOW_PRIVATE_MONITOR_TARGETS
+    else
+      process.env.ALLOW_PRIVATE_MONITOR_TARGETS = prevAllowPrivate
   })
 
   afterEach(async () => {
