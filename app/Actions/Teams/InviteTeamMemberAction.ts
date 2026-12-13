@@ -2,38 +2,54 @@ import { Action } from '@stacksjs/actions'
 import { response } from '@stacksjs/router'
 import SendTeamInviteEmail from '../../Jobs/SendTeamInviteEmail'
 import TeamMember from '../../Models/TeamMember'
+import { requireTeamRole } from '../../lib/teamGuard'
 
 /**
- * `POST /teams/:id/invite` — creates a pending TeamMember row by email
- * (stacksjs/status#1 Phase 9) and emails the invited address their
- * acceptance token (the invite `uuid`, consumed by
- * `POST /team-invites/{uuid}/accept`). Only one pending/active membership
- * per (team, email) — inviting an already-invited address returns the
- * existing row rather than creating a duplicate, and does NOT re-send
- * the email.
+ * `POST /teams/:id/invite` - creates a pending TeamMember row by email and
+ * emails the invited address their acceptance link. Restricted to active team
+ * owners and admins (only an owner may invite another owner), and scoped to
+ * the caller's authenticated team. The invite `uuid` is emailed rather than
+ * echoed in the JSON response so a compromised API read cannot mint invites
+ * and immediately accept them.
  */
 export default new Action({
   name: 'InviteTeamMemberAction',
   description: 'Invite a user to a team by email',
 
   async handle(request) {
-    const teamId = Number(request.get('id'))
+    const actor = await requireTeamRole(request, ['owner', 'admin'], 'Only team owners and admins can invite members')
+    if (actor instanceof Response)
+      return actor
+
+    const requestedTeamId = Number(request.get('id'))
+    if (requestedTeamId && requestedTeamId !== actor.teamId)
+      return response.forbidden('You do not have access to this team')
+
+    const teamId = actor.teamId
     const email = String(request.get('email') ?? '').trim().toLowerCase()
     const role = String(request.get('role') ?? 'member')
 
-    if (!teamId)
-      return response.json({ error: 'team id is required' }, { status: 422 })
-    if (!email)
-      return response.json({ error: 'email is required' }, { status: 422 })
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      return response.json({ error: 'a valid email is required' }, { status: 422 })
     if (!['owner', 'admin', 'member'].includes(role))
       return response.json({ error: `invalid role '${role}'` }, { status: 422 })
+    if (role === 'owner' && actor.role !== 'owner')
+      return response.forbidden('Only a team owner can invite another owner')
 
     const existing = await TeamMember.where('team_id', teamId).where('invited_email', email).first()
-    if (existing)
-      return response.json(existing, { status: 200 })
+    if (existing) {
+      return response.json({
+        id: existing.id,
+        team_id: existing.team_id,
+        invited_email: existing.invited_email,
+        role: existing.role,
+        status: existing.status,
+        invited_at: existing.invited_at,
+      }, { status: 200 })
+    }
 
     const member = await TeamMember.create({
-      teamId: teamId,
+      teamId,
       invitedEmail: email,
       role: role as 'member' | 'admin' | 'owner' | null | undefined,
       status: 'pending',
@@ -41,10 +57,16 @@ export default new Action({
     })
 
     // Best-effort on the sync queue driver: the invite row already exists,
-    // so a mail-transport failure (the job throws for the queue layer's
-    // retries) must not 500 the request — same choice as SubscribeAction.
+    // so a mail-transport failure must not 500 the request.
     await SendTeamInviteEmail.dispatch({ email, teamId, role, inviteUuid: member.uuid }).catch(() => {})
 
-    return response.json(member, { status: 201 })
+    return response.json({
+      id: member.id,
+      team_id: member.team_id,
+      invited_email: member.invited_email,
+      role: member.role,
+      status: member.status,
+      invited_at: member.invited_at,
+    }, { status: 201 })
   },
 })

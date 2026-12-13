@@ -74,25 +74,36 @@ describe('Team invite email delivery (stacksjs/status#1 Phase 9 follow-up)', () 
     }
   })
 
-  test('a new invite emails the invited address its acceptance token', async () => {
-    const request = { get: (key: string) => ({ id: String(TEAM_ID), email: 'Invitee@Example.com', role: 'admin' } as Record<string, string>)[key] }
+  test('a new invite emails the invited address its acceptance token without leaking uuid in JSON', async () => {
+    const request = {
+      get: (key: string) => ({ id: String(realTeamId), email: 'Invitee@Example.com', role: 'admin' } as Record<string, string>)[key],
+      bearerToken: () => ownerToken,
+      cookies: { get: () => undefined },
+    }
     const response = await InviteTeamMemberAction.handle(request as any)
     expect(response.status).toBe(201)
 
-    const member = await response.json() as { id: number, uuid: string, invited_email: string }
+    const member = await response.json() as { id: number, uuid?: string, invited_email: string }
     createdIds.push(member.id)
-    expect(member.uuid).toBeTruthy()
+    expect(member.uuid).toBeUndefined()
+
+    const dbMember = await TeamMember.find(member.id)
+    expect(dbMember?.uuid).toBeTruthy()
 
     const sent = CaptureEmailDriver.all()
     expect(sent).toHaveLength(1)
     // The action lowercases the address before persisting and emailing.
     expect(sent[0]!.to).toBe('invitee@example.com')
     expect(sent[0]!.subject).toContain('invited')
-    expect(String(sent[0]!.text)).toContain(member.uuid)
+    expect(String(sent[0]!.text)).toContain(dbMember!.uuid)
   })
 
   test('re-inviting an already-invited address does not re-send the email', async () => {
-    const request = { get: (key: string) => ({ id: String(TEAM_ID), email: 'repeat@example.com', role: 'member' } as Record<string, string>)[key] }
+    const request = {
+      get: (key: string) => ({ id: String(realTeamId), email: 'repeat@example.com', role: 'member' } as Record<string, string>)[key],
+      bearerToken: () => ownerToken,
+      cookies: { get: () => undefined },
+    }
 
     const first = await InviteTeamMemberAction.handle(request as any)
     expect(first.status).toBe(201)
@@ -120,7 +131,7 @@ describe('Team invite email delivery (stacksjs/status#1 Phase 9 follow-up)', () 
     // here was the bug fixed alongside this feature; team.stx defaults
     // TEAM_ID to 1), and the id is now the credential's team, never the
     // posted field.
-    expect(response.headers.get('Location')).toBe(`/dashboard/settings/team?team_id=${realTeamId}`)
+    expect(response.headers.get('Location')).toBe(`/dashboard/settings/team?team_id=${realTeamId}&invited=1`)
 
     const member = await TeamMember.where('team_id', realTeamId).where('invited_email', 'form-invitee@example.com').first()
     expect(member).toBeTruthy()

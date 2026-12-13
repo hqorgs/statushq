@@ -1,33 +1,37 @@
 import { Action } from '@stacksjs/actions'
+import { response } from '@stacksjs/router'
 import TeamMember from '../../Models/TeamMember'
-import { requireTeamId } from '../../lib/teamGuard'
+import { requireTeamRole } from '../../lib/teamGuard'
 
-/**
- * `POST /team-forms/{teamMemberId}/remove` — removes a team member (or
- * revokes a pending invite) from the dashboard (stacksjs/status#1
- * Phase 8). Deletes the TeamMember row outright rather than a soft
- * "deactivate" state — this app has no such state on TeamMember.
- *
- * Previously deleted by `id` alone with no ownership check at all — any
- * signed-in user could remove any other team's member row by guessing
- * its id. Now scoped to the requester's own team (see
- * @stacksjs/auth's team resolution) — the row must belong to that team to be deleted.
- */
 export default new Action({
   name: 'DashboardRemoveTeamMemberAction',
   description: 'Remove a team member or revoke a pending invite',
 
   async handle(request) {
-    const authTeamId = await requireTeamId(request)
-    if (authTeamId instanceof Response)
-      return authTeamId
+    const actor = await requireTeamRole(request, ['owner', 'admin'], 'Only team owners and admins can remove members')
+    if (actor instanceof Response)
+      return actor
+    const authTeamId = actor.teamId
 
     const id = Number(request.get('id'))
     if (id) {
       const member = await TeamMember.where('id', id).where('team_id', authTeamId).first()
-      if (member) await member.delete()
+      if (!member)
+        return response.forbidden('You do not have access to this team member')
+
+      if (member.role === 'owner' && actor.role !== 'owner')
+        return response.forbidden('Only a team owner can remove another owner')
+
+      if (member.role === 'owner' && member.status === 'active') {
+        const owners = await TeamMember.where('team_id', authTeamId).where('role', 'owner').where('status', 'active').get()
+        if (owners.length <= 1) {
+          return new Response(null, { status: 302, headers: { Location: `/dashboard/settings/team?team_id=${authTeamId}&error=last_owner` } })
+        }
+      }
+
+      await member.delete()
     }
 
-    return new Response(null, { status: 302, headers: { Location: `/dashboard/settings/team?team_id=${authTeamId}` } })
+    return new Response(null, { status: 302, headers: { Location: `/dashboard/settings/team?team_id=${authTeamId}&removed=1` } })
   },
 })

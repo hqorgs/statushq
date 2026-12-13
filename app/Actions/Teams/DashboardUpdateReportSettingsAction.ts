@@ -55,27 +55,15 @@ export default new Action({
       && recipients.length <= MAX_RECIPIENTS
       && recipients.every(entry => EMAIL_RE.test(entry))
 
-    // Invalid input is a silent no-op redirect, same behavior as the
-    // sibling form actions (nothing persists, the page re-renders with
-    // the stored values).
-    if (valid) {
-      // forceUpdate: the built-in Team model's fillable list is only
-      // name/description/memberCount/status (see RegisterAction's
-      // forceCreate note), so the report columns need the escape hatch.
-      // Empty recipients stores NULL, which means "send to the team owner"
-      // (teams.owner) in SendUptimeReports.
-      // Cast because the Team model does not declare these columns -- which is
-      // the whole reason this uses forceUpdate. They are added by
-      // 0000000195-alter-teams-report-settings.sql and read by
-      // SendUptimeReports. Declaring them on the model would be the tidier fix
-      // but drags migration regeneration into an unrelated change.
-      await Team.forceUpdate(authTeamId, {
-        report_frequency: frequency,
-        report_recipients: recipients.length > 0 ? recipients.join(', ') : null,
-      } as never)
+    if (!valid) {
+      return new Response(null, { status: 302, headers: { Location: `/dashboard/settings/team?team_id=${authTeamId}&error=invalid_report_settings` } })
     }
 
-    // Preserve the team context on the way back, same as the siblings.
-    return new Response(null, { status: 302, headers: { Location: `/dashboard/settings/team?team_id=${authTeamId}` } })
+    await Team.forceUpdate(authTeamId, {
+      report_frequency: frequency,
+      report_recipients: recipients.length > 0 ? recipients.join(', ') : null,
+    } as never)
+
+    return new Response(null, { status: 302, headers: { Location: `/dashboard/settings/team?team_id=${authTeamId}&saved=1` } })
   },
 })

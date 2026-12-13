@@ -46,18 +46,22 @@ export default new Action({
 
     const name = String(request.get('name') ?? '').trim()
     const password = String(request.get('password') ?? '')
-    if (password.length < 6)
+    if (password.length < 8)
       return back('weak_password')
 
     // Resolve the accepting user: an existing account (password-verified)
     // or a freshly registered one.
     let userId: number | null = null
-    const existing = await User.where('email', email).first()
+    let requiresTwoFactorLogin = false
+    const existing = await User.where('email', email).first() as ({ id?: number, disabled_at?: unknown, two_factor_enabled?: unknown } & Record<string, unknown>) | null
     if (existing) {
+      if (existing.disabled_at)
+        return back('bad_credentials')
       const ok = await Auth.attempt({ email, password })
       if (!ok)
         return back('bad_credentials')
-      userId = existing.id as number
+      userId = Number(existing.id)
+      requiresTwoFactorLogin = Boolean(existing.two_factor_enabled)
     }
     else {
       if (name.length < 2)
@@ -80,9 +84,6 @@ export default new Action({
       const team = await Team.find(member.team_id)
       if (team) {
         const active = await TeamMember.where('team_id', member.team_id).where('status', 'active').get()
-        // memberCount, not member_count: the ORM validates writes against the
-        // model's declared attribute names now, and the snake_case spelling
-        // silently wrote nothing.
         await Team.forceUpdate(member.team_id, { memberCount: active.length })
       }
     }
@@ -90,9 +91,10 @@ export default new Action({
       // best-effort: a stale count must not block the accept
     }
 
-    // Mint the same HttpOnly cookie session the dashboard reads during SSR,
-    // so the teammate lands signed in: the framework's browser session at its
-    // baseline (this form has no "remember me"), cookie and token row alike.
+    // Never bypass TOTP 2FA by minting a full session from an invite form.
+    if (requiresTwoFactorLogin)
+      return new Response(null, { status: 302, headers: { Location: '/login?accepted=1&two_factor=1' } })
+
     const policy = resolveBrowserSessionPolicy(undefined)
     const session = await Auth.loginUsingId(userId, { expiresInMinutes: policy.expiresInMinutes, withRefreshToken: policy.withRefreshToken })
     if (!session)

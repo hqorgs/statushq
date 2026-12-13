@@ -25,9 +25,11 @@ export default new Action({
     if (!ctx.user)
       return new Response(null, { status: 302, headers: { Location: '/login' } })
 
-    // Only same-origin, absolute-path redirects — never an open redirect.
+    // Only same-origin, absolute-path redirects - never an open redirect (reject `//`, `\`, and control chars).
     const rawBack = String(request.get('redirect') ?? '/dashboard')
-    const back = rawBack.startsWith('/') && !rawBack.startsWith('//') ? rawBack : '/dashboard'
+    const back = rawBack.startsWith('/') && !rawBack.startsWith('//') && !rawBack.includes('\\') && !/[\r\n\0]/.test(rawBack)
+      ? rawBack
+      : '/dashboard'
 
     const env = (process.env.APP_ENV ?? process.env.NODE_ENV ?? '').toLowerCase()
     const isLocal = ['', 'local', 'development', 'dev', 'test', 'testing'].includes(env)

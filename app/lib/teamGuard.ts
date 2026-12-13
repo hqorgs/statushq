@@ -1,3 +1,4 @@
+import { resolveAuthenticatedMembership, resolveAuthenticatedUser } from '@stacksjs/auth'
 import { response } from '@stacksjs/router'
 import { resolveTeamOrFailure } from './teamContext'
 
@@ -43,4 +44,39 @@ export async function requireTeamId(request: unknown): Promise<number | Response
     }),
     { status: 409, headers: { 'content-type': 'application/json' } },
   )
+}
+
+export interface TeamRoleContext {
+  teamId: number
+  role: string
+  userId: number
+}
+
+/**
+ * Require both an authenticated workspace AND one of `allowedRoles` on that
+ * workspace (super-admins bypass the per-team role check).
+ */
+export async function requireTeamRole(
+  request: unknown,
+  allowedRoles: readonly string[],
+  forbiddenMessage = 'You do not have permission to perform this action',
+): Promise<TeamRoleContext | Response> {
+  const teamId = await requireTeamId(request)
+  if (teamId instanceof Response)
+    return teamId
+
+  const membership = await resolveAuthenticatedMembership(request as never)
+  const user = await resolveAuthenticatedUser(request as never) as { id?: number | string, is_super_admin?: boolean | number | null } | null
+  if (!user?.id)
+    return response.unauthorized('Authentication required')
+
+  if (user.is_super_admin) {
+    return { teamId, role: membership?.role || 'owner', userId: Number(user.id) }
+  }
+
+  if (!membership || membership.teamId !== teamId || !allowedRoles.includes(membership.role)) {
+    return response.forbidden(forbiddenMessage)
+  }
+
+  return { teamId: membership.teamId, role: membership.role, userId: Number(user.id) }
 }

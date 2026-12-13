@@ -1,10 +1,9 @@
 import { Action } from '@stacksjs/actions'
-import { resolveAuthenticatedUser } from '@stacksjs/auth'
 import { log } from '@stacksjs/logging'
 import { rateLimit } from '../../Hq/limits'
 import { sameOrigin } from '../../Hq/origin'
 import { hq } from '../../Hq/service'
-import { requireTeamId } from '../../lib/teamGuard'
+import { requireTeamRole } from '../../lib/teamGuard'
 
 function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
@@ -37,19 +36,17 @@ export default new Action({
     if (!sameOrigin(request.headers))
       return json({ error: 'forbidden' }, 403)
 
-    const teamId = await requireTeamId(request)
-    if (teamId instanceof Response)
-      return teamId
-    const user = await resolveAuthenticatedUser(request as never)
-    if (!user?.id)
-      return json({ error: 'unauthorized' }, 401)
+    const actor = await requireTeamRole(request, ['owner', 'admin'], 'Only team owners and admins can connect apps')
+    if (actor instanceof Response)
+      return actor
+    const { teamId, userId } = actor
 
-    const limit = rateLimit(`hq-approve:${Number(user.id)}`, APPROVE_LIMIT, APPROVE_WINDOW_MS)
+    const limit = rateLimit(`hq-approve:${userId}`, APPROVE_LIMIT, APPROVE_WINDOW_MS)
     if (!limit.ok)
       return json({ error: 'Too many attempts. Wait a minute and try again.' }, 429, { 'Retry-After': String(limit.retryAfter) })
 
     try {
-      const result = await hq.approveConnect(String(request.get('code') ?? ''), { id: Number(user.id), teamId }, request.get('confirm'))
+      const result = await hq.approveConnect(String(request.get('code') ?? ''), { id: userId, teamId }, request.get('confirm'))
       if (!result.ok) {
         if (result.reason === 'confirmation_mismatch') {
           return json({

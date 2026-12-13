@@ -1,5 +1,7 @@
-import { afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { Auth } from '@stacksjs/auth'
 import { awaitConfig, config } from '@stacksjs/config'
+import { db } from '@stacksjs/database'
 import { CaptureEmailDriver } from '@stacksjs/email/drivers/capture'
 import { emitter } from '@stacksjs/events'
 import { waitFor } from '@stacksjs/testing/browser'
@@ -177,21 +179,43 @@ describe('Status report subscriber notifications (stacksjs/status#1 Phase 12 fol
     emitter.on('statusreportupdate:created', handler as any)
 
     try {
-      const request = { get: (key: string) => ({ status_report_id: String(report.id), message: 'Posted through the override.', status: 'monitoring' } as Record<string, string>)[key] }
-      const response = await CreateStatusReportUpdateAction.handle(request as any)
-      expect(response.status).toBe(201)
+      // Unauthenticated requests are rejected.
+      const unauthed = { get: (key: string) => ({ status_report_id: String(report.id), message: 'No auth.', status: 'monitoring' } as Record<string, string>)[key] }
+      expect((await CreateStatusReportUpdateAction.handle(unauthed as any)).status).toBe(401)
 
-      const created = await response.json() as { id: number, message: string }
-      const row = await StatusReportUpdate.find(created.id)
-      expect(row).toBeTruthy()
-      cleanup.push(row!)
-      expect(received).toHaveLength(1)
+      // Authenticate as a member of report.team_id.
+      const email = `sr-override-${Date.now()}@example.com`
+      try { await db.insertInto('teams').values({ id: TEAM_ID, name: `SR Team ${TEAM_ID}` } as never).execute() } catch {}
+      await db.insertInto('users').values({ name: 'SR User', email, password: 'x'.repeat(10) }).execute()
+      const user = await db.selectFrom('users').where('email', '=', email).select(['id']).executeTakeFirst()
+      const userId = Number(user!.id)
+      await db.insertInto('team_members').values({ team_id: TEAM_ID, user_id: userId, role: 'owner', status: 'active', invited_email: email }).execute()
+      const token = String((await Auth.loginUsingId(userId, { withRefreshToken: false }))!.token)
 
-      const missingMessage = { get: (key: string) => ({ status_report_id: String(report.id) } as Record<string, string>)[key] }
-      expect((await CreateStatusReportUpdateAction.handle(missingMessage as any)).status).toBe(422)
+      try {
+        const authed = (fields: Record<string, string>) => ({
+          get: (key: string) => fields[key],
+          bearerToken: () => token,
+          cookies: { get: () => undefined },
+        })
 
-      const unknownReport = { get: (key: string) => ({ status_report_id: '999999999', message: 'orphan' } as Record<string, string>)[key] }
-      expect((await CreateStatusReportUpdateAction.handle(unknownReport as any)).status).toBe(404)
+        const response = await CreateStatusReportUpdateAction.handle(authed({ status_report_id: String(report.id), message: 'Posted through the override.', status: 'monitoring' }) as any)
+        expect(response.status).toBe(201)
+
+        const created = await response.json() as { id: number, message: string }
+        const row = await StatusReportUpdate.find(created.id)
+        expect(row).toBeTruthy()
+        cleanup.push(row!)
+        expect(received).toHaveLength(1)
+
+        expect((await CreateStatusReportUpdateAction.handle(authed({ status_report_id: String(report.id) }) as any)).status).toBe(422)
+        expect((await CreateStatusReportUpdateAction.handle(authed({ status_report_id: '999999999', message: 'orphan' }) as any)).status).toBe(404)
+      }
+      finally {
+        await db.deleteFrom('oauth_access_tokens').where('user_id', '=', userId).execute()
+        await db.deleteFrom('team_members').where('user_id', '=', userId).execute()
+        await db.deleteFrom('users').where('id', '=', userId).execute()
+      }
     }
     finally {
       emitter.off('statusreportupdate:created', handler as any)

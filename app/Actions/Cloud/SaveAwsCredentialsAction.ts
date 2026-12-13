@@ -3,30 +3,20 @@ import { Action } from '@stacksjs/actions'
 import { randomUUIDv7 } from 'bun'
 import { db } from '@stacksjs/database'
 import { encryptSecret } from '../../Support/cloudCrypto'
-import { requireTeamId } from '../../lib/teamGuard'
+import { requireTeamRole } from '../../lib/teamGuard'
 
-/**
- * `POST /cloud-credential-forms/aws` — dashboard settings form to store the
- * team's AWS credentials for platform automation (EC2 metrics-agent
- * provisioning via Instance Connect). Upserts the single (team, 'aws') row.
- *
- * The secret access key is encrypted at rest (AES-256-GCM under APP_KEY); the
- * access key id and region are non-secret. A blank secret field on resubmit
- * means "keep the existing secret" — so the operator can change the region or
- * key id without re-pasting the secret every time (and the page never has to
- * echo the secret back into an input to preserve it).
- */
 export default new Action({
   name: 'SaveAwsCredentialsAction',
   description: 'Save AWS credentials for platform automation',
   method: 'POST',
 
   async handle(request: RequestInstance) {
-    const teamId = await requireTeamId(request)
-    if (teamId instanceof Response)
-      return teamId.status === 401
+    const actor = await requireTeamRole(request, ['owner', 'admin'], 'Only team owners and admins can configure AWS credentials')
+    if (actor instanceof Response)
+      return actor.status === 401
         ? new Response(null, { status: 302, headers: { Location: '/login' } })
-        : teamId
+        : actor
+    const teamId = actor.teamId
 
     const accessKeyId = String(request.get('access_key_id') ?? '').trim()
     const secret = String(request.get('secret_access_key') ?? '').trim()
