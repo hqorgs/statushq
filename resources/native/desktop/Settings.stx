@@ -15,13 +15,19 @@ import {
   updateStatusDiscoverySettings,
   verifyAndSaveKey,
 } from '../status-client'
+import type { DesktopUpdateStatus } from '../desktop-sync'
 import {
+  checkDesktopUpdate,
   getAppVersionLabel,
+  getDesktopUpdateStatus,
   getInitialWindowParam,
   getLaunchAtLogin,
   getRefreshIntervalSec,
+  installDesktopUpdate,
   notifyOtherWindows,
   onDesktopMessage,
+  onDesktopUpdateChange,
+  relaunchDesktopForUpdate,
   setLaunchAtLogin,
   setRefreshIntervalSec,
   sourceLabel,
@@ -44,6 +50,17 @@ const newRootInput = state('')
 const refreshIntervalSec = state(getRefreshIntervalSec())
 const launchAtLogin = state(false)
 const appVersion = getAppVersionLabel()
+const updateStatus = state<DesktopUpdateStatus | null>(null)
+const canSelfUpdate = derived(() => {
+  const s = updateStatus()
+  return Boolean(s && s.selfUpdating && s.state !== 'unavailable')
+})
+const updateBadge = derived(() => {
+  const s = updateStatus()
+  if (!s || !s.selfUpdating)
+    return ''
+  return s.state === 'available' || s.state === 'installed' ? '1' : ''
+})
 
 const formUrl = state(profile()?.url || DEFAULT_STATUS_URL)
 const formKey = state('')
@@ -188,6 +205,20 @@ async function toggleLaunchAtLogin(nextVal: boolean): Promise<void> {
   launchAtLogin.set(actual)
 }
 
+async function checkForUpdates(): Promise<void> {
+  const next = await checkDesktopUpdate()
+  updateStatus.set(next)
+}
+
+async function installUpdate(): Promise<void> {
+  const next = await installDesktopUpdate()
+  updateStatus.set(next)
+}
+
+async function relaunchForUpdate(): Promise<void> {
+  await relaunchDesktopForUpdate()
+}
+
 async function saveManualKey(): Promise<void> {
   connectNotice.set('')
   connectBusy.set(true)
@@ -240,6 +271,8 @@ async function beginBrowserSignIn(): Promise<void> {
 onMount(() => {
   void refreshDiscovery(false)
   void getLaunchAtLogin().then(val => launchAtLogin.set(val))
+  void getDesktopUpdateStatus().then(val => updateStatus.set(val))
+  const stopUpdates = onDesktopUpdateChange(next => updateStatus.set(next))
   const stopMessages = onDesktopMessage((msg) => {
     if (msg.type === 'hq:settings-pane' && typeof msg.pane === 'string' && msg.pane)
       currentPane.set(msg.pane)
@@ -250,6 +283,7 @@ onMount(() => {
   })
   return () => {
     stopPolling()
+    stopUpdates()
     stopMessages()
   }
 })
@@ -259,11 +293,11 @@ onMount(() => {
   <template #sidebar>
     <SettingsSidebarGroup>
       <SettingsSidebarItem id="workspaces" label="Workspaces" symbol="folder.fill" tone="green" keywords="projects switch local env stacks" />
-      <SettingsSidebarItem id="connect" label="Connect" symbol="key.fill" tone="green" keywords="sign in browser token api key host" />
-      <SettingsSidebarItem id="discovery" label="Local Projects" symbol="magnifyingglass.circle.fill" tone="green" keywords="dotenv folders auto scan stacks" />
+      <SettingsSidebarItem id="connect" label="Connect" symbol="key.fill" tone="blue" keywords="sign in browser token api key host" />
+      <SettingsSidebarItem id="discovery" label="Local Projects" symbol="magnifyingglass.circle.fill" tone="indigo" keywords="dotenv folders auto scan stacks" />
     </SettingsSidebarGroup>
     <SettingsSidebarGroup>
-      <SettingsSidebarItem id="general" label="General" symbol="gearshape.fill" tone="grey" keywords="refresh interval login startup about" />
+      <SettingsSidebarItem id="general" label="General" symbol="gearshape.fill" tone="grey" :badge="updateBadge()" keywords="refresh interval login startup about update software" />
     </SettingsSidebarGroup>
   </template>
 
@@ -493,6 +527,18 @@ onMount(() => {
       <SettingsRow label="Launch StatusHQ at login" description="Start StatusHQ automatically when you sign in to macOS." setting="launch-at-login" keywords="login startup">
         <Switch variant="mac" :checked="launchAtLogin()" @change="toggleLaunchAtLogin($event)" />
       </SettingsRow>
+    </SettingsGroup>
+
+    <SettingsGroup :if="canSelfUpdate()" header="Software Update">
+      <SettingsUpdateRow
+        appName="StatusHQ"
+        symbol="arrow.down.circle.fill"
+        tone="blue"
+        :status="updateStatus()"
+        @check="checkForUpdates()"
+        @install="installUpdate()"
+        @relaunch="relaunchForUpdate()"
+      />
     </SettingsGroup>
 
     <SettingsGroup header="About">

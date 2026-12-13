@@ -321,3 +321,87 @@ export function sourceLabel(source?: string): string {
     return 'Stacks'
   return 'Saved'
 }
+
+export interface DesktopUpdateStatus {
+  currentVersion: string
+  state: 'unavailable' | 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'installing' | 'installed' | 'error'
+  selfUpdating: boolean
+  reason?: string
+  version?: string
+  notes?: string
+  publishedAt?: string
+  progress?: number
+  error?: string
+  lastCheckedAt?: string
+}
+
+export async function getDesktopUpdateStatus(): Promise<DesktopUpdateStatus> {
+  const currentVersion = String(nativeBridge()?.appVersion ?? '1.0.0').trim() || '1.0.0'
+  const fallback: DesktopUpdateStatus = {
+    currentVersion,
+    state: 'unavailable',
+    selfUpdating: false,
+    reason: 'Updates are delivered via TestFlight or the Mac App Store.',
+  }
+  try {
+    const updater = craftHandle()?.updater
+    if (typeof updater?.status === 'function') {
+      const status = await updater.status()
+      if (status && typeof status === 'object' && typeof status.state === 'string')
+        return status as DesktopUpdateStatus
+    }
+  }
+  catch {}
+  return fallback
+}
+
+export function onDesktopUpdateChange(handler: (status: DesktopUpdateStatus) => void): () => void {
+  try {
+    const onChange = craftHandle()?.updater?.onChange
+    if (typeof onChange === 'function') {
+      const stop = onChange((status: unknown) => {
+        if (status && typeof status === 'object' && typeof (status as DesktopUpdateStatus).state === 'string')
+          handler(status as DesktopUpdateStatus)
+      })
+      if (typeof stop === 'function')
+        return stop
+    }
+  }
+  catch {}
+  return () => {}
+}
+
+export async function checkDesktopUpdate(): Promise<DesktopUpdateStatus> {
+  try {
+    const updater = craftHandle()?.updater
+    if (typeof updater?.check === 'function') {
+      const status = await updater.check()
+      if (status && typeof status === 'object' && typeof status.state === 'string')
+        return status as DesktopUpdateStatus
+    }
+  }
+  catch {}
+  return getDesktopUpdateStatus()
+}
+
+export async function installDesktopUpdate(): Promise<DesktopUpdateStatus> {
+  try {
+    const updater = craftHandle()?.updater
+    if (typeof updater?.install === 'function') {
+      const status = await updater.install()
+      if (status && typeof status === 'object' && typeof status.state === 'string')
+        return status as DesktopUpdateStatus
+    }
+  }
+  catch {}
+  return getDesktopUpdateStatus()
+}
+
+export async function relaunchDesktopForUpdate(): Promise<void> {
+  try {
+    const updater = craftHandle()?.updater
+    if (typeof updater?.relaunch === 'function')
+      await updater.relaunch()
+  }
+  catch {}
+}
