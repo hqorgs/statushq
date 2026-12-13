@@ -1,5 +1,7 @@
+import process from 'node:process'
 import { Action } from '@stacksjs/actions'
 import { encrypt, verifyHash } from '@stacksjs/security'
+import { passwordHashVersion } from '../../lib/modelOwnership'
 import StatusPage from '../../Models/StatusPage'
 import { isEmailDomainAllowed } from '../../Support/statusPageAccess'
 
@@ -64,12 +66,29 @@ export default new Action({
       return new Response(null, { status: 302, headers: { Location: `${redirectTo}${sep}unlock_error=1` } })
     }
 
-    const cookieValue = await encrypt(`unlock:${statusPage.id}`)
+    const payload = JSON.stringify({
+      id: statusPage.id,
+      exp: Date.now() + 86_400_000,
+      v: passwordHashVersion(statusPage.password_hash),
+    })
+    const cookieValue = await encrypt(payload)
+    const env = (process.env.APP_ENV ?? process.env.NODE_ENV ?? '').toLowerCase()
+    const isLocal = ['', 'local', 'development', 'dev', 'test', 'testing'].includes(env)
+    const cookieParts = [
+      `status_unlock_${slug}=${encodeURIComponent(cookieValue)}`,
+      'HttpOnly',
+      'Path=/',
+      'Max-Age=86400',
+      'SameSite=Lax',
+    ]
+    if (!isLocal)
+      cookieParts.push('Secure')
+
     return new Response(null, {
       status: 302,
       headers: {
         Location: redirectTo,
-        'Set-Cookie': `status_unlock_${slug}=${encodeURIComponent(cookieValue)}; HttpOnly; Path=/; Max-Age=86400; SameSite=Lax`,
+        'Set-Cookie': cookieParts.join('; '),
       },
     })
   },

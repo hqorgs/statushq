@@ -1,11 +1,14 @@
 import { defineModel } from '@stacksjs/orm'
 import { schema } from '@stacksjs/validation'
+import { crawledPageOwnership } from '../lib/modelOwnership'
 
 export default defineModel({
   name: 'CrawledPage',
   table: 'crawled_pages',
   primaryKey: 'id',
   autoIncrement: true,
+
+  ownership: crawledPageOwnership(),
 
   traits: {
     useUuid: true,

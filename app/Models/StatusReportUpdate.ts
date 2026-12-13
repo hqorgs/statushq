@@ -1,5 +1,6 @@
 import { defineModel } from '@stacksjs/orm'
 import { schema } from '@stacksjs/validation'
+import { teamParentOwnership } from '../lib/modelOwnership'
 
 /**
  * Timeline entries on a StatusReport — same shape as IncidentUpdate.
@@ -9,6 +10,8 @@ export default defineModel({
   table: 'status_report_updates',
   primaryKey: 'id',
   autoIncrement: true,
+
+  ownership: teamParentOwnership('status_reports', 'status_report_id'),
 
   traits: {
     useUuid: true,

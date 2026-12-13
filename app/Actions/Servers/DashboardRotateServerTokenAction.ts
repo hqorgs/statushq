@@ -1,5 +1,5 @@
 import { Action } from '@stacksjs/actions'
-import { randomUUIDv7 } from 'bun'
+import { generateSecretToken } from '../../lib/modelOwnership'
 import Server from '../../Models/Server'
 import { requireTeamId } from '../../lib/teamGuard'
 
@@ -26,7 +26,7 @@ export default new Action({
     if (!server)
       return new Response(null, { status: 302, headers: { Location: '/dashboard/servers?error=server_not_found' } })
 
-    await server.update({ metricsToken: randomUUIDv7().replace(/-/g, '') })
+    await server.update({ metricsToken: generateSecretToken() })
 
     return new Response(null, { status: 302, headers: { Location: `/dashboard/servers/${serverId}?rotated=1` } })
   },

@@ -1,6 +1,6 @@
 import { Action } from '@stacksjs/actions'
 import { response } from '@stacksjs/router'
-import { randomUUIDv7 } from 'bun'
+import { generateSecretToken } from '../../lib/modelOwnership'
 import { planForTeam } from '../../../config/plans'
 import { parseMonitorForm } from '../../lib/monitorForm'
 import HeartbeatMonitor from '../../Models/HeartbeatMonitor'
@@ -113,7 +113,7 @@ export default new Action({
       else {
         await HeartbeatMonitor.create({
           monitor_id: monitorId,
-          pingToken: randomUUIDv7().replace(/-/g, ''),
+          pingToken: generateSecretToken(),
           expectedIntervalSeconds: parsed.heartbeat.expected_interval_seconds,
           graceSeconds: parsed.heartbeat.grace_seconds,
           cronExpression: parsed.heartbeat.cron_expression,

@@ -6,26 +6,13 @@
  * which import isIpAllowed rather than carrying copies of it.
  */
 import { decrypt } from '@stacksjs/security'
+import { passwordHashVersion } from '../lib/modelOwnership'
 
-/**
- * Whether a visitor may see a status page's content, given its access_type.
- * The single source of truth for the *decision*. The two status-page views
- * still spell out the same branches around isIpAllowed rather than calling
- * this; a server block can import from app/ (migration Phase 5), so that is
- * history rather than a constraint. Any server action
- * that exposes page-scoped data — the RSS feed, incident detail, etc. — must
- * gate on this so a `password`/`email_domain`/`ip_allowlist` page never leaks
- * through a side channel that only checked `is_public`.
- *
- * - `public` (or unset): always granted.
- * - `ip_allowlist`: the visitor IP must match `allowedIpRanges` (JSON array).
- * - `password` / `email_domain`: gated by the encrypted unlock cookie that
- *   UnlockStatusPageAction sets on success (`unlock:{statusPageId}`).
- */
 export async function isStatusPageAccessGranted(params: {
   accessType?: string | null
   statusPageId: number
   allowedIpRanges?: string | null
+  passwordHash?: string | null
   ip?: string | null
   unlockCookie?: string | null
 }): Promise<boolean> {
@@ -40,11 +27,23 @@ export async function isStatusPageAccessGranted(params: {
     return isIpAllowed(params.ip || '', ranges)
   }
 
-  // 'password' / 'email_domain' — both resolve to the same unlock cookie.
+  // 'password' / 'email_domain' - both resolve to the encrypted unlock cookie.
   if (!params.unlockCookie)
     return false
   try {
     const decoded = await decrypt(decodeURIComponent(params.unlockCookie))
+    if (decoded.startsWith('{')) {
+      const parsed = JSON.parse(decoded) as { id?: number, exp?: number, v?: string }
+      if (Number(parsed.id) !== Number(params.statusPageId))
+        return false
+      if (!Number.isFinite(parsed.exp) || Date.now() > Number(parsed.exp))
+        return false
+      if (accessType === 'password' && params.passwordHash !== undefined) {
+        if (parsed.v !== passwordHashVersion(params.passwordHash))
+          return false
+      }
+      return true
+    }
     return decoded === `unlock:${params.statusPageId}`
   }
   catch {

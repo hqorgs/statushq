@@ -1,11 +1,14 @@
 import { defineModel } from '@stacksjs/orm'
 import { schema } from '@stacksjs/validation'
+import { incidentOwnership } from '../lib/modelOwnership'
 
 export default defineModel({
   name: 'Incident',
   table: 'incidents',
   primaryKey: 'id',
   autoIncrement: true,
+
+  ownership: incidentOwnership(),
 
   traits: {
     useUuid: true,

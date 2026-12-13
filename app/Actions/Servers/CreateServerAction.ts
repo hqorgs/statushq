@@ -1,6 +1,6 @@
 import { Action } from '@stacksjs/actions'
 import { response } from '@stacksjs/router'
-import { randomUUIDv7 } from 'bun'
+import { generateSecretToken } from '../../lib/modelOwnership'
 import { parseServerForm } from '../../lib/serverForm'
 import Server from '../../Models/Server'
 import { requireTeamId } from '../../lib/teamGuard'
@@ -55,7 +55,7 @@ export default new Action({
       ramThreshold: parsed.values.ram_threshold,
       diskThreshold: parsed.values.disk_threshold,
       metricsWindowSeconds: parsed.values.metrics_window_seconds,
-      metricsToken: randomUUIDv7().replace(/-/g, ''),
+      metricsToken: generateSecretToken(),
     })
 
     return response.json({

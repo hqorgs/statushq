@@ -1,5 +1,6 @@
 import { defineModel } from '@stacksjs/orm'
 import { schema } from '@stacksjs/validation'
+import { teamParentOwnership } from '../lib/modelOwnership'
 
 /**
  * A structured check assertion (stacksjs/status#1 Phase 12, inspired by
@@ -19,6 +20,8 @@ export default defineModel({
   table: 'assertions',
   primaryKey: 'id',
   autoIncrement: true,
+
+  ownership: teamParentOwnership('monitors', 'monitor_id'),
 
   traits: {
     useUuid: true,

@@ -1,11 +1,14 @@
 import { defineModel } from '@stacksjs/orm'
 import { schema } from '@stacksjs/validation'
+import { teamParentOwnership } from '../lib/modelOwnership'
 
 export default defineModel({
   name: 'DnsSnapshot',
   table: 'dns_snapshots',
   primaryKey: 'id',
   autoIncrement: true,
+
+  ownership: teamParentOwnership('monitors', 'monitor_id'),
 
   traits: {
     useUuid: true,

@@ -1,5 +1,6 @@
 import { defineModel } from '@stacksjs/orm'
 import { schema } from '@stacksjs/validation'
+import { teamParentOwnership } from '../lib/modelOwnership'
 
 /**
  * Named section a status page groups its monitors into (e.g. "API",
@@ -17,6 +18,8 @@ export default defineModel({
   table: 'status_page_component_groups',
   primaryKey: 'id',
   autoIncrement: true,
+
+  ownership: teamParentOwnership('status_pages', 'status_page_id'),
 
   traits: {
     useUuid: true,

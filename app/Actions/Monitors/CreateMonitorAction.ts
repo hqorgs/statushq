@@ -1,8 +1,8 @@
 import { PAYMENT_REQUIRED } from '../../lib/http'
-import { randomUUIDv7 } from 'bun'
 import { Action } from '@stacksjs/actions'
 import { response } from '@stacksjs/router'
 import { limitReachedMessage, planForTeam } from '../../../config/plans'
+import { generateSecretToken } from '../../lib/modelOwnership'
 import { heartbeatAttributesFor, isMonitorType } from '../../lib/monitorForm'
 import HeartbeatMonitor from '../../Models/HeartbeatMonitor'
 import Monitor from '../../Models/Monitor'
@@ -39,6 +39,9 @@ export default new Action({
     }
 
     const checkIntervalSeconds = Number(request.get('check_interval_seconds') ?? 60)
+    if (!Number.isInteger(checkIntervalSeconds) || checkIntervalSeconds <= 0) {
+      return response.json({ error: 'check_interval_seconds must be a positive integer' }, { status: 422 })
+    }
     if (checkIntervalSeconds < limits.checkIntervalFloorSeconds) {
       return response.json(
         { error: `Check interval must be at least ${limits.checkIntervalFloorSeconds}s on the ${plan} plan. Upgrade to check more frequently.` },
@@ -93,7 +96,7 @@ export default new Action({
     if (heartbeat) {
       await HeartbeatMonitor.create({
         monitor_id: monitor.id,
-        pingToken: randomUUIDv7().replace(/-/g, ''),
+        pingToken: generateSecretToken(),
         expectedIntervalSeconds: heartbeat.expected_interval_seconds,
         graceSeconds: heartbeat.grace_seconds,
         cronExpression: heartbeat.cron_expression,

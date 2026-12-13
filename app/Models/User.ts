@@ -1,5 +1,5 @@
 import type { Attributes } from '@stacksjs/types'
-import { defineModel } from '@stacksjs/orm'
+import { defineModel, selfOwnership } from '@stacksjs/orm'
 import { makeHash } from '@stacksjs/security'
 // soon, these will be auto-imported
 import { schema } from '@stacksjs/validation'
@@ -17,6 +17,8 @@ export default defineModel({
       columns: ['email', 'name'],
     },
   ],
+
+  ownership: selfOwnership(),
 
   traits: {
     useAuth: {
@@ -40,11 +42,9 @@ export default defineModel({
 
     useApi: {
       uri: 'users', // your-url.com/api/users
-      // Auto-CRUD reads are public by default (auto-crud.ts resolveApiMiddleware);
-      // this tenant data must never be world-readable, so require auth on every route.
-      middleware: ['auth'],
+      middleware: ['auth', 'role:admin'],
 
-      routes: ['index', 'store', 'show'],
+      routes: ['index', 'show'],
     },
   },
 

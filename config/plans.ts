@@ -71,7 +71,7 @@ export function isUnlimited(value: number): boolean {
 export function limitReachedMessage(resource: string, limit: number, plan: string): string {
   if (plan === PAID_PLAN) {
     return `You've reached the Pro plan limit of ${limit} ${resource}. `
-      + `StatusHQ is MIT licensed — self-host your own install for unlimited ${resource}, `
+      + `StatusHQ is MIT licensed, so you can self-host your own install for unlimited ${resource}, `
       + `or contact us to raise your limit.`
   }
   return `You've reached the Free plan limit of ${limit} ${resource}. Upgrade to Pro to add more.`
@@ -141,7 +141,9 @@ export async function planForTeam(teamId: number): Promise<ResolvedPlan> {
   // order by id (autoIncrement) as the "most recent" proxy instead.
   const subscription = await Subscription.where('user_id', ownerUserId).orderByDesc('id').first()
   const plan = subscription?.plan
-  if (!plan || !(plan in PLAN_LIMITS))
+  const status = String((subscription as { provider_status?: string } | null)?.provider_status ?? '').toLowerCase()
+  const isActive = status === 'active' || status === 'trialing'
+  if (!plan || !(plan in PLAN_LIMITS) || !isActive)
     return { plan: DEFAULT_PLAN, limits: PLAN_LIMITS[DEFAULT_PLAN]! }
 
   return { plan, limits: PLAN_LIMITS[plan]! }

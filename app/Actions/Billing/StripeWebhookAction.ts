@@ -60,7 +60,15 @@ async function upsertLocalSubscriptionFromStripe(sub: Stripe.Subscription): Prom
     ends_at: sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : null,
   }
 
-  const existing = await db.selectFrom('subscriptions').where('provider_id', '=', sub.id).select(['id']).executeTakeFirst()
+  const existing = await db
+    .selectFrom('subscriptions')
+    .where('provider_id', '=', sub.id)
+    .select(['id', 'provider_status'])
+    .executeTakeFirst() as { id?: number, provider_status?: string } | undefined
+
+  // Never let an out-of-order non-deleted update resurrect a canceled subscription.
+  if (existing?.provider_status === 'canceled' && sub.status !== 'canceled')
+    return
 
   if (existing) {
     await db.updateTable('subscriptions').set(attrs).where('provider_id', '=', sub.id).execute()

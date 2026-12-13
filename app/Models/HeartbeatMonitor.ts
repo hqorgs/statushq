@@ -1,5 +1,6 @@
 import { defineModel } from '@stacksjs/orm'
 import { schema } from '@stacksjs/validation'
+import { teamParentOwnership } from '../lib/modelOwnership'
 import { isValidCron } from '../lib/cron'
 
 export default defineModel({
@@ -7,6 +8,8 @@ export default defineModel({
   table: 'heartbeat_monitors',
   primaryKey: 'id',
   autoIncrement: true,
+
+  ownership: teamParentOwnership('monitors', 'monitor_id'),
 
   traits: {
     useUuid: true,
@@ -32,6 +35,7 @@ export default defineModel({
     // set it via forceCreate/forceUpdate.
     pingToken: {
       order: 1,
+      hidden: true,
       fillable: true,
       unique: true,
       validation: {

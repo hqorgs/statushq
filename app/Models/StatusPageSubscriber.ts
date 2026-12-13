@@ -1,5 +1,6 @@
 import { defineModel } from '@stacksjs/orm'
 import { schema } from '@stacksjs/validation'
+import { teamParentOwnership } from '../lib/modelOwnership'
 
 /**
  * A visitor who asked to be emailed about incidents on one specific status
@@ -13,6 +14,8 @@ export default defineModel({
   table: 'status_page_subscribers',
   primaryKey: 'id',
   autoIncrement: true,
+
+  ownership: teamParentOwnership('status_pages', 'status_page_id'),
 
   traits: {
     useUuid: true,

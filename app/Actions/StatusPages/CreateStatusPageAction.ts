@@ -2,6 +2,7 @@ import { PAYMENT_REQUIRED } from '../../lib/http'
 import { Action } from '@stacksjs/actions'
 import { response } from '@stacksjs/router'
 import { limitReachedMessage, planForTeam } from '../../../config/plans'
+import { validateCustomDomain } from '../../lib/modelOwnership'
 import StatusPage from '../../Models/StatusPage'
 import { requireTeamId } from '../../lib/teamGuard'
 
@@ -39,11 +40,15 @@ export default new Action({
       )
     }
 
+    const domainCheck = await validateCustomDomain(request.get('custom_domain'))
+    if (!domainCheck.ok)
+      return response.json({ error: domainCheck.error }, { status: 422 })
+
     const statusPage = await StatusPage.create({
       teamId: teamId,
       slug: request.get('slug'),
       title: request.get('title'),
-      customDomain: request.get('custom_domain'),
+      customDomain: domainCheck.domain || undefined,
       branding: request.get('branding'),
       isPublic: request.get('is_public') ?? true,
     })

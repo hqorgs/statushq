@@ -1,11 +1,14 @@
 import { defineModel } from '@stacksjs/orm'
 import { schema } from '@stacksjs/validation'
+import { incidentUpdateOwnership } from '../lib/modelOwnership'
 
 export default defineModel({
   name: 'IncidentUpdate',
   table: 'incident_updates',
   primaryKey: 'id',
   autoIncrement: true,
+
+  ownership: incidentUpdateOwnership(),
 
   traits: {
     useUuid: true,
@@ -18,7 +21,7 @@ export default defineModel({
       // Auto-CRUD reads are public by default (auto-crud.ts resolveApiMiddleware);
       // this tenant data must never be world-readable, so require auth on every route.
       middleware: ['auth'],
-      routes: ['index', 'store', 'show'],
+      routes: ['index', 'show'],
     },
   },
 

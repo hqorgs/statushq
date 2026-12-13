@@ -105,7 +105,8 @@ export default defineModel({
     // plain password. Only meaningful when accessType = 'password'.
     passwordHash: {
       order: 7,
-      fillable: true,
+      hidden: true,
+      fillable: false,
       validation: {
         rule: schema.string().max(255),
       },

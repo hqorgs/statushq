@@ -1,5 +1,5 @@
 import { Action } from '@stacksjs/actions'
-import { randomUUIDv7 } from 'bun'
+import { generateSecretToken } from '../../lib/modelOwnership'
 import { parseServerForm } from '../../lib/serverForm'
 import Monitor from '../../Models/Monitor'
 import Server from '../../Models/Server'
@@ -52,7 +52,7 @@ export default new Action({
       ramThreshold: parsed.values.ram_threshold,
       diskThreshold: parsed.values.disk_threshold,
       metricsWindowSeconds: parsed.values.metrics_window_seconds,
-      metricsToken: randomUUIDv7().replace(/-/g, ''),
+      metricsToken: generateSecretToken(),
     })
 
     if (attachMonitorId) {
