@@ -1,8 +1,8 @@
 [Unit]
 # Regional probe (stacksjs/status#1 Phase 11) - one-shot run, scheduled by
 # region-probe.timer every 60s. Runs on a remote check-region box only
-# (e.g. Ashburn/us-east), never on the primary. See
-# docs/features/second-region-runbook.md.
+# (e.g. GCP e2-micro in Frankfurt or Singapore), never on the primary.
+# See docs/features/gcp-global-probes.md.
 Description=StatusHQ regional probe (%i)
 After=network-online.target
 Wants=network-online.target
@@ -10,6 +10,15 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Allow unprivileged ICMP echo for `ping` monitors under DynamicUser=yes.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+MemoryMax=512M
+TimeoutStartSec=55s
 # EnvironmentFile supplies PRIMARY_URL, REGIONAL_INGEST_TOKEN, WORKER_REGION.
 EnvironmentFile=/etc/statushq/region-probe.env
 WorkingDirectory=/opt/statushq
