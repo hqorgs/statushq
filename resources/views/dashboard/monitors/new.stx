@@ -142,6 +142,7 @@ const generatedAt = new Date().toISOString().replace('T', ' ').slice(0, 19)
 // otherwise stamps every fragment 'stx App'). useHead is the sanctioned
 // per-page head hook for fragment views.
 useHead({ title: 'New monitor · StatusHQ', meta: [{ name: 'robots', content: 'noindex' }] })
+defineClientPayload({ __typeCopy })
 </script>
 
 @include('../partials/app-head.stx')

@@ -39,6 +39,7 @@ export { default as DeliverWebhookJob } from '@stacksjs/defaults/app/Jobs/Delive
 export { default as ExampleJob } from '@stacksjs/defaults/app/Jobs/ExampleJob.ts'
 export { default as ExampleTwoJob } from '@stacksjs/defaults/app/Jobs/ExampleTwoJob.ts'
 export { default as GenerateStoragePreviewJob } from '@stacksjs/defaults/app/Jobs/GenerateStoragePreviewJob.ts'
+export { default as Inspire } from '@stacksjs/defaults/app/Jobs/Inspire.ts'
 export { default as OptimizeStorageImageJob } from '@stacksjs/defaults/app/Jobs/OptimizeStorageImageJob.ts'
 export { default as PruneModelsJob } from '@stacksjs/defaults/app/Jobs/PruneModelsJob.ts'
 export { default as PruneQuarantinedFilesJob } from '@stacksjs/defaults/app/Jobs/PruneQuarantinedFilesJob.ts'
