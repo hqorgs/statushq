@@ -51,7 +51,7 @@ function paletteCss(): string {
   --accent: #2563eb;
   --accent-fg: #ffffff;
   --accent-soft: rgba(37, 99, 235, 0.09);
-  --success: #059669;
+  --success: #047857;
   --success-soft: rgba(5, 150, 105, 0.12);
   --violet: #6d5efc;
   --amber: #d97706;
@@ -1770,7 +1770,7 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       font-size: 0.9rem;
       line-height: 1.6;
     }
-    .footer-col h4 {
+    .footer-col h2 {
       margin: 0 0 1rem;
       color: var(--muted);
       font-size: 0.82rem;

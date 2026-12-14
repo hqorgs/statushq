@@ -72,6 +72,7 @@
     "serve:validate": "bun scripts/validate-serve.ts",
     "typecheck:app": "bun x --bun tsc --noEmit -p tsconfig.json --pretty false",
     "typecheck:views": "./buddy generate:db-types -q && bunx --bun stx typecheck 'resources/**/*.stx' --lib storage/framework/types/request-context.d.ts --lib types/render-context.d.ts --lib database/types.d.ts",
+    "lighthouse:validate": "bun --no-env-file --config=scripts/performance/bunfig.toml scripts/audit-lighthouse.ts",
     "bench": "bun --no-env-file --config=scripts/performance/bunfig.toml scripts/performance/run.ts",
     "bench:compare": "bun --no-env-file --config=scripts/performance/bunfig.toml scripts/performance/compare.ts",
     "bench:test": "bun --no-env-file --config=scripts/performance/bunfig.toml test ./tests/performance/compare.test.ts"

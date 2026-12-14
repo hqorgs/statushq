@@ -30,7 +30,7 @@ const IS_SIGNED_IN = !!sessionCookie(typeof cookies !== 'undefined' ? cookies : 
       <p>Open-source uptime, SSL, DNS, and status-page monitoring. Self-hosted, or fully managed by us.</p>
     </div>
     <div class="footer-col">
-      <h4>Monitoring</h4>
+      <h2>Monitoring</h2>
       <ul>
         <li><StxLink to="/features/uptime-monitoring">Uptime</StxLink></li>
         <li><StxLink to="/features/ssl-monitoring">SSL certificates</StxLink></li>
@@ -44,7 +44,7 @@ const IS_SIGNED_IN = !!sessionCookie(typeof cookies !== 'undefined' ? cookies : 
       </ul>
     </div>
     <div class="footer-col">
-      <h4>Product</h4>
+      <h2>Product</h2>
       <ul>
         <li><StxLink to="/features/status-pages">Status pages</StxLink></li>
         <li><StxLink to="/features/incident-management">Incidents</StxLink></li>
@@ -56,7 +56,7 @@ const IS_SIGNED_IN = !!sessionCookie(typeof cookies !== 'undefined' ? cookies : 
       </ul>
     </div>
     <div class="footer-col">
-      <h4>Use cases</h4>
+      <h2>Use cases</h2>
       <ul>
         <li><StxLink to="/for/agencies">Agencies</StxLink></li>
         <li><StxLink to="/for/saas">SaaS teams</StxLink></li>
@@ -67,7 +67,7 @@ const IS_SIGNED_IN = !!sessionCookie(typeof cookies !== 'undefined' ? cookies : 
       </ul>
     </div>
     <div class="footer-col">
-      <h4>Resources</h4>
+      <h2>Resources</h2>
       <ul>
         <li><StxLink to="/docs">Docs</StxLink></li>
         <li><a href="https://github.com/stacksjs/status" target="_blank" rel="noopener">GitHub</a></li>
