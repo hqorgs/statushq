@@ -829,7 +829,7 @@ if (!statusPageForHost && faqs && faqs.length)
             <p>Open-source uptime, SSL, DNS, and status-page monitoring, self-hosted or fully managed by us.</p>
           </div>
           <div class="footer-col">
-            <h4>Product</h4>
+            <h2>Product</h2>
             <ul>
               <li><StxLink to="/features">All features</StxLink></li>
               <li><StxLink to="/features/uptime-monitoring">Uptime monitoring</StxLink></li>
@@ -839,7 +839,7 @@ if (!statusPageForHost && faqs && faqs.length)
             </ul>
           </div>
           <div class="footer-col">
-            <h4>Use cases</h4>
+            <h2>Use cases</h2>
             <ul>
               <li><StxLink to="/for/agencies">Agencies</StxLink></li>
               <li><StxLink to="/for/saas">SaaS teams</StxLink></li>
@@ -849,7 +849,7 @@ if (!statusPageForHost && faqs && faqs.length)
             </ul>
           </div>
           <div class="footer-col">
-            <h4>Resources</h4>
+            <h2>Resources</h2>
             <ul>
               <li><StxLink to="/docs">Docs</StxLink></li>
               <li><a href="https://github.com/stacksjs/status" target="_blank" rel="noopener">GitHub</a></li>

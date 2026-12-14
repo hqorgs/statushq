@@ -1770,7 +1770,7 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       font-size: 0.9rem;
       line-height: 1.6;
     }
-    .footer-col h4 {
+    .footer-col h2 {
       margin: 0 0 1rem;
       color: var(--muted);
       font-size: 0.82rem;
