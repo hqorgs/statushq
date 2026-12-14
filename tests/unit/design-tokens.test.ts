@@ -135,10 +135,13 @@ describe('the tokens reach every layout group', () => {
      */
     expect(PREFLIGHT).not.toContain('stx-layout-group')
     expect(PREFLIGHT).toMatch(/(^|\n):root\s*\{/)
-    // And the entries that follow it are all scoped, which is the other half
-    // of the arrangement.
-    for (const [i, entry] of ENTRIES.slice(1).entries())
-      expect({ entry: i + 1, scoped: entry.includes('stx-layout-group') }).toEqual({ entry: i + 1, scoped: true })
+    // Layout rules remain scoped. Shared font-face declarations are global
+    // resources and do not select or style any layout on their own.
+    for (const [i, entry] of ENTRIES.slice(1).entries()) {
+      const layoutRules = entry.replace(/@font-face\s*\{[^{}]*\}/g, '').trim()
+      if (layoutRules)
+        expect({ entry: i + 1, scoped: layoutRules.includes('stx-layout-group') }).toEqual({ entry: i + 1, scoped: true })
+    }
   })
 
   test('the fonts are custom properties, which this engine never rewrites', async () => {
