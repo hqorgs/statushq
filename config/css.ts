@@ -51,7 +51,7 @@ function paletteCss(): string {
   --accent: #2563eb;
   --accent-fg: #ffffff;
   --accent-soft: rgba(37, 99, 235, 0.09);
-  --success: #059669;
+  --success: #047857;
   --success-soft: rgba(5, 150, 105, 0.12);
   --violet: #6d5efc;
   --amber: #d97706;
