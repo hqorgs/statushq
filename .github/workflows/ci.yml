@@ -503,6 +503,10 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
+      # The public route looks up the request host in status_pages.
+      - name: Prepare the runner's SQLite database for the homepage
+        run: bun buddy migrate
+
       - name: Build application
         run: bun run build
 
