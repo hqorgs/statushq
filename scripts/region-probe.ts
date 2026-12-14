@@ -402,17 +402,29 @@ function evaluateStructuredHealth(
       }
     })
   }
-  // 3. Mail health: { schema, checked_at, checks: [{ name, ok, detail? }] }
-  else if (Array.isArray(body.checks) && (typeof body.schema === 'number' || typeof body.checked_at === 'number' || typeof body.checked_at === 'string')) {
-    finishedAtMs = parseTimestampMs(body.checked_at)
-    checks = body.checks.map((item: unknown) => {
-      const c = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
-      return {
-        name: String(c.name ?? 'check'),
-        status: c.ok === true ? 'ok' : 'failed',
-        message: String(c.detail ?? c.message ?? ''),
-      }
-    })
+  // 3. Mail health (direct or wrapped in { available, stale, report }):
+  else if (
+    (typeof body.available === 'boolean' && typeof body.stale === 'boolean')
+    || (Array.isArray(body.checks) && (typeof body.schema === 'number' || typeof body.checked_at === 'number' || typeof body.checked_at === 'string'))
+  ) {
+    if (body.available === false)
+      return { status: 'down', message: 'Mail health report unavailable', checks: [] }
+    if (body.stale === true)
+      return { status: 'down', message: 'Mail health report is stale', checks: [] }
+    const report = (body.report && typeof body.report === 'object' && !Array.isArray(body.report))
+      ? body.report as Record<string, unknown>
+      : body
+    if (Array.isArray(report.checks)) {
+      finishedAtMs = parseTimestampMs(report.checked_at)
+      checks = report.checks.map((item: unknown) => {
+        const c = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
+        return {
+          name: String(c.name ?? 'check'),
+          status: c.ok === true ? 'ok' : 'failed',
+          message: String(c.detail ?? c.message ?? ''),
+        }
+      })
+    }
   }
   // 4. Stacks /api/health: { status, timestamp, checks: { db: { ok, ms } } }
   else if (body.checks && typeof body.checks === 'object' && !Array.isArray(body.checks)) {
@@ -699,8 +711,13 @@ export async function runCheck(monitor: ProbeMonitor, timeoutMs = 15_000): Promi
     case 'uptime':
     case 'performance':
       return checkUptime(monitor, timeoutMs)
-    case 'health':
+    case 'health': {
+      // Multi-route app manifests (from `buddy hq:sync`) stay owned by the primary's RunHealthCheck.
+      const cfg = parseConfig(monitor.config)
+      if (cfg.routeSuite && typeof cfg.routeSuite === 'object')
+        return null
       return checkHealth(monitor, timeoutMs)
+    }
     case 'tcp_port':
       return checkTcpPort(monitor, timeoutMs)
     case 'ping':

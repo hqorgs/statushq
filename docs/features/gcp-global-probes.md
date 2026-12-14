@@ -42,7 +42,7 @@ gcloud services enable compute.googleapis.com iap.googleapis.com
 ### 2. Preview the reconciliation plan
 
 ```bash
-./buddy deploy:probes --dry-run
+./buddy deploy:probes --dry-run --gcp-project statushq-probes
 ```
 
 ### 3. Provision the global nodes
@@ -52,7 +52,7 @@ Ensure `REGIONAL_INGEST_TOKEN` is exported in your environment (matching `.env.p
 ```bash
 PRIMARY_URL=https://statushq.org \
 REGIONAL_INGEST_TOKEN="<token-from-primary>" \
-./buddy deploy:probes --yes
+./buddy deploy:probes --yes --gcp-project statushq-probes
 ```
 
 ### 4. Update `MONITOR_REGIONS` on the primary

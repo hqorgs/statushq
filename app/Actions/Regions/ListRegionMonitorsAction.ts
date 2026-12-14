@@ -32,7 +32,21 @@ export default new Action({
     const consensusTypes = new Set<string>(CONSENSUS_TYPES)
     const enabled = await Monitor.where('enabled', true).get()
     const monitors = enabled
-      .filter(m => consensusTypes.has(m.type))
+      .filter((m) => {
+        if (!consensusTypes.has(m.type))
+          return false
+        // Multi-route app manifests (from `buddy hq:sync`) carry large per-app
+        // route lists owned by the primary's RunHealthCheck, not remote probes.
+        if (m.type === 'health' && m.config) {
+          try {
+            const parsed = JSON.parse(m.config) as Record<string, unknown>
+            if (parsed && typeof parsed === 'object' && parsed.routeSuite)
+              return false
+          }
+          catch {}
+        }
+        return true
+      })
       .map(m => ({
         id: m.id,
         type: m.type,

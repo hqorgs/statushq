@@ -87,12 +87,13 @@ describe('app/Support/gcpProbes.ts', () => {
       ...sources,
     })
     expect(script).toContain('#!/usr/bin/env bash')
+    expect(script).toContain('export HOME="${HOME:-/root}"')
     expect(script).toContain('PRIMARY_URL=https://statushq.org')
     expect(script).toContain('REGIONAL_INGEST_TOKEN=tok_abc123')
     expect(script).toContain('WORKER_REGION=eu-central')
     expect(script).toContain('chmod 0600 /etc/statushq/region-probe.env')
     expect(script).toContain('systemctl enable --now region-probe.timer')
-    expect(script).toContain('BUN_INSTALL=/usr/local')
+    expect(script).toContain('BUN_INSTALL=/usr/local bash')
   })
 
   test('parses gcloud compute instances JSON and reconciles provision, keep, recreate, and decommission', () => {

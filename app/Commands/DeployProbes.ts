@@ -24,16 +24,16 @@ import {
  *   - Hetzner Cloud (`provider: 'hetzner'`): legacy worker-role boxes via HCLOUD_TOKEN.
  *
  * Usage:
- *   ./buddy deploy:probes --dry-run                 # preview GCP/Hetzner plan
- *   ./buddy deploy:probes --yes                     # reconcile fleet
- *   ./buddy deploy:probes --yes --project my-gcp-id # explicit GCP project
- *   ./buddy deploy:probes --sync                    # push latest region-probe.ts to running GCP VMs
- *   ./buddy deploy:probes --status                  # query primary /api/regions/<token>/status
+ *   ./buddy deploy:probes --dry-run                     # preview GCP/Hetzner plan
+ *   ./buddy deploy:probes --yes                         # reconcile fleet
+ *   ./buddy deploy:probes --yes --gcp-project my-gcp-id # explicit GCP project
+ *   ./buddy deploy:probes --sync                        # push latest region-probe.ts to running GCP VMs
+ *   ./buddy deploy:probes --status                      # query primary /api/regions/<token>/status
  */
 interface DeployProbesOptions {
   dryRun: boolean
   yes: boolean
-  project?: string
+  gcpProject?: string
   sync: boolean
   status: boolean
   network?: string
@@ -118,7 +118,7 @@ async function provisionHetznerProbe(probe: Probe, dryRun: boolean): Promise<voi
 
 async function reconcileGcpFleet(gcpProbes: Probe[], options: DeployProbesOptions): Promise<void> {
   const { version, account } = await ensureGcloudReady()
-  const project = await resolveGcpProject(options.project)
+  const project = await resolveGcpProject(options.gcpProject)
   console.log(`GCP: ${version} | account: ${account} | project: ${project}`)
 
   const token = ingestToken()
@@ -229,7 +229,7 @@ export default function (cli: CLI) {
     .command('deploy:probes', 'Reconcile the multi-region probe fleet (GCP / Hetzner) to config/probes.ts')
     .option('--dry-run', 'Show the plan without provisioning or destroying anything', { default: false })
     .option('--yes', 'Apply without the interactive confirmation prompt', { default: false })
-    .option('--project <id>', 'GCP project ID (defaults to GCP_PROJECT_ID or active gcloud config)')
+    .option('--gcp-project <id>', 'GCP project ID (defaults to GCP_PROJECT_ID or active gcloud config)')
     .option('--network <name>', 'GCP VPC network name (default: default)')
     .option('--sync', 'Push updated scripts/region-probe.ts and systemd units to existing GCP probe VMs', { default: false })
     .option('--status', 'Query primary /api/regions/<token>/status to verify live multi-region voting', { default: false })
@@ -253,7 +253,7 @@ export default function (cli: CLI) {
         const gcpProbes = probes.filter(p => (p.provider ?? 'gcp') === 'gcp')
         const hetznerProbes = probes.filter(p => p.provider === 'hetzner')
 
-        if (gcpProbes.length > 0 || options.project)
+        if (gcpProbes.length > 0 || options.gcpProject)
           await reconcileGcpFleet(gcpProbes, options)
 
         if (hetznerProbes.length > 0 || (process.env.HCLOUD_TOKEN && gcpProbes.length === 0))

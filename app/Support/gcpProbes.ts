@@ -97,6 +97,8 @@ export function buildGcpStartupScript(params: {
   return [
     '#!/usr/bin/env bash',
     'set -euo pipefail',
+    'export HOME="${HOME:-/root}"',
+    'export PATH="/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$PATH"',
     'export DEBIAN_FRONTEND=noninteractive',
     '',
     '# 1. Base runtime packages + automatic security updates',
@@ -107,8 +109,12 @@ export function buildGcpStartupScript(params: {
     '',
     '# 2. Install Bun globally for DynamicUser systemd service',
     'if [ ! -x /usr/local/bin/bun ]; then',
-    '  BUN_INSTALL=/usr/local curl -fsSL https://bun.sh/install | bash',
-    '  chmod 0755 /usr/local/bin/bun',
+    '  if [ -x /root/.bun/bin/bun ]; then',
+    '    install -m 0755 /root/.bun/bin/bun /usr/local/bin/bun',
+    '  else',
+    '    curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash',
+    '    chmod 0755 /usr/local/bin/bun',
+    '  fi',
     'fi',
     '',
     '# 3. Install self-contained regional probe script + env + systemd units',
@@ -344,7 +350,7 @@ export async function resolveGcpProject(explicitProject?: string, runner: GcpRun
   if (res.exitCode === 0 && configured && configured !== '(unset)')
     return configured
 
-  throw new Error('GCP project ID is not set. Pass --project <id>, set GCP_PROJECT_ID, or run `gcloud config set project <id>`.')
+  throw new Error('GCP project ID is not set. Pass --gcp-project <id>, set GCP_PROJECT_ID, or run `gcloud config set project <id>`.')
 }
 
 export async function listGcpProbes(project: string, runner: GcpRunner = runGcloud): Promise<RunningGcpProbe[]> {

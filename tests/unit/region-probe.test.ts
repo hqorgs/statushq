@@ -116,6 +116,21 @@ describe('region-probe check execution & parity', () => {
             ],
           })
         }
+        if (url.pathname === '/health-mail-envelope') {
+          return Response.json({
+            available: true,
+            stale: false,
+            report: {
+              schema: 1,
+              checked_at: Math.floor(Date.now() / 1000),
+              status: 'healthy',
+              checks: [
+                { name: 'SMTP STARTTLS TLSv1_2', ok: true, duration_ms: 42 },
+                { name: 'IMAPS', ok: true, duration_ms: 19 },
+              ],
+            },
+          })
+        }
         if (url.pathname === '/api/regions/test-secret/monitors') {
           return Response.json({
             success: true,
@@ -221,6 +236,24 @@ describe('region-probe check execution & parity', () => {
     expect(summary.up).toBe(1)
     expect(summary.batches).toBe(1)
     expect(receivedIngest.at(-1)).toEqual({ region: 'eu-central', count: 2 })
+  })
+
+  test('supports wrapped mail health envelope and skips routeSuite monitors', async () => {
+    const mail = await checkHealth({
+      id: 13,
+      type: 'health',
+      url: `http://127.0.0.1:${server.port}/health-mail-envelope`,
+      config: JSON.stringify({ healthRequiredChecks: ['SMTP STARTTLS TLSv1_2', 'IMAPS'] }),
+    })
+    expect(mail.status).toBe('up')
+
+    const routeSuiteMonitor: ProbeMonitor = {
+      id: 97,
+      type: 'health',
+      url: `http://127.0.0.1:${server.port}/`,
+      config: JSON.stringify({ routeSuite: { baseUrl: 'https://example.com', checks: [] } }),
+    }
+    expect(await runCheck(routeSuiteMonitor)).toBeNull()
   })
 
   test('returns null for non-region monitor types', async () => {
