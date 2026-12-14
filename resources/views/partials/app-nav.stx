@@ -75,7 +75,10 @@
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
       </button>
       @if (AUTH_USER)
-        <span class="app-user" title="{{ AUTH_USER.email }}">{{ AUTH_USER.email }}</span>
+        <StxLink to="/dashboard/settings/security" class="inline-flex gap-2 items-center min-h-11 text-inherit no-underline" aria-label="Account security" title="{{ AUTH_USER.email }}">
+          <span class="inline-flex items-center justify-center shrink-0 h-8 w-8 font-semibold text-sm border border-line rounded-full" aria-hidden="true">{{ (AUTH_USER.email || 'A').slice(0, 1).toUpperCase() }}</span>
+          <span class="app-user">{{ AUTH_USER.email }}</span>
+        </StxLink>
         <form method="POST" action="/api/logout">
           <button class="button sm" type="submit">Sign out</button>
         </form>

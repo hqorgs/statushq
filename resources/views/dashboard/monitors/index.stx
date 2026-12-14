@@ -236,6 +236,7 @@ useHead({ title: 'Monitors \u00b7 StatusHQ', meta: [{ name: 'robots', content: '
 // rendered nothing. The rows keep their `__` names (that is what keeps them
 // out of the client payload); these plain flags are what the template tests.
 const MONITOR_ROW_COUNT = __monitorRows.length
+defineClientPayload({ REALTIME })
 </script>
 
 @include('../partials/app-head.stx')
