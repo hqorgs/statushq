@@ -2148,7 +2148,7 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
   .step em {
     display: block;
     margin-bottom: 0.75rem;
-    color: var(--border-strong);
+    color: var(--muted);
     font-family: var(--font-display);
     font-style: normal;
     font-size: 2.1rem;
@@ -3173,6 +3173,31 @@ export default {
   minify: false,
   preflights: [
     { getCSS: paletteCss },
+    { getCSS: () => `
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('/fonts/space-grotesk-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/fonts/inter-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+` },
     { getCSS: () => `:root:has(meta[name="stx-layout-group"][content="error"]) {${ERROR_PAGE_CSS.replaceAll(':root', '&')}}` },
     { getCSS: appCss },
     { getCSS: marketingCss },

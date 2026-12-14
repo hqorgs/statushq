@@ -150,6 +150,7 @@ describe('Passkey WebAuthn end-to-end (stacksjs/status#1 Phase 9 follow-up)', ()
         userHandle: null,
       },
     }
+    const loginStartedAt = Date.now()
     const loginVerify = await featureTest().withHeaders({ 'x-csrf-token': 'pk-csrf-90008', 'cookie': `X-CSRF-Token=pk-csrf-90008; ${challengeCookie}` }).post('/api/passkeys/login/verify', loginPayload)
     expect(loginVerify.status).toBe(200)
 
@@ -163,7 +164,12 @@ describe('Passkey WebAuthn end-to-end (stacksjs/status#1 Phase 9 follow-up)', ()
     // session at its baseline week, with no refresh token beside it.
     const cookie = loginVerify.headers.get('set-cookie') || ''
     expect(cookie).toContain('auth-token=')
-    expect(cookie).toContain('Max-Age=604800')
+    // Cookie lifetime is rounded down after issuing the token, so crossing a
+    // second boundary can legitimately consume part of the baseline week.
+    const maxAge = Number(/Max-Age=(\d+)/.exec(cookie)?.[1])
+    const elapsedSeconds = Math.ceil((Date.now() - loginStartedAt) / 1000)
+    expect(maxAge).toBeGreaterThanOrEqual(604800 - elapsedSeconds - 1)
+    expect(maxAge).toBeLessThanOrEqual(604800)
     expect((pack as { refresh_token?: string }).refresh_token).toBeUndefined()
     try { await db.deleteFrom('oauth_access_tokens').where('token', '=', String(pack.token).split('|').pop()).execute() }
     catch {}
