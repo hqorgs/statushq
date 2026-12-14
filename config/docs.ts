@@ -232,6 +232,7 @@ a.dx-card:hover { border-color: var(--bp-c-brand-1); transform: translateY(-2px)
           text: 'Operate',
           items: [
             { text: 'Live status updates', link: '/features/live-status' },
+            { text: 'Global GCP probes', link: '/features/gcp-global-probes' },
             { text: 'Incidents', link: '/operate/incidents' },
             { text: 'Notifications', link: '/operate/notifications' },
             { text: 'Status pages', link: '/operate/status-pages' },
