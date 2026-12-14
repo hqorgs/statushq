@@ -21,6 +21,10 @@ import { tsAnalyticsStxConfig } from '@ts-analytics/tracking/stx'
  * every dir below is written cwd-relative. Keep it that way.
  */
 export default {
+  // Keep SSR paint independent of hydration and small generated sheets.
+  deferScripts: true,
+  inlineGeneratedCssBytes: 128 * 1024,
+
   // Page views to analyticshq. Not layout-coupled: stx injects the tag in
   // processOtherDirectives, the shared tail of both the layout and no-layout
   // render branches, so all five layouts here are covered. The two fragment
@@ -141,12 +145,10 @@ export default {
 
     head: {
       link: [
+        { rel: 'preload', href: '/fonts/space-grotesk-latin.woff2', as: 'font', type: 'font/woff2', crossorigin: '' },
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
         { rel: 'icon', href: '/favicon-32.png', type: 'image/png', sizes: '32x32' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap' },
       ],
     },
   },
