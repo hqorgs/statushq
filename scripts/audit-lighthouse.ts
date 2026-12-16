@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { delimiter, resolve } from 'node:path'
+import { verifyAuditRunner } from './lighthouse-readiness'
 
 // bunfig's run.bun=true puts a Bun-backed `node` shim on PATH for package
 // scripts. Lighthouse must run on Node, without the application's Bun preload.
@@ -96,8 +97,16 @@ try {
     }),
   })
   try {
-    const report = await audit(`http://127.0.0.1:${readiness.port}/`, resolve(output, 'harness-readiness'), 'mobile')
-    console.log(`Unrelated readiness page performance: ${Math.round(report.categories.performance!.score * 100)}`)
+    await verifyAuditRunner(async (attempt) => {
+      const report = await audit(`http://127.0.0.1:${readiness.port}/`, resolve(output, `harness-readiness-${attempt}`), 'mobile')
+      const score = report.categories.performance!.score
+      console.log(`Readiness page ${attempt} performance: ${Math.round(score * 100)}`)
+      return score
+    }, minimum)
+  }
+  catch (error) {
+    failures.push(error instanceof Error ? error.message : String(error))
+    throw error
   }
   finally {
     readiness.stop(true)
