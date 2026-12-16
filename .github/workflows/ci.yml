@@ -428,14 +428,29 @@ jobs:
             const left = Object.entries(parsed).filter(([, v]) => /^(encrypted|enc):/.test(String(v)))
             if (left.length) { console.error("still encrypted after getEnv:", left.map(([k]) => k).join(", ")); process.exit(1) }
 
+            const pageId = parsed.STATUSHQ_HQ_SUPPORT_PAGE_ID
+            if (pageId) {
+              if (!/^[1-9][0-9]*$/.test(pageId)) throw new Error("Invalid HQ.support page ID")
+              fs.appendFileSync(process.env.GITHUB_ENV, "STATUSHQ_HQ_SUPPORT_PAGE_ID=" + pageId + "\n")
+            }
+
             const lines = Object.entries(parsed).map(([k, v]) => `${k}=${JSON.stringify(String(v))}`)
             fs.writeFileSync(".env.production", lines.join("\n") + "\n")
             console.log(`.env.production rewritten plaintext: ${lines.length} values, 0 encrypted`)
           '
 
+      - name: Verify the protected HQ.support hostname plan
+        if: steps.deploy-secrets.outputs.available == 'true' && env.STATUSHQ_HQ_SUPPORT_PAGE_ID != ''
+        env:
+          APP_ENV: production
+        run: |
+          set -eo pipefail
+          bun buddy deploy production --dry-run --json | bun scripts/check-support-host.ts
+
       - name: Deploy
         if: steps.deploy-secrets.outputs.available == 'true'
         env:
+          APP_ENV: production
           HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
           DOTENV_PRIVATE_KEY_PRODUCTION: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION }}
           # Same key under the name the loader actually asks for. It resolves

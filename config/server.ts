@@ -1,11 +1,12 @@
 import type { ServerConfig } from '@stacksjs/types'
 import process from 'node:process'
-import { hqSupportStatusHostname, hqSupportStatusPageId, hqSupportStatusPath } from '../app/Support/hqSupportStatusHost'
+import { hqSupportStatusHostname, hqSupportStatusPath } from '../app/Support/hqSupportStatusHost'
 
 const isProd = ['prod', 'production'].includes((process.env.APP_ENV || '').toLowerCase())
 
 export default {
-  domains: !isProd || hqSupportStatusPageId() === undefined ? {} : {
+  // Keep operator paths closed during activation, retirement and missing page configuration.
+  domains: !isProd ? {} : {
     [hqSupportStatusHostname]: {
       to: hqSupportStatusPath,
       only: [
