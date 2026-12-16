@@ -57,7 +57,7 @@ async function waitForHomepage() {
 const results: Array<{ profile: string, run: number, scores: Record<string, number> }> = []
 const failures: string[] = []
 
-async function audit(auditUrl: string, path: string, profile: string, retryTrace = true): Promise<{ categories: Record<string, { score: number }> }> {
+async function audit(auditUrl: string, path: string, profile: string, retries = 2): Promise<{ categories: Record<string, { score: number }> }> {
   const command = ['npx', '--yes', 'lighthouse@13.0.3', auditUrl,
     '--chrome-flags=--headless --no-sandbox', '--save-assets', '--output=json', '--output=html',
     `--output-path=${path}`, '--quiet']
@@ -69,10 +69,11 @@ async function audit(auditUrl: string, path: string, profile: string, retryTrace
   if (!existsSync(file)) throw new Error(`Lighthouse produced no report: ${path}`)
   const report = JSON.parse(readFileSync(file, 'utf8'))
   // Chrome occasionally omits navigationStart entirely. Keep that failed
-  // trace and allow one replacement only when no performance score exists.
-  if (retryTrace && report.runtimeError?.code === 'NO_NAVSTART' && report.categories?.performance?.score == null) {
+  // trace and retry only when no performance score exists.
+  if (retries > 0 && report.runtimeError?.code === 'NO_NAVSTART' && report.categories?.performance?.score == null) {
     console.warn(`Missing navigation timing in ${file}. Recording one new trace.`)
-    return audit(auditUrl, `${path}-new-trace`, profile, false)
+    await Bun.sleep(2000)
+    return audit(auditUrl, `${path}-new-trace`, profile, retries - 1)
   }
   if (code !== 0) throw new Error(`Lighthouse failed: ${path}`)
   if (report.runtimeError) throw new Error(JSON.stringify(report.runtimeError))
