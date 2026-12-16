@@ -98,3 +98,23 @@ describe('deployment smoke health contract', () => {
     }))).toThrow('malformed migrations.pending')
   })
 })
+
+describe('deployment smoke service list', () => {
+  const database = { name: 'database', status: 'healthy', required: true }
+  const response = (services: unknown, pending: string[] = []) => JSON.stringify({
+    app: 'statushq', status: 'ok', services, migrations: { applied: 316, pending },
+  })
+
+  test('checks required services and the migration ledger independently', () => {
+    expect(() => assertHealthyDeployment(response([database]))).not.toThrow()
+    expect(() => assertHealthyDeployment(response([database], ['317.sql', '318.sql']))).toThrow('2 migration(s)')
+    expect(() => assertHealthyDeployment(response([database, { name: 'cache', status: 'down', required: true }]))).toThrow('unhealthy required service')
+  })
+
+  test('rejects malformed or ambiguous database evidence', () => {
+    for (const services of [undefined, {}, [null], [{ name: 'database' }]])
+      expect(() => assertHealthyDeployment(response(services))).toThrow('malformed service list')
+    for (const services of [[], [database, database], [{ ...database, required: false }], [{ ...database, status: 'down' }]])
+      expect(() => assertHealthyDeployment(response(services))).toThrow('unhealthy database')
+  })
+})

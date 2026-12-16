@@ -13,6 +13,7 @@ interface SmokeContract {
 interface HealthPayload {
   app?: unknown
   status?: unknown
+  services?: unknown
   checks?: {
     database?: {
       ok?: unknown
@@ -88,10 +89,23 @@ export function assertHealthyDeployment(body: string): void {
   if (health.app !== 'statushq')
     throw new Error(`Health smoke response belongs to ${String(health.app || 'an unknown app')}, not statushq.`)
 
-  if (health.status !== 'healthy')
+  const current = health.status === 'ok'
+  if (!current && health.status !== 'healthy')
     throw new Error(`Health smoke reported application status ${String(health.status || 'unknown')}.`)
 
-  if (health.checks?.database?.ok !== true) {
+  if (current) {
+    const services = health.services
+    if (!Array.isArray(services) || services.some(service => !service || typeof service.name !== 'string' || typeof service.status !== 'string' || typeof service.required !== 'boolean'))
+      throw new Error('Health smoke reported a malformed service list.')
+
+    const databases = services.filter(service => service.name === 'database')
+    if (databases.length !== 1 || databases[0]?.status !== 'healthy' || databases[0]?.required !== true)
+      throw new Error('Health smoke reported an unhealthy database.')
+
+    if (services.some(service => service.required && service.status !== 'healthy'))
+      throw new Error('Health smoke reported an unhealthy required service.')
+  }
+  else if (health.checks?.database?.ok !== true) {
     const detail = health.checks?.database?.message
     throw new Error(`Health smoke reported an unhealthy database${detail ? `: ${String(detail)}` : '.'}`)
   }
