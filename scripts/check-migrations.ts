@@ -87,6 +87,11 @@ catch (e) {
 if (!audit.supported)
   fail(`the "${audit.dialect}" dialect cannot be audited, so nothing here proves the schema is current`)
 
+// A new dialect directory can be selected before it exists. With zero
+// entries, even a release with unapplied SQL would otherwise pass this check.
+if (!Array.isArray(audit.entries) || audit.entries.length === 0)
+  fail(`no migrations were audited in ${audit.dir}. Check the migration directory against the deployed ledger.`)
+
 const corpus = join(process.cwd(), 'database/migrations', audit.dialect)
 if (existsSync(corpus) && audit.dir !== corpus)
   fail(`a ${audit.dialect} database was audited against ${audit.dir}, not ${corpus}`)
