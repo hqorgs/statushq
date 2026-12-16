@@ -12,6 +12,9 @@ export default {
       only: [
         hqSupportStatusPath,
         `${hqSupportStatusPath}/incidents/*`,
+        '/fonts/inter-latin.woff2',
+        '/fonts/space-grotesk-latin.woff2',
+        '/fonts/jetbrains-mono-latin.woff2',
         '/favicon.*',
         '/favicon-32.*',
         '/apple-touch-icon.*',

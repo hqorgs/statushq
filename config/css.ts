@@ -2381,6 +2381,18 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
     margin-bottom: 2.5rem;
   }
   @media (max-width: 900px) {
+    /* Leave the hero in the initial render. Let the browser skip layout
+       and paint for distant sections in the single-column mobile page. */
+    .site-content > main > .section {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 38rem;
+    }
+    .site-content > main > #features {
+      contain-intrinsic-block-size: auto 210rem;
+    }
+    .site-content > main > #pricing {
+      contain-intrinsic-block-size: auto 85rem;
+    }
     .hero {
       grid-template-columns: minmax(0, 1fr);
       padding: 2.5rem 0 2rem;
