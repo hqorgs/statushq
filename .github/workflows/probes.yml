@@ -15,13 +15,13 @@ on:
       - scripts/region-probe.ts
       - scripts/deploy/region-probe.service
       - scripts/deploy/region-probe.timer
-      - .github/workflows/probes.yml
+      # Workflow-only changes are checked with a manual preview.
   workflow_dispatch:
     inputs:
       dryRun:
         description: Plan only (no provision/decommission)
         type: boolean
-        default: false
+        default: true
       sync:
         description: Sync updated region-probe.ts to existing GCP probes
         type: boolean
@@ -44,31 +44,61 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Check declared probe providers
+        id: providers
+        env:
+          HAS_PROJECT: ${{ secrets.GCP_PROJECT_ID != '' }}
+          HAS_KEY: ${{ secrets.GCP_SA_KEY != '' }}
+          HAS_WIF: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
+          HAS_HETZNER: ${{ secrets.HCLOUD_TOKEN != '' }}
+        run: |
+          fleet=$(bun --no-env-file -e 'import { probes } from "./config/probes.ts"; console.log(probes.map(p => p.provider ?? "gcp").join(","))')
+          if [[ "$fleet" == *hetzner* && "$HAS_HETZNER" != true ]]; then
+            echo "::warning::Skipping reconciliation. Hetzner probes require HCLOUD_TOKEN."
+            exit 0
+          fi
+          if [[ "$fleet" == *gcp* ]]; then
+            if [[ "$HAS_PROJECT" != true || ( "$HAS_KEY" != true && "$HAS_WIF" != true ) ]]; then
+              echo "::warning::Skipping reconciliation. GCP probes require GCP_PROJECT_ID and a service account key or workload identity provider."
+              exit 0
+            fi
+            if [[ "$HAS_KEY" == true ]]; then
+              echo "auth=key" >> "$GITHUB_OUTPUT"
+            else
+              echo "auth=wif" >> "$GITHUB_OUTPUT"
+            fi
+          elif [[ -z "$fleet" ]]; then
+            echo "::warning::Empty probe fleet. Review decommissioning manually."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        if: steps.providers.outputs.ready == 'true'
+        run: bun install --frozen-lockfile
+
       - name: Authenticate to Google Cloud (service account key)
-        if: ${{ secrets.GCP_SA_KEY != '' }}
+        if: steps.providers.outputs.auth == 'key'
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
       - name: Authenticate to Google Cloud (Workload Identity Federation)
-        if: ${{ secrets.GCP_SA_KEY == '' && secrets.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
+        if: steps.providers.outputs.auth == 'wif'
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
       - name: Set up Cloud SDK
-        if: ${{ secrets.GCP_SA_KEY != '' || secrets.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
+        if: steps.providers.outputs.auth != ''
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
       - name: Reconcile probe fleet
-        if: ${{ secrets.GCP_PROJECT_ID != '' || secrets.HCLOUD_TOKEN != '' }}
+        if: steps.providers.outputs.ready == 'true'
         run: >-
-          bun buddy deploy:probes --yes
-          ${{ github.event.inputs.dryRun == 'true' && '--dry-run' || '' }}
+          bun buddy deploy:probes
+          ${{ inputs.dryRun && '--dry-run' || '--yes' }}
           ${{ github.event.inputs.sync != 'false' && '--sync' || '' }}
         env:
           APP_ENV: production
@@ -79,7 +109,3 @@ jobs:
           DOTENV_PRIVATE_KEY: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION }}
           DOTENV_PRIVATE_KEY_PRODUCTION: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION }}
           COPYFILE_DISABLE: '1'
-
-      - name: Skip notice when cloud credentials are not configured
-        if: ${{ secrets.GCP_PROJECT_ID == '' && secrets.HCLOUD_TOKEN == '' }}
-        run: echo "Skipping probe fleet reconciliation - set GCP_PROJECT_ID (+ GCP_SA_KEY or WIF) in repository secrets to enable automated sync."

@@ -142,3 +142,30 @@ describe('app/Support/gcpProbes.ts', () => {
     expect(plan.toDestroy.map(v => v.region)).toEqual(['sa-east'])
   })
 })
+
+describe('probe workflow', () => {
+  test('checks credentials for the declared providers before authenticating', async () => {
+    const workflow = Bun.YAML.parse(await Bun.file('.github/workflows/probes.yml').text()) as {
+      on: { push: { paths: string[] }, workflow_dispatch: { inputs: { dryRun: { default: boolean } } } }
+      jobs: { reconcile: { steps: { id?: string, if?: string, run?: string }[] } }
+    }
+    const steps = workflow.jobs.reconcile.steps
+    for (const step of steps)
+      expect(step.if ?? '').not.toContain('secrets.')
+    expect(workflow.on.push.paths).not.toContain('.github/workflows/probes.yml')
+    expect(workflow.on.workflow_dispatch.inputs.dryRun.default).toBe(true)
+    const check = steps.find(step => step.id === 'providers')!.run!.replaceAll(' >> "$GITHUB_OUTPUT"', '')
+    function plan(env: Record<string, string>) {
+      const result = Bun.spawnSync(['bash', '-e', '-c', check], {
+        env: { PATH: process.env.PATH, ...env },
+      })
+      expect(result.exitCode).toBe(0)
+      return result.stdout.toString()
+    }
+    expect(plan({ HAS_HETZNER: 'true' })).toContain('::warning::')
+    expect(plan({ HAS_PROJECT: 'true' })).not.toContain('ready=true')
+    expect(plan({ HAS_KEY: 'true' })).not.toContain('ready=true')
+    expect(plan({ HAS_PROJECT: 'true', HAS_KEY: 'true', HAS_WIF: 'true' })).toBe('auth=key\nready=true\n')
+    expect(plan({ HAS_PROJECT: 'true', HAS_WIF: 'true' })).toBe('auth=wif\nready=true\n')
+  })
+})
