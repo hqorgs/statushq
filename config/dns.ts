@@ -5,8 +5,8 @@ export default {
   a: [],
   aaaa: [],
   cname: [],
-  // Keep receiving mail on the shared service when app compute moves.
-  mx: [{ name: '@', mailServer: 'mail.stacksjs.com', ttl: 600, priority: 10 }],
+  // The trailing dot keeps Buddy from applying this MX to customer status hosts.
+  mx: [{ name: 'statushq.org.', mailServer: 'mail.stacksjs.com', ttl: 600, priority: 10 }],
   txt: [],
   nameservers: ['curitiba.ns.porkbun.com', 'fortaleza.ns.porkbun.com', 'maceio.ns.porkbun.com', 'salvador.ns.porkbun.com'],
 } satisfies DnsConfig
