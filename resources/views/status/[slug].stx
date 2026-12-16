@@ -1,6 +1,7 @@
 @extends('layouts/status')
 
 <script server>
+import { publicMonitorStatus, publicPageHealth } from '~/app/lib/publicMonitorHealth'
 import { formatDateTime } from '~/app/lib/display'
 import { inAnyInterval, maintenanceIntervalsByMonitor } from '~/app/lib/maintenance'
 import { computeUptime, roundMsForInterval } from '~/app/lib/uptime'
@@ -114,7 +115,7 @@ if (statusPage) {
       return {
         id: m.id,
         name: p.display_name || m.name,
-        status: m.status || 'unknown',
+        status: publicMonitorStatus(m),
         groupId: p.status_page_component_group_id,
         _order: p.display_order,
         _realName: m.name,
@@ -298,13 +299,9 @@ const STR: Record<string, Record<string, string>> = {
 }
 function t(key: string) { const d = STR[LOCALE] || STR.en; return (d && d[key] != null) ? d[key] : (STR.en[key] != null ? STR.en[key] : key) }
 
-// Monitors under active maintenance are represented by the maintenance banner,
-// not the outage banner, so they don't count toward the overall page status.
-const hasDown = monitors.some((m) => m.status === 'down' && !m.inMaintenance)
-const hasDegraded = monitors.some((m) => m.status === 'degraded' && !m.inMaintenance)
-
-const overallLabel = hasDown ? t('major_outage') : hasDegraded ? t('partial_outage') : t('all_operational')
-const overallTone = hasDown ? 'down' : hasDegraded ? 'degraded' : 'up'
+const pageHealth = publicPageHealth(monitors)
+const overallLabel = t(pageHealth.label)
+const overallTone = pageHealth.tone
 
 const pageTitle = statusPage ? statusPage.title : t('not_found')
 // Document title: '<page> status' (the fa62575 intent) via the layout's
@@ -331,12 +328,16 @@ function monitorLabel(monitor: StatusMonitor) {
 }
 
 function bannerClass(tone: string) {
+  if (tone === 'unknown') return 'mb-8 flex items-center gap-3 rounded-xl border px-5 py-4 border-gray-200 bg-gray-50'
+  if (tone === 'maintenance') return 'mb-8 flex items-center gap-3 rounded-xl border px-5 py-4 border-blue-200 bg-blue-50'
   if (tone === 'up') return 'mb-8 flex items-center gap-3 rounded-xl border px-5 py-4 border-emerald-200 bg-emerald-50'
   if (tone === 'degraded') return 'mb-8 flex items-center gap-3 rounded-xl border px-5 py-4 border-amber-200 bg-amber-50'
   return 'mb-8 flex items-center gap-3 rounded-xl border px-5 py-4 border-red-200 bg-red-50'
 }
 
 function bannerDotClass(tone: string) {
+  if (tone === 'unknown') return 'h-2.5 w-2.5 shrink-0 rounded-full bg-gray-500'
+  if (tone === 'maintenance') return 'h-2.5 w-2.5 shrink-0 rounded-full bg-blue-500'
   if (tone === 'up') return 'h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500'
   if (tone === 'degraded') return 'h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500'
   return 'h-2.5 w-2.5 shrink-0 rounded-full bg-red-500'

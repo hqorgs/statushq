@@ -1,8 +1,9 @@
 <script server>
+import { publicMonitorStatus, publicPageHealth } from '~/app/lib/publicMonitorHealth'
 import { db } from '@stacksjs/database'
 import { cache } from '@stacksjs/cache'
 import { sessionCookie } from '~/app/lib/authRequest'
-import { maintenanceIntervalsByMonitor } from '~/app/lib/maintenance'
+import { inAnyInterval, maintenanceIntervalsByMonitor } from '~/app/lib/maintenance'
 import { computeUptime, roundMsForInterval } from '~/app/lib/uptime'
 // require() destructured these under other names; `import { x as y }`
 // binds undefined in a server block, so the rename happens here.
@@ -62,7 +63,7 @@ function t(key: string) { const d = STR[LOCALE] || STR.en; return (d && d[key] !
 // Assigned monitors joined back to their pivots in JS (portable); a real
 // monitor-name map is kept for the incident list below.
 /** One monitor as the custom-domain page lists it. */
-type HostMonitor = { id: number, name: string, status: string, groupId: number | null, _order: number, _realName: string, _interval: number }
+type HostMonitor = { id: number, name: string, status: string, groupId: number | null, _order: number, _realName: string, _interval: number, inMaintenance?: boolean }
 let hostMonitors: HostMonitor[] = []
 const hostMonitorRealNameById = new Map()
 if (statusPageForHost && !hostAccessGated) {
@@ -75,7 +76,7 @@ if (statusPageForHost && !hostAccessGated) {
     .map((p) => {
       const m = byId.get(p.monitor_id)
       if (!m) return null
-      return { id: m.id, name: p.display_name || m.name, status: m.status || 'unknown', groupId: p.status_page_component_group_id, _order: p.display_order, _realName: m.name, _interval: Number(m.check_interval_seconds || 60) }
+      return { id: m.id, name: p.display_name || m.name, status: publicMonitorStatus(m), groupId: p.status_page_component_group_id, _order: p.display_order, _realName: m.name, _interval: Number(m.check_interval_seconds || 60) }
     })
     // filter(Boolean) drops the nulls, which TS cannot see through.
     .filter(Boolean) as HostMonitor[])
@@ -200,9 +201,10 @@ if (hostMonitorIds.length > 0) {
   }
 }
 
-const hostHasDown = hostMonitors.some((m) => m.status === 'down')
-const hostHasDegraded = hostMonitors.some((m) => m.status === 'degraded')
-const hostOverallLabel = hostHasDown ? t('major_outage') : hostHasDegraded ? t('partial_outage') : t('all_operational')
+const hostNowMs = Date.now()
+for (const m of hostMonitors)
+  m.inMaintenance = inAnyInterval(hostNowMs, hostMaintByMonitor.get(m.id) || [])
+const hostOverallLabel = t(publicPageHealth(hostMonitors).label)
 
 // A custom-domain hit always resolves to a status page (or the marketing
 // page when no custom domain matches) — never a mix, so a single <html>
@@ -216,14 +218,18 @@ function hostFormatDate(iso: string | null | undefined) {
   return d.toLocaleString(DATE_LOCALE, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
-function hostMonitorDotClass(status: string) {
+function hostMonitorDotClass(monitor: HostMonitor) {
+  if (monitor.inMaintenance) return 'bg-blue-500'
+  const status = monitor.status
   if (status === 'up') return 'bg-emerald-500'
   if (status === 'degraded') return 'bg-amber-500'
   if (status === 'down') return 'bg-red-500'
   return 'bg-gray-300'
 }
 
-function hostMonitorLabel(status: string) {
+function hostMonitorLabel(monitor: HostMonitor) {
+  if (monitor.inMaintenance) return t('maintenance')
+  const status = monitor.status
   if (status === 'up') return t('operational')
   if (status === 'degraded') return t('degraded')
   if (status === 'down') return t('down')
@@ -477,8 +483,8 @@ if (!statusPageForHost && faqs && faqs.length)
                   <div class="flex gap-4 items-center justify-between">
                     <p class="font-medium text-gray-900">{{ monitor.name }}</p>
                     <div class="flex gap-2 items-center">
-                      <span class="h-2 w-2 rounded-full {{ hostMonitorDotClass(monitor.status) }}"></span>
-                      <span class="text-gray-500 text-sm">{{ hostMonitorLabel(monitor.status) }}</span>
+                      <span class="h-2 w-2 rounded-full {{ hostMonitorDotClass(monitor) }}"></span>
+                      <span class="text-gray-500 text-sm">{{ hostMonitorLabel(monitor) }}</span>
                     </div>
                   </div>
                   <div class="flex gap-[2px] items-stretch mt-[10px] h-[30px]">
@@ -507,8 +513,8 @@ if (!statusPageForHost && faqs && faqs.length)
                     <div class="flex gap-4 items-center justify-between">
                       <p class="font-medium text-gray-900">{{ monitor.name }}</p>
                       <div class="flex gap-2 items-center">
-                        <span class="h-2 w-2 rounded-full {{ hostMonitorDotClass(monitor.status) }}"></span>
-                        <span class="text-gray-500 text-sm">{{ hostMonitorLabel(monitor.status) }}</span>
+                        <span class="h-2 w-2 rounded-full {{ hostMonitorDotClass(monitor) }}"></span>
+                        <span class="text-gray-500 text-sm">{{ hostMonitorLabel(monitor) }}</span>
                       </div>
                     </div>
                     <div class="flex gap-[2px] items-stretch mt-[10px] h-[30px]">
