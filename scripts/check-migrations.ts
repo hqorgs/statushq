@@ -45,6 +45,7 @@ import { join } from 'node:path'
 const cli = join(process.cwd(), 'node_modules/@stacksjs/buddy/dist/cli.js')
 
 const proc = Bun.spawn(['bun', cli, 'migrate:status', '--json'], {
+  env: { ...process.env, DB_MIGRATIONS_PATH: join(process.cwd(), 'database/migrations') },
   stdout: 'pipe',
   stderr: 'pipe',
 })
@@ -92,7 +93,11 @@ if (!audit.supported)
 if (!Array.isArray(audit.entries) || audit.entries.length === 0)
   fail(`no migrations were audited in ${audit.dir}. Check the migration directory against the deployed ledger.`)
 
-const corpus = join(process.cwd(), 'database/migrations', audit.dialect)
+const expected = join(process.cwd(), 'database/migrations')
+if (audit.dir !== expected)
+  fail(`expected the shared SQL history at ${expected}, got ${audit.dir}`)
+
+const corpus = join(expected, audit.dialect)
 if (existsSync(corpus) && audit.dir !== corpus)
   fail(`a ${audit.dialect} database was audited against ${audit.dir}, not ${corpus}`)
 

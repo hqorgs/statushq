@@ -17,9 +17,10 @@ describe('production migration ownership', () => {
   test('the main server remains the single production migration owner', () => {
     const sites = tsCloud.sites as Record<string, { preStart?: string[] }>
     const owners = Object.entries(sites)
-      .filter(([, site]) => site.preStart?.includes('bun buddy migrate'))
+      .filter(([, site]) => site.preStart?.some(command => command.endsWith('bun buddy migrate')))
       .map(([name]) => name)
 
     expect(owners).toEqual(['main'])
+    expect(sites.main?.preStart).toContain('DB_MIGRATIONS_PATH="$PWD/database/migrations" bun buddy migrate')
   })
 })

@@ -758,7 +758,9 @@ export const tsCloud: TsCloudConfig = {
           // previous release serving. statushq once shipped six deploys whose
           // migrate had failed, all green. scripts/check-migrations.ts says
           // what counts as a failure.
-          preStart: ['bun install', 'bun buddy migrate', 'bun scripts/check-migrations.ts', 'bun run docs:build'],
+          // This deployment has a single committed SQL history. Without an
+          // explicit path, Buddy can select an empty postgres subdirectory.
+          preStart: ['bun install', 'DB_MIGRATIONS_PATH="$PWD/database/migrations" bun buddy migrate', 'bun scripts/check-migrations.ts', 'bun run docs:build'],
         },
 
         // API (bun-router) behind `buddy serve`'s same-origin /api proxy.
