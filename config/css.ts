@@ -2373,12 +2373,9 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
   .price-card .button { margin-top: auto; }
 
 
-  /* Homepage footer has 4 blocks; the shared rule assumes 5 */
-  .footer-grid {
-    display: grid;
-    grid-template-columns: 1.4fr repeat(3, 1fr);
-    gap: 2rem;
-    margin-bottom: 2.5rem;
+  /* The homepage has four columns on desktop. Keep the shared mobile layout. */
+  @media (min-width: 901px) {
+    .footer-grid { grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 900px) {
     /* Leave the hero in the initial render. Let the browser skip layout

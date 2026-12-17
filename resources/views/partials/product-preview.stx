@@ -1,0 +1,28 @@
+<figure class="mx-auto my-12 px-5 max-w-5xl">
+  <a
+    href="/dashboard-preview.webp"
+    target="_blank"
+    rel="noopener"
+    aria-label="Open the full-size StatusHQ screenshot in a new tab"
+    class="block p-2 sm:p-4 bg-blue-500/10 rounded-2xl"
+  >
+    <img
+      src="/dashboard-preview.webp"
+      alt="Six sites with one degraded service and an open incident."
+      width="1680"
+      height="963"
+      loading="lazy"
+      decoding="async"
+      class="block h-auto w-full rounded-xl shadow-lg"
+    >
+  </a>
+  <figcaption class="flex flex-wrap gap-2 items-center justify-between mt-4 text-sm">
+    <span><strong>Monitor overview</strong> · Sample data</span>
+    <a
+      href="/dashboard-preview.webp"
+      target="_blank"
+      rel="noopener"
+      class="py-2 underline underline-offset-4"
+    >View full size (new tab)</a>
+  </figcaption>
+</figure>

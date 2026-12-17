@@ -8,7 +8,7 @@
     <p>No credit card required for the self-hosted, open-source version.</p>
     <div class="actions">
       <StxLink class="button primary" to="/register">Get started free</StxLink>
-      <a class="button" href="https://github.com/stacksjs/status" target="_blank" rel="noopener">View on GitHub</a>
+      <a class="button" href="https://github.com/hqorgs/statushq" target="_blank" rel="noopener">View on GitHub</a>
     </div>
   </div>
 </section>

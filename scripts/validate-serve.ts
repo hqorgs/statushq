@@ -89,6 +89,11 @@ try {
     route = path
     const { ok, status, html } = index === 0 ? firstResponse : await readRoute(route)
     if (!ok) { unreachable.push(`${route} responded ${status}`); continue }
+    if (route === '/') {
+      const previews = html.match(/<a\b[^>]*href="\/dashboard-preview\.webp"[^>]*>/gi)
+      if (!previews?.length || previews.some(link => !link.includes('target="_blank"') || link.includes('data-stx-link')))
+        throw new Error('The dashboard preview must open the full-size image in a new tab')
+    }
     checked += 1
     for (const leftover of unresolvedAttributes(html))
       unresolved.push(`${route}  ${leftover}`)

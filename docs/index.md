@@ -4,8 +4,8 @@ description: Open-source uptime, SSL, DNS, and status-page monitoring. Self-host
 layout: home
 hero:
   name: StatusHQ
-  text: Know the moment something breaks.
-  tagline: Open-source uptime, SSL, DNS, and status-page monitoring - self-hosted, or fully managed by us.
+  text: Monitor your first site
+  tagline: Check uptime, certificates and DNS. Route alerts to your team and publish a status page for customers.
   image: /hero-monitor.svg
   actions:
     - theme: brand
@@ -14,22 +14,19 @@ hero:
     - theme: alt
       text: Open the dashboard
       link: https://statushq.org/dashboard
-    - theme: alt
-      text: View on GitHub
-      link: https://github.com/stacksjs/status
 ---
 
 <section class="dx-section">
   <div class="dx-head">
     <span class="dx-eyebrow">Get started</span>
     <h2 class="dx-title">Monitoring in four steps</h2>
-    <p class="dx-lead">New here? Start here - most teams have their first alert routed in a few minutes.</p>
+    <p class="dx-lead">Follow the setup in order or jump directly to the step you need.</p>
   </div>
   <div class="dx-grid">
     <a class="dx-card dx-step" href="/getting-started">
       <span class="dx-num">1</span>
       <h3>Create your account</h3>
-      <p>Sign up free - 5 monitors, no card - or self-host the whole thing from the repo.</p>
+      <p>Start with five free monitors or deploy StatusHQ yourself.</p>
       <span class="dx-more">Quick start →</span>
     </a>
     <a class="dx-card dx-step" href="/monitors/">

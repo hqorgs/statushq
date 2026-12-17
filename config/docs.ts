@@ -16,16 +16,6 @@ const config: BunPressOptions = {
   docsDir: './docs',
   outDir: './dist/docs',
 
-  // Load the marketing site's typefaces (bunpress emits the Google Fonts
-  // <link> tags into every page head); referenced from `markdown.css` below.
-  fonts: {
-    google: [
-      'Space Grotesk:wght@500;600;700',
-      'Inter:wght@400;500;600;700',
-      'JetBrains Mono:wght@400;600',
-    ],
-  },
-
   // Top navigation
   nav: [
     { text: 'Guide', link: '/introduction' },
@@ -33,13 +23,16 @@ const config: BunPressOptions = {
     { text: 'Servers', link: '/servers/' },
     { text: 'Self-hosting', link: '/self-hosting/deploy' },
     { text: 'Dashboard', link: 'https://statushq.org/dashboard' },
-    { text: 'GitHub', link: 'https://github.com/stacksjs/status' },
+    { text: 'GitHub', link: 'https://github.com/hqorgs/statushq' },
   ],
 
   // Markdown configuration
   markdown: {
     title: 'StatusHQ Docs',
     meta: {
+      ogImage: 'https://statushq.org/og.png',
+      twitterImage: 'https://statushq.org/og.png',
+      twitterCard: 'summary_large_image',
       description: 'Documentation for StatusHQ — open-source uptime, SSL, DNS, and status-page monitoring. Self-hosted, or fully managed.',
       author: 'StatusHQ',
     },
@@ -56,6 +49,33 @@ const config: BunPressOptions = {
     // tokens below cascades through nav, sidebar, content and code — then a few
     // component overrides (nav, hero buttons, cards) carry the polish across.
     css: `
+@font-face { font-family: 'Space Grotesk'; src: url('/fonts/space-grotesk-latin.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: Inter; src: url('/fonts/inter-latin.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+body { font-family: Inter, system-ui, sans-serif; }
+.dark .BPHome .BPButton-brand { color: #080b0a; }
+.BPHome .BPHome-content { padding: 0 0 72px; }
+.BPHome .BPHomeHero { background: radial-gradient(ellipse at 80% 45%, var(--bp-c-brand-soft), transparent 60%); border-bottom: 1px solid var(--bp-c-divider); }
+.BPHome .BPHero-name { background: none; -webkit-text-fill-color: currentColor; color: var(--bp-c-brand-1); font: 600 13px/1.6 var(--bp-font-family-mono); }
+.BPHome .BPHero-name::after { content: " / Documentation"; }
+.BPHome .BPHero-text { margin: 16px 0; font-size: clamp(36px, 4.3vw, 62px); line-height: 1.05; letter-spacing: -.05em; text-wrap: balance; }
+.BPHome .BPHero-tagline { font-size: 18px; line-height: 1.55; }
+.BPHome .hero-image img { aspect-ratio: 6 / 5; filter: drop-shadow(0 16px 24px rgb(11 15 13 / .14)); }
+.BPHome .dx-section .dx-card h3 { margin: 0 0 8px; }
+.BPHome .dx-section .dx-card p { margin: 0; }
+.BPHome .dx-section .dx-title { margin: 8px 0; padding: 0; border: none; }
+.BPHome .dx-section:first-child .dx-grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.BPNav .BPNavBarTitle { white-space: nowrap; }
+.BPSocialLinks a[href="https://github.com/stacksjs/bunpress"] { display: none; }
+@media (max-width: 1230px) { .BPNav .BPNavBarSearch { display: none; } }
+@media (max-width: 959px) {
+  .Layout:has(.BPHome) .BPNavBarMenu { display: flex; }
+  .BPNavBarMenu a:not(:last-child) { display: none; }
+  .BPNav .BPNavBarStart { gap: 8px; }
+  .BPNav .BPNavBar { padding: 0 14px; }
+}
+a:focus-visible, button:focus-visible { outline: 3px solid var(--bp-c-brand-1); outline-offset: 4px; }
+
 /* ---- Palette: light (marketing --bg/--surface/--fg/--muted/--accent) ---- */
 :root {
   --bp-c-bg: #fbfbfa;
@@ -267,7 +287,7 @@ a.dx-card:hover { border-color: var(--bp-c-brand-1); transform: translateY(-2px)
         copyright: 'Copyright 2024-present StatusHQ',
       },
       socialLinks: [
-        { icon: 'github', link: 'https://github.com/stacksjs/status' },
+        { icon: 'github', link: 'https://github.com/hqorgs/statushq' },
         { icon: 'bluesky', link: 'https://bsky.app/profile/statushq.org' },
       ],
     },

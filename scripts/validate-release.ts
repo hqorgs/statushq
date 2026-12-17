@@ -57,7 +57,7 @@ const CONTRACTS: Record<string, AppContract> = {
     domain: 'statushq.org',
     minPages: 35,
     routes: {
-      '/': ['Know the moment', 'One dashboard for uptime, SSL, DNS, and status.'],
+      '/': ['Know the moment', 'One dashboard for uptime, SSL, DNS, and status.', 'Monitor overview'],
       '/login': ['Welcome back'],
       '/register': ['Create your account'],
     },
