@@ -1848,6 +1848,19 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       .nav-right .button.primary { padding: 0 0.85rem; font-size: 0.85rem; }
       .brand-name { font-size: 1rem; }
   }
+  @media (max-width: 365px) {
+      .nav-right > .button.primary { display: none; }
+      .nav-right { flex-shrink: 0; }
+      .brand-name { white-space: nowrap; }
+  }
+  @media (max-width: 899px) {
+      .feature-jumps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1.5rem; }
+      .feature-jumps a { padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-weight: 600; font-size: 14px; }
+      [id^="group-"] { scroll-margin-top: 6rem; }
+  }
+  @media (min-width: 900px) {
+      .feature-jumps { display: none; }
+  }
 }`
 }
 

@@ -16,7 +16,25 @@ hero:
       link: https://statushq.org/dashboard
 ---
 
-<section class="dx-section">
+<details class="docs-menu">
+  <summary>Browse documentation</summary>
+  <a href="/introduction">Guide</a>
+  <a href="/monitors/">Monitors</a>
+  <a href="/servers/">Servers</a>
+  <a href="/self-hosting/deploy">Self-hosting guide</a>
+  <a href="https://statushq.org/dashboard">Dashboard</a>
+</details>
+
+<nav aria-label="On this page" class="dx-jumps">
+  <a href="#setup">Setup</a>
+  <a href="#availability">Availability</a>
+  <a href="#certificates">Certificates and DNS</a>
+  <a href="#performance">Performance and security</a>
+  <a href="#operations">Operations</a>
+  <a href="#hosting">Self-hosting</a>
+</nav>
+
+<section id="setup" class="dx-section">
   <div class="dx-head">
     <span class="dx-eyebrow">Get started</span>
     <h2 class="dx-title">Monitoring in four steps</h2>
@@ -50,7 +68,7 @@ hero:
   </div>
 </section>
 
-<section class="dx-section">
+<section id="availability" class="dx-section">
   <div class="dx-head">
     <span class="dx-eyebrow">Availability</span>
     <h2 class="dx-title">Is it up?</h2>
@@ -64,7 +82,7 @@ hero:
   </div>
 </section>
 
-<section class="dx-section">
+<section id="certificates" class="dx-section">
   <div class="dx-head">
     <span class="dx-eyebrow">Certificates &amp; DNS</span>
     <h2 class="dx-title">Certificates &amp; DNS</h2>
@@ -77,7 +95,7 @@ hero:
   </div>
 </section>
 
-<section class="dx-section">
+<section id="performance" class="dx-section">
   <div class="dx-head">
     <span class="dx-eyebrow">Performance &amp; security</span>
     <h2 class="dx-title">Fast and safe</h2>
@@ -92,7 +110,7 @@ hero:
   </div>
 </section>
 
-<section class="dx-section">
+<section id="operations" class="dx-section">
   <div class="dx-head">
     <span class="dx-eyebrow">Operate</span>
     <h2 class="dx-title">When things go wrong</h2>
@@ -105,7 +123,7 @@ hero:
   </div>
 </section>
 
-<section class="dx-section">
+<section id="hosting" class="dx-section">
   <div class="dx-head">
     <span class="dx-eyebrow">Run it yourself</span>
     <h2 class="dx-title">Self-hosting &amp; API</h2>
