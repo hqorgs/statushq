@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { assertHealthyDeployment } from '../../scripts/smoke-deployment'
+import { assertDocsPublished, assertHealthyDeployment } from '../../scripts/smoke-deployment'
 
 /** A body from a release that carries the schema fact and is fully migrated. */
 function healthy(overrides: Record<string, unknown> = {}): string {
@@ -116,5 +116,17 @@ describe('deployment smoke service list', () => {
       expect(() => assertHealthyDeployment(response(services))).toThrow('malformed service list')
     for (const services of [[], [database, database], [{ ...database, required: false }], [{ ...database, status: 'down' }]])
       expect(() => assertHealthyDeployment(response(services))).toThrow('unhealthy database')
+  })
+})
+
+describe('production documentation', () => {
+  const brand = '<span class="dx-navmark"></span>'
+  const index = brand + '<a href="/docs/getting-started">Quick start</a>'
+  const guide = brand + '<h1 id="quick-start">Quick start</h1>'
+
+  test('requires the generated index and a distinct guide', () => {
+    expect(() => assertDocsPublished(index, guide)).not.toThrow()
+    expect(() => assertDocsPublished('<h1>Documentation.</h1>', guide)).toThrow('generated StatusHQ docs')
+    expect(() => assertDocsPublished(index, index)).toThrow('quick start guide')
   })
 })

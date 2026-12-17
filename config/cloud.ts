@@ -686,6 +686,16 @@ export const tsCloud: TsCloudConfig = {
         },
       }
     : {
+        // Give the generated guide its own route ahead of the catch-all app.
+        docs: {
+          root: './dist/docs/.bunpress',
+          path: '/docs',
+          domain: APP_DOMAIN,
+          aliases: ALIAS_DOMAINS,
+          deploy: 'server',
+          build: 'bun run docs:build && bun run docs:validate',
+        },
+
         main: {
           // Ship the repo (source only; node_modules/.git excluded by the packager)
           // and install on the server via preStart, matching the Forge-style deploy.
@@ -747,10 +757,7 @@ export const tsCloud: TsCloudConfig = {
           scheduler: false,
           // `buddy migrate` only applies pending schema changes, so running it
           // on every deploy is safe/idempotent — this is the one site that
-          // owns migrations for the shared database. `docs:build` renders the
-          // bunpress documentation to dist/docs/.bunpress, which `buddy serve`
-          // then serves in-process under /docs (see serveDocsStatic in
-          // @stacksjs/buddy's serve command).
+          // owns migrations for the shared database.
           //
           // `check-migrations` right after migrate: it fails unless every
           // migration in this release is applied and in effect. preStart runs
@@ -760,7 +767,7 @@ export const tsCloud: TsCloudConfig = {
           // what counts as a failure.
           // This deployment has a single committed SQL history. Without an
           // explicit path, Buddy can select an empty postgres subdirectory.
-          preStart: ['bun install', 'DB_MIGRATIONS_PATH="$PWD/database/migrations" bun buddy migrate', 'bun scripts/check-migrations.ts', 'bun run docs:build'],
+          preStart: ['bun install', 'DB_MIGRATIONS_PATH="$PWD/database/migrations" bun buddy migrate', 'bun scripts/check-migrations.ts'],
         },
 
         // API (bun-router) behind `buddy serve`'s same-origin /api proxy.

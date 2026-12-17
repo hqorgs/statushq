@@ -175,9 +175,19 @@ function unresolvedAttributes(html: string): string[] {
   return [...found]
 }
 
+export function assertDocsPublished(home: string, guide: string): void {
+  if (!home.includes('class="dx-navmark"') || !home.includes('href="/docs/getting-started"'))
+    throw new Error('Expected the generated StatusHQ docs with a link to the quick start.')
+  if (!guide.includes('class="dx-navmark"') || !guide.includes('id="quick-start"'))
+    throw new Error('Expected the quick start guide under /docs/getting-started.')
+}
+
 async function run(): Promise<void> {
   const home = await readWithRetry('/')
   if (!home.includes(contract.homeText)) throw new Error(`Homepage does not contain the expected release marker: ${contract.homeText}`)
+
+  if (appName === 'status')
+    assertDocsPublished(await readWithRetry('/docs/'), await readWithRetry('/docs/getting-started'))
 
   const login = await readWithRetry('/login')
   if (!/<(?:form|main)\b/i.test(login)) throw new Error('Login smoke response does not contain an application form or main region.')
