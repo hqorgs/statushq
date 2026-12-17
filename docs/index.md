@@ -26,12 +26,12 @@ hero:
 </details>
 
 <nav aria-label="On this page" class="dx-jumps">
-  <a href="#setup">Setup</a>
-  <a href="#availability">Availability</a>
-  <a href="#certificates">Certificates and DNS</a>
-  <a href="#performance">Performance and security</a>
-  <a href="#operations">Operations</a>
-  <a href="#hosting">Self-hosting</a>
+  <a href="/#setup">Setup</a>
+  <a href="/#availability">Availability</a>
+  <a href="/#certificates">Certificates and DNS</a>
+  <a href="/#performance">Performance and security</a>
+  <a href="/#operations">Operations</a>
+  <a href="/#hosting">Self-hosting</a>
 </nav>
 
 <section id="setup" class="dx-section">

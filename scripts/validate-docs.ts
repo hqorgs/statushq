@@ -74,6 +74,15 @@ for (const file of files) {
     issues.add(`${name}: expected one H1, found ${headings.length}`)
   }
 
+  if (homeLayout) {
+    // Bare hashes bypass the docs router and can restore an earlier scroll position on WebKit.
+    const jumps = prose.match(/<nav[^>]*class="dx-jumps"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? ''
+    for (const [, href] of jumps.matchAll(/href="([^"]+)"/g)) {
+      if (!href?.startsWith('/#') || !prose.includes(`id="${href.slice(2)}"`))
+        issues.add(`${name}: expected a routed link to an existing home section, got ${href}`)
+    }
+  }
+
   const fences = text.match(/^(?:```|~~~)/gm) ?? []
   if (fences.length % 2 !== 0) issues.add(`${name}: unbalanced fenced code blocks`)
   if (/[—–]/.test(prose)) issues.add(`${name}: contains a prohibited long dash`)
