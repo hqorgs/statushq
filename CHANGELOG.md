@@ -1773,7 +1773,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Michael ([@cab-mikee](http://github.com/cab-mikee))
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
 
@@ -1803,7 +1803,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Michael ([@cab-mikee](http://github.com/cab-mikee))
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
 
@@ -1819,7 +1819,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.64.6...v0.65.0
 
@@ -2201,7 +2201,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
 
 ## v0.64.5...v0.64.6
@@ -2215,7 +2215,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.64.4...v0.64.5
 
@@ -2236,8 +2236,8 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Glennmichael123 <gtorregosa@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Glennmichael123](https://github.com/glennmichael123)
 
 ## v0.64.3...v0.64.4
 
@@ -2250,7 +2250,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.64.2...v0.64.3
 
@@ -2264,7 +2264,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.64.1...v0.64.2
 
@@ -2278,7 +2278,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.64.0...v0.64.1
 
@@ -2293,7 +2293,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.63.1...v0.64.0
 
@@ -2364,8 +2364,8 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Glennmichael123 <gtorregosa@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Glennmichael123](https://github.com/glennmichael123)
 
 ## v0.63.0...v0.63.1
 
@@ -2386,7 +2386,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.62.0...v0.63.0
 
@@ -2525,7 +2525,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
 
 ## v0.61.24...v0.62.0
@@ -2659,10 +2659,10 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
 - Cab-mikee ([@cab-mikee](http://github.com/cab-mikee))
-- Adelino Ngomacha <adelino.ngomacha@vm.co.mz>
+- [Adelino Ngomacha](https://github.com/iamzjohn)
 - Michael Vincent Caballero ([@cab-mikee](http://github.com/cab-mikee))
 
 ## v0.61.23...v0.61.24
@@ -2677,7 +2677,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.22...v0.61.23
 
@@ -2689,7 +2689,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.20...v0.61.21
 
@@ -2728,7 +2728,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
 - Janrey Maligro ([@fingersandmind](http://github.com/fingersandmind))
 - Michael Vincent Caballero ([@cab-mikee](http://github.com/cab-mikee))
@@ -2746,7 +2746,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.18...v0.61.19
 
@@ -2789,7 +2789,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
 - Nino Orendain ([@jawogamay](http://github.com/jawogamay))
 
@@ -2804,7 +2804,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.16...v0.61.16-4-g5da107688
 
@@ -2818,7 +2818,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.15...v0.61.15-4-gf3365cf2f
 
@@ -2833,7 +2833,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.14...v0.61.14-2-g4d624c43c
 
@@ -2846,7 +2846,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.13...v0.61.13-2-ge6e42811e
 
@@ -2859,7 +2859,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.12...v0.61.12-2-g625ca05f7
 
@@ -2871,7 +2871,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.11...v0.61.11-1-g16220e7b2
 
@@ -2883,7 +2883,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.10...v0.61.10-1-g202ced58b
 
@@ -2895,7 +2895,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.9...v0.61.9-1-g5f0c743a1
 
@@ -2907,7 +2907,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.8...v0.61.8-1-g0bfcb1075
 
@@ -2919,7 +2919,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.7...v0.61.7-1-g46928dbef
 
@@ -2931,7 +2931,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.6...v0.61.6-1-g13b4e4049
 
@@ -2943,7 +2943,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.5...v0.61.5-1-g6e11a8c8a
 
@@ -2955,7 +2955,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.4...v0.61.4-2-g5175c0180
 
@@ -2968,7 +2968,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.3...v0.61.3-2-g3bff7afa3
 
@@ -2981,7 +2981,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.2...v0.61.2-2-gd8aef77ac
 
@@ -2994,7 +2994,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.1...v0.61.1-1-g014763933
 
@@ -3006,7 +3006,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.61.0...v0.61.0-1-gaf2a2804b
 
@@ -3018,7 +3018,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.60.3...v0.60.3-352-g05c620f69
 
@@ -3306,7 +3306,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
 
 ## v0.60.1...v0.60.1-25-g3ba016bfc
@@ -3339,7 +3339,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.60.0...v0.60.0-1-g15a9ca29b
 
@@ -3351,7 +3351,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.11...v0.59.11-21-g44be341df
 
@@ -3377,7 +3377,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.10...v0.59.10-6-gdb3d099af
 
@@ -3390,7 +3390,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.9...v0.59.9-1-g920a9125f
 
@@ -3402,7 +3402,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.8...v0.59.8-2-g8030c9a22
 
@@ -3415,7 +3415,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.7...v0.59.7-1-gb1c27f7e3
 
@@ -3427,7 +3427,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.6...v0.59.6-3-gd00439ec7
 
@@ -3440,7 +3440,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.5...v0.59.5-3-g3de5d8452
 
@@ -3453,7 +3453,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.4...v0.59.4-1-gc990c8bd8
 
@@ -3465,7 +3465,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.3...v0.59.3-4-g14ad08d62
 
@@ -3479,7 +3479,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.2...v0.59.2-1-g310a9dc3c
 
@@ -3491,7 +3491,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.1...v0.59.1-1-g1815dd088
 
@@ -3503,7 +3503,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.59.0...v0.59.0-2-g7a322a3ca
 
@@ -3516,7 +3516,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.73...v0.58.73-92-g03f9b3211
 
@@ -3589,7 +3589,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.72...v0.58.72-52-ge1f18dfc0
 
@@ -3642,7 +3642,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.71...v0.58.71-21-g5e9e8b7cf
 
@@ -3669,7 +3669,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.70...v0.58.70-2-g94170bc71
 
@@ -3682,7 +3682,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.69...v0.58.69-2-ga9e828d6f
 
@@ -3695,7 +3695,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.68...v0.58.68-6-g729ff1503
 
@@ -3712,7 +3712,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.67...v0.58.67-3-g04a4eb608
 
@@ -3726,7 +3726,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.66...v0.58.66-2-g65450cd49
 
@@ -3739,7 +3739,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.65...v0.58.65-10-ge46c4008e
 
@@ -3759,7 +3759,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.65...v0.58.65-3-gd47ed35f9
 
@@ -3772,7 +3772,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.64...v0.58.64-3-g940445637
 
@@ -3785,7 +3785,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.63...v0.58.63-9-g1a08f9650
 
@@ -3804,7 +3804,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.62...v0.58.62-2-g926b279f0
 
@@ -3817,7 +3817,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.61...v0.58.61-4-gda717877e
 
@@ -3829,7 +3829,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.59...v0.58.59-7-gd6bf1dd18
 
@@ -3844,7 +3844,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.58...v0.58.58-18-g2577ee1a1
 
@@ -3867,7 +3867,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.57...v0.58.57-10-g3ef615e47
 
@@ -3886,7 +3886,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.56...v0.58.56-6-g2e54f4049
 
@@ -3902,7 +3902,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.55...v0.58.55-1-g916e3b170
 
@@ -3914,7 +3914,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.54...v0.58.54-1-g0802a82b9
 
@@ -3926,7 +3926,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.53...v0.58.53-7-gea666512b
 
@@ -3941,7 +3941,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.52...v0.58.52-4-gcc19b2d85
 
@@ -3953,7 +3953,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.51...v0.58.51-33-g29973a7be
 
@@ -3995,7 +3995,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.50...v0.58.50-1-gfd58d56cb
 
@@ -4007,7 +4007,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.49...v0.58.49-14-g181e3fbc0
 
@@ -4029,7 +4029,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.48...v0.58.48-4-g5ea885fff
 
@@ -4044,7 +4044,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.47...v0.58.47-1-g3270adb8c
 
@@ -4056,7 +4056,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.46...v0.58.46-1-g481774dc4
 
@@ -4068,7 +4068,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.45...v0.58.45-2-g230693555
 
@@ -4081,7 +4081,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.44...v0.58.44-7-g879005ebf
 
@@ -4097,7 +4097,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.43...v0.58.43-1-g64ac11d4d
 
@@ -4109,7 +4109,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.42...v0.58.42-3-g67d24c34f
 
@@ -4123,7 +4123,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.41...v0.58.41-15-g2fd767145
 
@@ -4147,8 +4147,8 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- RunstyleX <po.royce@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [RunstyleX](https://github.com/RunstyleX)
 
 ## v0.58.40...v0.58.40-4-g7b0ff7ba0
 
@@ -4165,8 +4165,8 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Dorell James <galangdj@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Dorell James](https://github.com/dorelljames)
 
 ## v0.58.39...v0.58.39-1-g1120760f6
 
@@ -4178,7 +4178,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.38...v0.58.38-1-gc47d6e406
 
@@ -4190,7 +4190,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.37...v0.58.37-1-g739afa12a
 
@@ -4202,7 +4202,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.36...v0.58.36-1-ga71998423
 
@@ -4214,7 +4214,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.35...v0.58.35-1-gcf735b305
 
@@ -4226,7 +4226,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.34...v0.58.34-2-g37233de9a
 
@@ -4238,7 +4238,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.33...v0.58.33-1-g2e6cd0cda
 
@@ -4250,7 +4250,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.32...v0.58.32-1-g3ad25ae2d
 
@@ -4262,7 +4262,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.31...v0.58.31-1-g469f8f185
 
@@ -4274,7 +4274,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.30...v0.58.30-4-g14ecffb81
 
@@ -4289,7 +4289,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.30...v0.58.30-1-ga9e0011d4
 
@@ -4301,7 +4301,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.29...v0.58.29-6-gd6347ed7d
 
@@ -4318,7 +4318,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.28...v0.58.28-121-gcd82a0f0a
 
@@ -4423,11 +4423,11 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Dorell James <galangdj@gmail.com>
-- Blakeayer <blakeayer@gmail.com>
-- Frederik Bussmann <frederik@bussmann.io>
-- Fred <frederik.bussmann@bestit.de>
+- [Chris](https://github.com/chrisbbreuer)
+- [Dorell James](https://github.com/dorelljames)
+- [Blakeayer](https://github.com/blakeayer)
+- [Frederik Bussmann](https://github.com/freb97)
+- [Fred](https://github.com/freb97)
 
 ## v0.58.27...v0.58.27-1-g8a94423d8
 
@@ -4439,7 +4439,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.26...v0.58.26-1-g155f48580
 
@@ -4451,7 +4451,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.25...v0.58.25-2-ge53177eb8
 
@@ -4463,7 +4463,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.24...v0.58.24-16-gbaf2943a1
 
@@ -4488,7 +4488,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.23...v0.58.23-1-g992033f91
 
@@ -4500,7 +4500,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.22...v0.58.22-6-g0935eda20
 
@@ -4516,7 +4516,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.21...v0.58.21-1-gb9e6aaaad
 
@@ -4528,7 +4528,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.20...v0.58.20-2-ga021770cf
 
@@ -4540,7 +4540,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.20...v0.58.20-1-g946b25eac
 
@@ -4552,7 +4552,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.19...v0.58.19-1-gde8da104b
 
@@ -4564,7 +4564,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.18...v0.58.18-1-geeef7b89a
 
@@ -4576,7 +4576,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.17...v0.58.17-1-gbc6c105ff
 
@@ -4593,7 +4593,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.15...v0.58.15-1-g3b6717583
 
@@ -4605,7 +4605,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.14...v0.58.14-3-g342569365
 
@@ -4618,7 +4618,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.13...v0.58.13-1-g60e26eb3b
 
@@ -4630,7 +4630,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.12...v0.58.12-1-g201ccbab9
 
@@ -4642,7 +4642,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.11...v0.58.11-1-gf0515b3c2
 
@@ -4654,7 +4654,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.10...v0.58.10-1-g5df6b423f
 
@@ -4666,7 +4666,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.9...v0.58.9-1-gfceb1cff3
 
@@ -4678,7 +4678,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.8...v0.58.8-1-gdc923a45c
 
@@ -4690,7 +4690,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.7...v0.58.7-2-g64676b589
 
@@ -4702,7 +4702,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.6...v0.58.6-1-ga59e5acaf
 
@@ -4714,7 +4714,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.5...v0.58.5-1-g5427fbfdf
 
@@ -4726,7 +4726,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.4...v0.58.4-13-gf91846bee
 
@@ -4748,7 +4748,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.3...v0.58.3-1-g2a35dd1f5
 
@@ -4760,7 +4760,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.2...v0.58.2-1-ge31b4b4b3
 
@@ -4772,7 +4772,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.1...v0.58.1-2-g189055a65
 
@@ -4785,7 +4785,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.58.0...v0.58.0-14-gb48e8678e
 
@@ -4808,7 +4808,7 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.57.4...v0.57.4-979-g4705a4bf7
 
@@ -5587,9 +5587,9 @@
 
 ### ❤️ Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
-- RunstyleX <po.royce@gmail.com>
+- [RunstyleX](https://github.com/RunstyleX)
 
 ## v0.56.2...v0.56.2-3-g699175a6
 
@@ -5603,7 +5603,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.56.1...v0.56.1-1-g9f969313
 
@@ -5615,7 +5615,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.56.0...v0.56.0-7-g42b2d729
 
@@ -5632,7 +5632,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.55.0...v0.55.0-12-g497e6bf6
 
@@ -5653,7 +5653,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.54.5...v0.54.5-62-g1b50016f
 
@@ -5716,7 +5716,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.54.4...v0.54.4-1-g800e625c
 
@@ -5728,7 +5728,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.54.3...v0.54.3-1-g62901e78
 
@@ -5740,7 +5740,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.54.2...v0.54.2-1-ga0455f01
 
@@ -5752,7 +5752,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.54.1...v0.54.1-3-gde50ba2d
 
@@ -5766,7 +5766,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.54.0...v0.54.0-1-gdb4b714a
 
@@ -5778,7 +5778,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.53.1...v0.53.1-48-g5d339349
 
@@ -5828,7 +5828,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 - Glennmichael123 ([@glennmichael123](http://github.com/glennmichael123))
 
 ## v0.53.0...v0.53.0-1-gd7b3dea1
@@ -5841,7 +5841,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.10...v0.52.10-14-g5e466e1c
 
@@ -5863,7 +5863,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.9...v0.52.9-1-gd92d4d44
 
@@ -5875,7 +5875,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.8...v0.52.8-3-ga499b9b8
 
@@ -5889,7 +5889,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.7...v0.52.7-1-g844b4086
 
@@ -5901,7 +5901,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.5...v0.52.6
 
@@ -5913,7 +5913,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.4...v0.52.5
 
@@ -5925,7 +5925,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.3...v0.52.4
 
@@ -5939,7 +5939,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.3...v0.52.3-2-gea343eaa
 
@@ -5952,7 +5952,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.2...v0.52.2-2-gb7b71c58
 
@@ -5965,7 +5965,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.1...v0.52.1-1-g9cfd7401
 
@@ -5977,7 +5977,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.52.0...v0.52.0-18-ge8186d35
 
@@ -6000,7 +6000,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.51.0...v0.51.0-417-gdb9de340
 
@@ -6331,10 +6331,10 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Chris Breuer <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Chris Breuer](https://github.com/chrisbbreuer)
 - Glenn Michael Torregosa ([@glennmichael123](http://github.com/glennmichael123))
-- Brianzzzasd <repuestobrian2@gmail.com>
+- [Brianzzzasd](https://github.com/brianzzzasd)
 
 ## v0.50.0...v0.50.0-44-g54afb753
 
@@ -6375,8 +6375,8 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Brianzzzasd <repuestobrian2@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Brianzzzasd](https://github.com/brianzzzasd)
 
 ## v0.49.3...v0.49.3-8-g39181398
 
@@ -6392,8 +6392,8 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Brianzzzasd <repuestobrian2@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Brianzzzasd](https://github.com/brianzzzasd)
 
 ## v0.49.2...v0.49.2-18-g5da2aa8e
 
@@ -6419,8 +6419,8 @@
 
 ### ❤️  Contributors
 
-- Brianzzzasd <repuestobrian2@gmail.com>
-- Chris <chrisbreuer93@gmail.com>
+- [Brianzzzasd](https://github.com/brianzzzasd)
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.49.1...v0.49.1-12-g4f890521
 
@@ -6439,8 +6439,8 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Brianzzzasd <repuestobrian2@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Brianzzzasd](https://github.com/brianzzzasd)
 
 ## v0.49.0...v0.49.0-1-g3aa4ab10
 
@@ -6450,7 +6450,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.48.3...v0.48.3-28-g15d2a204
 
@@ -6478,8 +6478,8 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Brianzzzasd <repuestobrian2@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Brianzzzasd](https://github.com/brianzzzasd)
 
 ## v0.48.2...v0.48.2-1-g8a5cdf04
 
@@ -6489,7 +6489,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.48.1...v0.48.1-3-gd94ec7e6
 
@@ -6500,7 +6500,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.48.0...v0.48.0-2-g3db0c2f3
 
@@ -6511,7 +6511,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.47.4...v0.47.4-42-g1b8d1710
 
@@ -6556,8 +6556,8 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Brianzzzasd <repuestobrian2@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Brianzzzasd](https://github.com/brianzzzasd)
 
 ## v0.47.3...v0.47.3-1-g7ee77f90
 
@@ -6567,7 +6567,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.47.2...v0.47.2-7-gf144a2b7
 
@@ -6583,8 +6583,8 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Brianzzzasd <repuestobrian2@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Brianzzzasd](https://github.com/brianzzzasd)
 
 ## v0.47.1...v0.47.1-1-g3aca84eb
 
@@ -6594,7 +6594,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.47.0...v0.47.0-4-g626f5a51
 
@@ -6606,7 +6606,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.46.4...v0.46.4-15-gde5b445d
 
@@ -6627,8 +6627,8 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Brianzzzasd <repuestobrian2@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Brianzzzasd](https://github.com/brianzzzasd)
 
 ## v0.46.3...v0.46.3-1-g7fa094e8
 
@@ -6638,7 +6638,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.46.2...v0.46.2-7-g8c3eb1df
 
@@ -6651,7 +6651,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.46.1...v0.46.1-1-geb8e83c3
 
@@ -6661,7 +6661,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.46.0...v0.46.1
 
@@ -6676,7 +6676,7 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
 
 ## v0.1.0...v0.45.2
 
@@ -8299,6 +8299,6 @@
 
 ### ❤️  Contributors
 
-- Chris <chrisbreuer93@gmail.com>
-- Brianzzzasd <repuestobrian2@gmail.com>
-- Glenn Michael Torregosa <gtorregosa@gmail.com>
+- [Chris](https://github.com/chrisbbreuer)
+- [Brianzzzasd](https://github.com/brianzzzasd)
+- [Glenn Michael Torregosa](https://github.com/glennmichael123)
