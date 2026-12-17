@@ -11,7 +11,7 @@ and more - opens incidents automatically when something breaks, pages you across
 ten notification channels, and keeps your users informed with a status page on
 your own domain.
 
-It's [MIT-licensed](https://github.com/stacksjs/status) and built on the
+It's [MIT-licensed](https://github.com/hqorgs/statushq) and built on the
 [Stacks](https://stacksjs.org) framework. Run every feature yourself with no
 limits, or let the StatusHQ team host it for you.
 

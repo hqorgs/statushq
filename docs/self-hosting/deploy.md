@@ -5,7 +5,7 @@ description: Deploy your own StatusHQ instance - MIT-licensed, self-hostable, an
 
 # Self-hosting & deploy
 
-StatusHQ is **MIT-licensed and fully self-hostable**. The entire application - web dashboard, JSON API, check workers, and scheduler - is open source at [github.com/stacksjs/status](https://github.com/stacksjs/status). You can run it on hardware you control, or let the StatusHQ team run it for you (see below).
+StatusHQ is **MIT-licensed and fully self-hostable**. The entire application - web dashboard, JSON API, check workers, and scheduler - is open source at [github.com/hqorgs/statushq](https://github.com/hqorgs/statushq). You can run it on hardware you control, or let the StatusHQ team run it for you (see below).
 
 ## Requirements
 
@@ -17,8 +17,8 @@ StatusHQ is **MIT-licensed and fully self-hostable**. The entire application - w
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/stacksjs/status.git
-cd status
+git clone https://github.com/hqorgs/statushq.git
+cd statushq
 
 # 2. Install dependencies
 bun install

@@ -144,7 +144,7 @@ it independent of both.
 ### Node and Bun apps
 
 There's no `spatie/laravel-health` equivalent in that ecosystem, so we ship
-one: [`@statushq/agent`](https://github.com/stacksjs/status/tree/main/packages/agent)
+one: [`@statushq/agent`](https://github.com/hqorgs/statushq/tree/main/packages/agent)
 exposes the same schema and also covers CPU, memory and disk - which the
 Laravel package has no checks for.
 
