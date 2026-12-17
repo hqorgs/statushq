@@ -283,6 +283,10 @@ jobs:
       - name: Ensure .env Set
         run: cp .env.example .env
 
+      # The public homepage queries status_pages before choosing a layout.
+      - name: Prepare SQLite for the deployment preview
+        run: bash scripts/prepare-preview-db.sh
+
       - name: Build application
         run: bun run build
 
@@ -518,9 +522,11 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
-      # The public route looks up the request host in status_pages.
+      # Exercise the same isolated preview setup used by deploy-prod.
       - name: Prepare the runner's SQLite database for the homepage
-        run: bun buddy migrate
+        run: |
+          cp .env.example .env
+          bash scripts/prepare-preview-db.sh
 
       - name: Build application
         run: bun run build
