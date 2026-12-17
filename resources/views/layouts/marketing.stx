@@ -27,12 +27,16 @@
          useSeoMeta + useHead calls (stx-standards 04) — the framework
          splices them into this head server-side. --}}
     @include('../partials/marketing-head.stx')
+    <meta property="og:image" content="https://statushq.org/og.png">
+    <meta name="twitter:image" content="https://statushq.org/og.png">
+    <meta name="twitter:card" content="summary_large_image">
   </head>
   <body>
     @include('../partials/marketing-nav.stx')
 
     <main>
 @yield('content')
+@include('../partials/product-preview.stx')
     </main>
 
     @include('../partials/marketing-footer.stx')
