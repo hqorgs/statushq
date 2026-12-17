@@ -55,6 +55,26 @@ const config: BunPressOptions = {
 body { font-family: Inter, system-ui, sans-serif; }
 .dark .BPHome .BPButton-brand { color: #080b0a; }
 .BPHome .BPHome-content { padding: 0 0 72px; }
+
+@media (max-width: 480px) {
+  .bp-doc .bp-page-header { flex-direction: column; gap: 8px; }
+  .bp-doc .bp-page-header .copy-page-menu { left: 0; right: auto; max-width: calc(100vw - 48px); }
+}
+
+.docs-menu { display: none; }
+@media (max-width: 959px) {
+  .BPHome .docs-menu { display: block; margin: 0 auto 24px; max-width: 1152px; border: 1px solid var(--bp-c-divider); border-radius: 12px; background: var(--bp-c-bg-elv); }
+  .BPHome .docs-menu summary { padding: 12px 16px; cursor: pointer; font-weight: 600; }
+  .BPHome .docs-menu a { display: block; padding: 11px 16px; border-top: 1px solid var(--bp-c-divider); color: var(--bp-c-brand-1); }
+}
+
+.BPHome .dx-jumps { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 24px 6% 0; }
+.BPHome .dx-jumps a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 15px; }
+.BPHome .dx-section[id] { scroll-margin-top: 84px; }
+@media (max-width: 959px) {
+  .BPHome .docs-menu { margin: 28px 6% 0; }
+}
+
 .BPHome .BPHomeHero { background: radial-gradient(ellipse at 80% 45%, var(--bp-c-brand-soft), transparent 60%); border-bottom: 1px solid var(--bp-c-divider); }
 .BPHome .BPHero-name { background: none; -webkit-text-fill-color: currentColor; color: var(--bp-c-brand-1); font: 600 13px/1.6 var(--bp-font-family-mono); }
 .BPHome .BPHero-name::after { content: " / Documentation"; }

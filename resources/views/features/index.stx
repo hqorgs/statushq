@@ -147,6 +147,11 @@ useHead({
             <StxLink class="button primary" to="/register">Start monitoring free</StxLink>
             <a class="button" href="https://github.com/stacksjs/status" target="_blank" rel="noopener">View on GitHub</a>
           </div>
+          <nav class="feature-jumps" aria-label="Jump to a category">
+            @foreach (groups as group)
+              <a href="#group-{{ group.id }}">{{ group.title.replace(/\.$/, '') }}</a>
+            @endforeach
+          </nav>
         </div>
       </section>
 
