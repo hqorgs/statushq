@@ -40,7 +40,7 @@ const proc = Bun.spawn(['bun', 'node_modules/@stacksjs/buddy/dist/cli.js', 'serv
   cwd: process.cwd(),
   stdout: 'ignore',
   stderr: 'pipe',
-  env: { ...process.env, APP_ENV: process.env.APP_ENV || 'development' },
+  env: { ...process.env, APP_DEBUG: 'false', APP_ENV: process.env.APP_ENV || 'development' },
 })
 const stderr = new Response(proc.stderr).text()
 
@@ -89,6 +89,8 @@ try {
     route = path
     const { ok, status, html } = index === 0 ? firstResponse : await readRoute(route)
     if (!ok) { unreachable.push(`${route} responded ${status}`); continue }
+    if (html.includes('/__debugbar/assets/debugbar.js'))
+      throw new Error(`The release preview injected the development toolbar on ${route}`)
     if (route === '/') {
       const previews = html.match(/<a\b[^>]*href="\/dashboard-preview\.webp"[^>]*>/gi)
       if (!previews?.length || previews.some(link => !link.includes('target="_blank"') || link.includes('data-stx-link')))

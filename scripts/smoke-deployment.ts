@@ -196,6 +196,8 @@ async function run(): Promise<void> {
   assertHealthyDeployment(health)
 
   for (const [label, body] of [['homepage', home], ['login', login]] as const) {
+    if (body.includes('/__debugbar/assets/debugbar.js'))
+      throw new Error(`The deployed ${label} loads the development toolbar.`)
     const leftovers = unresolvedAttributes(body)
     if (leftovers.length > 0) {
       throw new Error(
