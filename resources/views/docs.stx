@@ -78,7 +78,7 @@ useHead({
           </p>
           <div class="page-actions">
             <StxLink class="button primary" to="/register">Start free</StxLink>
-            <a class="button" href="https://github.com/stacksjs/status" target="_blank" rel="noopener">Self-host &amp; source</a>
+            <a class="button" href="https://github.com/hqorgs/statushq" target="_blank" rel="noopener">Self-host &amp; source</a>
           </div>
         </div>
       </section>
@@ -120,7 +120,7 @@ useHead({
           <h2 id="selfhost-heading" class="section-title">Self-hosting &amp; API.</h2>
         </div>
         <div class="feature-grid">
-          <a class="feature-card" href="https://github.com/stacksjs/status" target="_blank" rel="noopener">
+          <a class="feature-card" href="https://github.com/hqorgs/statushq" target="_blank" rel="noopener">
             <h3>Self-host</h3>
             <p>Run the whole stack yourself. It is open source and built on the Stacks framework. Setup and deploy instructions live in the repo README.</p>
             <span class="card-more">Open the repo</span>
@@ -130,7 +130,7 @@ useHead({
             <p>How {{ appName }} stacks up against Oh Dear and rolling your own with open-source pieces.</p>
             <span class="card-more">See the comparison</span>
           </StxLink>
-          <a class="feature-card" href="https://github.com/stacksjs/status/issues" target="_blank" rel="noopener">
+          <a class="feature-card" href="https://github.com/hqorgs/statushq/issues" target="_blank" rel="noopener">
             <h3>Ask a question</h3>
             <p>Something missing from these docs? Open an issue and we will fill the gap.</p>
             <span class="card-more">Open an issue</span>
