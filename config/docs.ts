@@ -84,7 +84,7 @@ body { font-family: Inter, system-ui, sans-serif; }
 .BPHome .dx-section .dx-card h3 { margin: 0 0 8px; }
 .BPHome .dx-section .dx-card p { margin: 0; }
 .BPHome .dx-section .dx-title { margin: 8px 0; padding: 0; border: none; }
-.BPHome .dx-section:first-child .dx-grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.BPHome .dx-section#setup .dx-grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 .BPNav .BPNavBarTitle { white-space: nowrap; }
 .BPSocialLinks a[href="https://github.com/stacksjs/bunpress"] { display: none; }
 @media (max-width: 1230px) { .BPNav .BPNavBarSearch { display: none; } }
