@@ -407,6 +407,57 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
     .stat-card .warn { color: var(--amber); }
     .stat-card .bad { color: var(--danger); }
 
+    /* Overview. Keep the fleet totals together and the clickable sites distinct. */
+    .overview-stats {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 1.25rem 1rem;
+      padding: 1.25rem;
+      margin-bottom: 1.75rem;
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .overview-stats .stat-card { padding: 0; background: none; border: 0; }
+    .overview-stats dt { font-size: 0.82rem; letter-spacing: normal; text-transform: none; font-weight: 500; }
+    @media (max-width: 920px) {
+      .overview-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 440px) {
+      .overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 1rem; }
+    }
+    .overview-sites { margin-bottom: 1.75rem; }
+    .overview-sites h2 { margin: 0 0 0.875rem; font: 600 1.05rem var(--font-display); }
+    .site-grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    }
+    .site-card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 1.125rem;
+      gap: 0.875rem;
+      box-shadow: 0 2px 4px rgb(11 15 13 / 4%), 0 6px 22px -8px rgb(11 15 13 / 13%);
+    }
+    .site-health, .site-meta { display: flex; align-items: center; justify-content: space-between; }
+    .overview-stats .warn, .site-card .pill-degraded { color: color-mix(in srgb, var(--amber) 68%, var(--fg)); }
+    .site-card .pill-down { color: color-mix(in srgb, var(--danger) 85%, var(--fg)); }
+    .site-host { font: 600 1.125rem/1.25 var(--font-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+    .site-meta { color: var(--muted); flex-wrap: wrap; margin-top: auto; gap: 0.25rem; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+    .site-arrow { color: var(--muted); font-size: 1.125rem; line-height: 1; }
+    .site-card:is(:hover, :focus-visible) { box-shadow: var(--shadow); }
+    .site-card:is(:hover, :focus-visible) .site-arrow { color: var(--accent); }
+    .site-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .site-card:active { background: var(--surface-2); }
+    @media (prefers-reduced-motion: no-preference) {
+      .site-card { transition: box-shadow 150ms ease; }
+      .site-arrow { transition: transform 150ms ease; }
+      .site-card:is(:hover, :focus-visible) .site-arrow { transform: translateX(3px); }
+    }
+
     /* ------------------------------------------------------------------ */
 
     /* Filter chips                                                        */

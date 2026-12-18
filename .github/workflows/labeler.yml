@@ -1,10 +1,14 @@
 name: Pull Request Labeler
 
 on:
-  - pull_request_target
+  pull_request:
+    types: [opened, synchronize, reopened]
 
 jobs:
   triage:
+    # Only upstream PRs have a write-capable token. The labeler reads file
+    # paths through GitHub's API and never checks out the proposed changes.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     permissions:
       contents: read
       pull-requests: write
