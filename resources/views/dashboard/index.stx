@@ -124,34 +124,20 @@ for (const s of siteMap.values()) {
       worst = m
   }
   const status = worst ? worst.status : 'pending'
-  // Precompute the display fields the site-card partial needs, so it renders
-  // from plain data passed via `@include(…, { site })` and needs nothing from
-  // this page's scope (helpers here are hoisted function declarations).
   sites.push({
     host: s.host,
     slug: s.slug,
     count: s.monitors.length,
     status,
-    lastChecked: s.lastChecked,
     pillClass: stClass(status),
     statusLabel: stLabel(status),
-    railClass: railClass(status),
-    checkedLabel: agoLabel(s.lastChecked),
+    checkedLabel: agoLabel(s.lastChecked, ''),
   })
 }
 sites.sort((a, b) => (siteRank(b) - siteRank(a)) || a.host.localeCompare(b.host))
 const siteCount = sites.length
 
 // ---- Display-only helpers (no queries, no auth) ----
-
-// Monitor status pills + labels, copied from monitors/index.stx.
-// Utility bg class for a site card's left accent rail, by rolled-up status.
-function railClass(status: string) {
-  if (status === 'up') return 'bg-success'
-  if (status === 'degraded') return 'bg-amber'
-  if (status === 'down') return 'bg-danger'
-  return 'bg-strong'
-}
 
 function targetLabel(url: string) {
   return String(url).replace(/^https?:\/\//, '').replace(/\/$/, '')
@@ -207,7 +193,7 @@ useHead({ title: 'Overview · StatusHQ', meta: [{ name: 'robots', content: 'noin
       </div>
     </header>
 
-    <dl class="stat-grid">
+    <dl class="overview-stats stat-grid">
       <div class="stat-card">
         <dt>Sites</dt>
         <dd>{{ siteCount }}</dd>
@@ -238,11 +224,8 @@ useHead({ title: 'Overview · StatusHQ', meta: [{ name: 'robots', content: 'noin
       </div>
     </dl>
 
-    <section aria-label="Sites">
-      <div class="flex gap-4 items-baseline justify-between mb-4 mt-6">
-        <h3 class="m-0 font-display font-semibold text-[1.05rem]">Sites</h3>
-        <span class="sub">{{ siteCount }} tracked &middot; pick one to view its checks</span>
-      </div>
+    <section class="overview-sites" aria-label="Sites">
+      <h2>Sites</h2>
       @if (siteCount === 0)
         <EmptyState
           title="No sites yet"
@@ -252,24 +235,28 @@ useHead({ title: 'Overview · StatusHQ', meta: [{ name: 'robots', content: 'noin
         </EmptyState>
       @endif
       @if (siteCount > 0)
-        <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+        <div class="site-grid">
           @foreach (sites as site)
-            <StxLink class="flex overflow-hidden relative flex-col gap-3 p-4 pl-5 no-underline text-inherit bg-surface border border-subtle rounded-card hover:border-strong hover:shadow-[0_16px_34px_-20px_rgba(11,15,13,0.32)] duration-150 transition group hover:-translate-y-0.5" to="/dashboard/sites/{{ site.slug }}">
-              <span class="absolute inset-y-0 left-0 w-[3px] {{ site.railClass }}" aria-hidden="true"></span>
-              <div class="flex items-center justify-between">
+            <StxLink
+              class="site-card"
+              to="/dashboard/sites/{{ site.slug }}"
+            >
+              <div class="site-health">
                 <data class="{{ site.pillClass }}" value="{{ site.status }}"><span class="dot"></span>{{ site.statusLabel }}</data>
-                <svg class="h-[18px] w-[18px] text-muted opacity-0 group-hover:opacity-100 duration-150 transition group-hover:translate-x-0 -translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                <span class="site-arrow" aria-hidden="true">&rarr;</span>
               </div>
-              <div class="font-display font-semibold leading-tight text-lg [overflow-wrap:anywhere]">{{ site.host }}</div>
-              <div class="flex gap-1.5 items-center text-[0.82rem] text-muted">
-                <span class="font-semibold text-fg">{{ site.count }} check{{ site.count === 1 ? '' : 's' }}</span>
-                <span aria-hidden="true">&middot;</span>
-                <span><time>{{ site.checkedLabel }}</time></span>
+              <strong class="site-host">{{ site.host }}</strong>
+              <div class="site-meta">
+                <span>{{ site.count }} check{{ site.count === 1 ? '' : 's' }}</span>
+                @if (site.checkedLabel)
+                  <span>Checked <time>{{ site.checkedLabel }}</time></span>
+                @else
+                  <span>Not checked yet</span>
+                @endif
               </div>
             </StxLink>
           @endforeach
         </div>
-        <StxLink to="/dashboard/monitors" class="inline-block mt-4 font-semibold text-[0.85rem] text-accent">View all {{ monitorCount }} monitors &rarr;</StxLink>
       @endif
     </section>
 
