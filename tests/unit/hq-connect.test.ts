@@ -207,7 +207,7 @@ describe('what ships with it', () => {
   test('the approve page asks for the confirmation code and never renders it', () => {
     const page = read('resources/views/cli/connect.stx')
     expect(page).toContain('name="confirm"')
-    expect(page).toContain('JSON.stringify({ confirm: typed })')
+    expect(page).toContain('JSON.stringify({ ...(bundle() ? { bundle: true } : {}), confirm: typed })')
     expect(page).not.toContain('confirmCode')
     expect(page).not.toContain('confirmationCode')
     // Shown to a person: no dash an editor would flag.

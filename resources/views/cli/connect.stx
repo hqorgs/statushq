@@ -73,6 +73,8 @@ import { connectPath, withConnectReturn } from '@stacksjs/hq/connect-return'
 // server script, so no server value crosses into client code.
 const error = state('')
 const loading = state(false)
+const bundle = state(useRoute().hash === '#bundle')
+const bundleMessage = state('')
 const connected = state('')
 const confirm = state('')
 
@@ -110,7 +112,7 @@ async function approve(e: Event) {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'content-type': 'application/json', 'accept': 'application/json' },
-      body: JSON.stringify({ confirm: typed }),
+      body: JSON.stringify({ ...(bundle() ? { bundle: true } : {}), confirm: typed }),
     })
     const data = await res.json().catch(() => ({}))
     if (res.status === 401) {
@@ -122,6 +124,8 @@ async function approve(e: Event) {
       loading.set(false)
       return
     }
+    if (bundle())
+      bundleMessage.set(data.bundleSent ? 'Check your inbox for a 15-minute confirmation link.' : 'Could not send the bundle link. Run Buddy again to retry.')
     connected.set((data.project && data.project.name) || 'your app')
   }
   catch {
@@ -155,6 +159,7 @@ async function approve(e: Event) {
       @if (signedIn && pending)
         <div :class="connected() ? '' : 'hide'" role="status">
           <h1>Connected</h1>
+          <p role="status" class="mt-2 text-sm">{{ bundleMessage() }}</p>
           <p class="sub">{{ connected() }} is connected to {{ appName }}. You can close this tab and return to your terminal, which is sending the app's routes now.</p>
         </div>
 
@@ -165,6 +170,7 @@ async function approve(e: Event) {
           <div id="connect-error" :class="error() ? 'error show' : 'error'" role="alert">{{ error() }}</div>
 
           <div class="field">
+            <label class="block mb-4 text-sm"><input type="checkbox" :model="bundle" /> Email me a private link to check all my HQ monthly subscriptions for the 20% Stacks bundle.</label>
             <label for="connect-confirm">Confirmation code from your terminal</label>
             <input id="connect-confirm" name="confirm" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABC-DEF" :model="confirm" :aria-invalid="error() ? 'true' : 'false'" aria-describedby="connect-confirm-help">
           </div>

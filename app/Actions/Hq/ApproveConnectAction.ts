@@ -1,3 +1,4 @@
+import { inviteBundle } from '../../Hq/bundle'
 import { Action } from '@stacksjs/actions'
 import { log } from '@stacksjs/logging'
 import { rateLimit } from '../../Hq/limits'
@@ -67,7 +68,7 @@ export default new Action({
           reason: result.reason,
         }, result.reason === 'already_approved' ? 409 : 410)
       }
-      return json({ ok: true, project: result.project })
+      return json({ ok: true, project: result.project, bundleSent: await inviteBundle(request.get('bundle'), Number(userId), String(result.project.id)) })
     }
     catch (error) {
       log.error(`[hq] could not approve connect: ${error instanceof Error ? error.message : String(error)}`)
