@@ -168,6 +168,9 @@ useHead({ title: 'Billing \u00b7 StatusHQ', meta: [{ name: 'robots', content: 'n
       </div>
     </section>
 
+    @if (currentPlan === 'pro' || currentPlan === 'free')
+      <p class="mb-4 text-sm">Using Stacks? <a class="underline underline-offset-4" href="https://hqorgs.com/?statushq=pro#bundle">Request the 20% monthly bundle discount before upgrading or for an existing Pro plan.</a></p>
+    @endif
     @if (currentPlan === 'pro')
       <section class="card" aria-label="Manage subscription">
         <div class="card-head">

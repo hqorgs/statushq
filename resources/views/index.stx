@@ -772,6 +772,7 @@ if (!statusPageForHost && faqs && faqs.length)
             <span class="eyebrow">Pricing</span>
             <h2 id="pricing-heading" class="section-title">Simple, honest pricing.</h2>
             <p class="section-copy">Run it yourself for free, or let us handle the hosting.</p>
+            <p class="section-copy">Using Stacks? <a class="underline underline-offset-4" href="https://hqorgs.com/?statushq=pro#bundle">Bundle two or more paid apps and save 20% on monthly base fees for 12 months.</a></p>
           </div>
 
           <div class="pricing-grid">
