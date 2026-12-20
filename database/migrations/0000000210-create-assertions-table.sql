@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "assertions" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "target" TEXT,

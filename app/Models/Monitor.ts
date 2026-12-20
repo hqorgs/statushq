@@ -26,6 +26,11 @@ export default defineModel({
   belongsTo: ['Team', 'Server'],
   hasMany: ['CheckResult', 'Incident'],
 
+  indexes: [
+    { name: 'idx_monitors_team_id', columns: ['team_id'] },
+    { name: 'idx_monitors_enabled_type', columns: ['enabled', 'type'] },
+  ],
+
   attributes: {
     // Declared explicitly (rather than left to the `belongsTo: ['Team']`
     // relation below) because Team lives in storage/framework/defaults —

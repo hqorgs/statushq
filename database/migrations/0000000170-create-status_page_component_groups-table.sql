@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "status_page_component_groups" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "name" TEXT,

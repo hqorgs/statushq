@@ -30,6 +30,10 @@ export default defineModel({
     },
   },
 
+  indexes: [
+    { name: 'idx_webhook_subs_team_enabled', columns: ['team_id', 'enabled'] },
+  ],
+
   attributes: {
     // Declared explicitly rather than left to a `belongsTo: ['Team']`
     // relation — Team lives in storage/framework/defaults, outside the

@@ -1,3 +1,4 @@
+-- qb:generated
 -- Box-level incidents (threshold breach, missed push) belong to a Server,
 -- not to one of the monitors that happen to sit on it, so a hot box is one
 -- incident and one notification fan-out. For those rows server_id is set

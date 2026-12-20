@@ -33,6 +33,11 @@ export default defineModel({
     },
   },
 
+  indexes: [
+    { name: 'idx_team_members_team_user', columns: ['team_id', 'user_id'] },
+    { name: 'idx_team_members_user_id', columns: ['user_id'] },
+  ],
+
   attributes: {
     // Declared explicitly rather than left to a `belongsTo: ['Team']`
     // relation — Team lives in storage/framework/defaults, outside the

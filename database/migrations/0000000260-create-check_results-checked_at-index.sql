@@ -1,3 +1,4 @@
+-- qb:generated
 -- Covers PruneOldCheckResults' daily sweep (DELETE WHERE checked_at < ?),
 -- which otherwise scans the whole check_results table once a day. Separate
 -- from the (monitor_id, checked_at) composite because that one cannot serve

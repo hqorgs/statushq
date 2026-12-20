@@ -1,3 +1,4 @@
+-- qb:generated
 -- Optional recurrence for maintenance windows (docs/operate/maintenance.md:
 -- "schedule recurring windows for regular work like weekly reboots"). A 5-field
 -- cron expression drives the start of each occurrence; the window's

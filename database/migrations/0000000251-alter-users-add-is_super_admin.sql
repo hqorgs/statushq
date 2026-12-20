@@ -1,3 +1,4 @@
+-- qb:generated
 -- Super-admin flag: a super-admin sees every monitor / status page / incident
 -- across every team, bypassing the per-team scoping the dashboard views apply
 -- to normal members. Off by default so existing users are unaffected; only the

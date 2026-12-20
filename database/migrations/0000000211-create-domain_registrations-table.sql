@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "domain_registrations" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "registrar" TEXT,

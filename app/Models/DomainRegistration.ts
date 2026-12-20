@@ -27,6 +27,10 @@ export default defineModel({
 
   belongsTo: ['Monitor'],
 
+  indexes: [
+    { name: 'idx_domain_registrations_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     registrar: {
       order: 1,

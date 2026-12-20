@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "monitor_tag_assignments" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "monitor_id" INTEGER REFERENCES "monitors"("id"),

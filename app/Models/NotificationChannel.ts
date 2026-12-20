@@ -25,6 +25,10 @@ export default defineModel({
   belongsTo: ['Team'],
   hasMany: ['MonitorNotificationChannel'],
 
+  indexes: [
+    { name: 'idx_notification_channels_team_id', columns: ['team_id'] },
+  ],
+
   attributes: {
     // Declared explicitly (rather than left to the `belongsTo: ['Team']`
     // relation above) because Team lives in storage/framework/defaults —

@@ -34,6 +34,10 @@ export default defineModel({
 
   belongsTo: ['StatusPage'],
 
+  indexes: [
+    { name: 'idx_sps_status_page_id', columns: ['status_page_id'] },
+  ],
+
   attributes: {
     email: {
       order: 1,

@@ -28,6 +28,10 @@ export default defineModel({
 
   belongsTo: ['Monitor'],
 
+  indexes: [
+    { name: 'idx_heartbeat_monitors_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     // Unguessable token the customer's cron job pings — not a numeric FK,
     // so it isn't covered by the mass-assignment `*_id` bypass. Deliberately

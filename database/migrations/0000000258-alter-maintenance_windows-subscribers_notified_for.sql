@@ -1,3 +1,4 @@
+-- qb:generated
 -- Tracks which upcoming occurrence subscribers were last emailed about, so the
 -- scheduled advance-notice job (NotifyUpcomingMaintenance) announces each
 -- occurrence exactly once. Stores the occurrence start as an ISO string; null

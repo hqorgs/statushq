@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "check_results" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "status" TEXT,

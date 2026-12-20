@@ -29,6 +29,10 @@ export default defineModel({
   // recovering check) have no author.
   belongsTo: ['Incident', 'User'],
 
+  indexes: [
+    { name: 'idx_incident_updates_incident_id', columns: ['incident_id'] },
+  ],
+
   attributes: {
     // Declared explicitly rather than left to the `belongsTo: [..., 'User']`
     // relation above — User lives in storage/framework/defaults, which the

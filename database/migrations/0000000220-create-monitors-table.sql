@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "monitors" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "team_id" INTEGER,

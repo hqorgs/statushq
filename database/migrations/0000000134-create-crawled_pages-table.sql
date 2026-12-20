@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "crawled_pages" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "url" TEXT,

@@ -1,3 +1,4 @@
+-- qb:generated
 -- Agent-pushed host samples, in their own table rather than as
 -- check_results rows tagged region='agent'.
 --

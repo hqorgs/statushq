@@ -17,5 +17,10 @@ export default defineModel({
 
   belongsTo: ['MaintenanceWindow', 'Monitor'],
 
+  indexes: [
+    { name: 'idx_mwm_monitor_id', columns: ['monitor_id'] },
+    { name: 'idx_mwm_window_id', columns: ['maintenance_window_id'] },
+  ],
+
   attributes: {},
 } as const)

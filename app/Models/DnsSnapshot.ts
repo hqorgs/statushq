@@ -27,6 +27,10 @@ export default defineModel({
 
   belongsTo: ['Monitor'],
 
+  indexes: [
+    { name: 'idx_dns_snapshots_monitor_type_id', columns: ['monitor_id', 'record_type', 'id'] },
+  ],
+
   attributes: {
     recordType: {
       order: 1,

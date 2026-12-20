@@ -27,6 +27,10 @@ export default defineModel({
 
   belongsTo: ['Monitor'],
 
+  indexes: [
+    { name: 'idx_lighthouse_reports_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     performanceScore: {
       order: 1,

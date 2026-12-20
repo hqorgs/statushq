@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "sso_identities" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "provider" TEXT,

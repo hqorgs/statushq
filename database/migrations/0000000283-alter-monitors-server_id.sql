@@ -1,3 +1,4 @@
+-- qb:generated
 -- Which box this monitor's site runs on (servers.id, 0000000281). Nullable: a
 -- monitor with no agent (a third-party API, a CDN) has none and behaves
 -- exactly as before.

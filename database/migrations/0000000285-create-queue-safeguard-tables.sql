@@ -1,3 +1,4 @@
+-- qb:generated
 -- The queue's safeguard tables.
 --
 -- @stacksjs/queue reads queue_circuit_state on every tick, and the worker has

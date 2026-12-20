@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "dns_snapshots" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "record_type" TEXT,

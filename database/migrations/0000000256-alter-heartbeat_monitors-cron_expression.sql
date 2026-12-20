@@ -1,3 +1,4 @@
+-- qb:generated
 -- Optional cron expression cadence for heartbeat monitors
 -- (docs/monitors/cron-heartbeats.md: "paste a cron expression"). When set, the
 -- next-expected-ping deadline is computed from the schedule instead of

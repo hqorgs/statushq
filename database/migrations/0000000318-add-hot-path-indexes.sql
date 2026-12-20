@@ -1,3 +1,4 @@
+-- qb:generated
 -- Hot-path composite and foreign-key indexes for monitoring, status pages,
 -- incidents, maintenance suppression, notifications, and retention pruning.
 CREATE INDEX IF NOT EXISTS "idx_incidents_monitor_status" ON "incidents" ("monitor_id", "status");

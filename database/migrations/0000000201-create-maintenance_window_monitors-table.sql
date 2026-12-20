@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "maintenance_window_monitors" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "maintenance_window_id" INTEGER,

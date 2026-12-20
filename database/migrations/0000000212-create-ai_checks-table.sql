@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "ai_checks" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "prompt" TEXT,

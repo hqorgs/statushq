@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "lighthouse_reports" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "performance_score" INTEGER,

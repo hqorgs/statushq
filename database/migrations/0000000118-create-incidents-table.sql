@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "incidents" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "started_at" TEXT,

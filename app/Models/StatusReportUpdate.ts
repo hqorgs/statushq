@@ -37,6 +37,10 @@ export default defineModel({
 
   belongsTo: ['StatusReport'],
 
+  indexes: [
+    { name: 'idx_status_report_updates_report_id', columns: ['status_report_id'] },
+  ],
+
   attributes: {
     message: {
       order: 1,

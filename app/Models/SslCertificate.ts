@@ -27,6 +27,10 @@ export default defineModel({
 
   belongsTo: ['Monitor'],
 
+  indexes: [
+    { name: 'idx_ssl_certificates_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     issuer: {
       order: 1,

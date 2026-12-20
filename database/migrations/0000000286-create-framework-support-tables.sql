@@ -1,3 +1,4 @@
+-- qb:generated
 -- Two tables the framework reads that this app never had a migration for.
 --
 -- `payment_webhook_events` is where @stacksjs/payments remembers the Stripe

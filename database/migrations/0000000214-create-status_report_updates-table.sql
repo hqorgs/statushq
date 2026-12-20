@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "status_report_updates" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "message" TEXT,

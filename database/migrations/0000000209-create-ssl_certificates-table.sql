@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "ssl_certificates" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "issuer" TEXT,

@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "port_scan_results" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "open_ports" TEXT,

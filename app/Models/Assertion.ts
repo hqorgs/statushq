@@ -40,6 +40,10 @@ export default defineModel({
 
   belongsTo: ['Monitor'],
 
+  indexes: [
+    { name: 'idx_assertions_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     // What part of the response this assertion inspects.
     target: {

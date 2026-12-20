@@ -1,3 +1,4 @@
+-- qb:generated
 -- Adds users.avatar, which the User model has always declared but no applied
 -- migration ever created.
 --

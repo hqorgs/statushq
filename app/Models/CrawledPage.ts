@@ -27,6 +27,11 @@ export default defineModel({
 
   belongsTo: ['Crawl'],
 
+  indexes: [
+    { name: 'idx_crawled_pages_crawl_id', columns: ['crawl_id'] },
+    { name: 'idx_crawled_pages_created_at', columns: ['created_at'] },
+  ],
+
   attributes: {
     url: {
       order: 1,

@@ -1,3 +1,4 @@
+-- qb:generated
 -- Adds run-tracking columns for heartbeat /start and /fail sub-pings
 -- (docs/monitors/cron-heartbeats.md). Hand-written ALTERs rather than a
 -- generated migration to avoid the SQLite/Postgres dual-dialect table

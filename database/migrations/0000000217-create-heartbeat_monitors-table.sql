@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "heartbeat_monitors" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "ping_token" TEXT,

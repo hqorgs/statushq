@@ -29,6 +29,12 @@ export default defineModel({
   belongsTo: ['Monitor'],
   hasMany: ['IncidentUpdate'],
 
+  indexes: [
+    { name: 'idx_incidents_monitor_status', columns: ['monitor_id', 'status'] },
+    { name: 'idx_incidents_monitor_resolved_at', columns: ['monitor_id', 'resolved_at'] },
+    { name: 'idx_incidents_monitor_started_at', columns: ['monitor_id', 'started_at'] },
+  ],
+
   attributes: {
     startedAt: {
       order: 1,

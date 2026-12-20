@@ -19,6 +19,10 @@ export default defineModel({
 
   belongsTo: ['Monitor', 'NotificationChannel'],
 
+  indexes: [
+    { name: 'idx_mnc_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     // Which incident severities this attachment fires on: 'down' (hard
     // outages only), 'issue' (soft/degraded events only), or 'both'. Lets one

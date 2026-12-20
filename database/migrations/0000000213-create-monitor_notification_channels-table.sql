@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "monitor_notification_channels" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "monitor_id" INTEGER,

@@ -1,3 +1,4 @@
+-- qb:generated
 -- Server: one physical box with one identity above Monitor. Owns the agent
 -- ingest token, CPU/memory/disk thresholds, the missed-push window, the
 -- sample history (server_metric_samples) and the box-level incidents.

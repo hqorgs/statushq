@@ -19,6 +19,11 @@ export default defineModel({
 
   belongsTo: ['StatusPage', 'Monitor', 'StatusPageComponentGroup'],
 
+  indexes: [
+    { name: 'idx_spm_status_page_id', columns: ['status_page_id'] },
+    { name: 'idx_spm_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     displayName: {
       order: 1,

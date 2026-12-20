@@ -1,3 +1,4 @@
+-- qb:generated
 -- Postgres ENUM declarations, retained for reference only.
 --
 -- SQLite has no CREATE TYPE, and this app runs sqlite in development and in

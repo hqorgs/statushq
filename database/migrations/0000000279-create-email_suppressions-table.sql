@@ -1,3 +1,4 @@
+-- qb:generated
 -- Suppression list for outbound email (bounces, complaints, unsubscribes).
 --
 -- @stacksjs/email writes here via insertInto("email_suppressions").values({

@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "status_page_subscribers" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "email" TEXT,

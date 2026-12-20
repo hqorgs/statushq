@@ -24,6 +24,11 @@ export default defineModel({
 
   hasMany: ['StatusPageMonitor'],
 
+  indexes: [
+    { name: 'idx_status_pages_custom_domain', columns: ['custom_domain'] },
+    { name: 'idx_status_pages_team_id', columns: ['team_id'] },
+  ],
+
   attributes: {
     // Declared explicitly rather than left to a `belongsTo: ['Team']`
     // relation — Team lives in storage/framework/defaults, outside the

@@ -1,3 +1,4 @@
+-- qb:generated
 -- check_results is the highest-volume table in the app (one row per monitor
 -- per check, retained 90 days) and shipped with no secondary index at all,
 -- so every hot read scanned it end to end:

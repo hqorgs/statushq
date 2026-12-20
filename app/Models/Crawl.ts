@@ -28,6 +28,10 @@ export default defineModel({
   belongsTo: ['Monitor'],
   hasMany: ['CrawledPage'],
 
+  indexes: [
+    { name: 'idx_crawls_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     startedAt: {
       order: 1,

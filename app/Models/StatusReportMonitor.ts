@@ -17,5 +17,9 @@ export default defineModel({
 
   belongsTo: ['StatusReport', 'Monitor'],
 
+  indexes: [
+    { name: 'idx_status_report_monitors_report_id', columns: ['status_report_id'] },
+  ],
+
   attributes: {},
 } as const)

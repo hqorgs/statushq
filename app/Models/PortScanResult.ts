@@ -27,6 +27,10 @@ export default defineModel({
 
   belongsTo: ['Monitor'],
 
+  indexes: [
+    { name: 'idx_port_scan_results_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     // JSON array of open port numbers found — same convention as
     // Monitor.config.

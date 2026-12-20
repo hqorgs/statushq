@@ -27,6 +27,10 @@ export default defineModel({
 
   belongsTo: ['Monitor'],
 
+  indexes: [
+    { name: 'idx_ai_checks_monitor_id', columns: ['monitor_id'] },
+  ],
+
   attributes: {
     // Plain-English description of what to verify, e.g. "the pricing page
     // shows a 'Buy now' button and no error text".

@@ -1,3 +1,4 @@
+-- qb:generated
 CREATE TABLE IF NOT EXISTS "status_page_monitors" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "display_name" TEXT,
