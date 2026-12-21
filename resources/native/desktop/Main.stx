@@ -1,4 +1,5 @@
 <script client>
+import { playLaunch, takeLaunch } from '../launch-intro'
 import type { StatusIncident, StatusMonitor, StatusProfile, StatusSummary, StatusUsageMeter } from '../status-client'
 import {
   activeProfile,
@@ -400,6 +401,12 @@ function disconnectProfile(id: string): void {
     clearWorkspaceData()
   }
 }
+
+const launchPhase = state(takeLaunch() ? 'start' : 'done')
+onMount(() => {
+  if (launchPhase() !== 'done')
+    return playLaunch(phase => launchPhase.set(phase))
+})
 
 onMount(() => {
   setNativeAppMenus([
@@ -1160,5 +1167,20 @@ onMount(() => {
         </View>
       </View>
     </ScrollView>
+  </View>
+  <View
+    :if="launchPhase() !== 'done'"
+    testID="launch-intro"
+    :accessibilityHidden="true"
+    class="absolute inset-0 items-center justify-center bg-[#f6faff] dark:bg-[#0b182c]"
+    :style="launchPhase() === 'fade' ? 'opacity: 0' : 'opacity: 1'"
+  >
+    <View class="flex-row items-center" :style="launchPhase() === 'start' ? 'opacity: 0.45' : 'opacity: 1'">
+      <View class="items-center justify-center mr-[14px] h-[52px] w-[52px] bg-[#2563eb] rounded-[14px]">
+        <Icon symbol="waveform.path.ecg" class="h-[29px] w-[29px] text-white" />
+      </View>
+      <Text class="font-bold text-[#151921] text-[39px] tracking-[-1.3px] dark:text-[#f7f8fb]" :text="'Status'"></Text>
+      <Text class="font-bold text-[#2563eb] text-[39px] tracking-[-1.3px] dark:text-[#8bb6ff]" :text="'HQ'"></Text>
+    </View>
   </View>
 </View>
