@@ -16,6 +16,14 @@ const tabs = [
   { id: '/settings', title: 'Settings', symbol: 'gearshape.fill' },
 ]
 
+// The system launches on the same backdrop as the native wordmark.
+const launchSplash = {
+  logo: 'public/favicon.svg',
+  accent: '#2563eb',
+  size: 82,
+  shape: 'none',
+} as const
+
 export default {
   ios: {
     appName: 'StatusHQ',
@@ -32,15 +40,11 @@ export default {
     url: mobileUrl,
     appearance: 'system',
     darkMode: true,
-    backgroundColor: '#f5f5f4',
-    backgroundColorDark: '#0a0a0a',
+    backgroundColor: '#f6faff',
+    backgroundColorDark: '#0b182c',
     tintColor: '#10b981',
     appIcon: 'resources/desktop/icon.png',
-    splash: {
-      accent: '#10b981',
-      size: 96,
-      shape: 'rounded',
-    },
+    splash: launchSplash,
     orientations: ['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right'],
     urlSchemes: ['statushq'],
     privacy: {
@@ -75,14 +79,10 @@ export default {
     url: mobileUrl,
     appearance: 'system',
     darkMode: true,
-    backgroundColor: '#f5f5f4',
-    backgroundColorDark: '#0a0a0a',
+    backgroundColor: '#f6faff',
+    backgroundColorDark: '#0b182c',
     appIcon: 'resources/desktop/icon.png',
-    splash: {
-      accent: '#10b981',
-      size: 96,
-      shape: 'rounded',
-    },
+    splash: launchSplash,
     urlSchemes: ['statushq'],
     capabilities: {
       haptics: true,
