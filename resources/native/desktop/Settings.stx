@@ -19,6 +19,7 @@ import type { DesktopUpdateStatus } from '../desktop-sync'
 import {
   checkDesktopUpdate,
   copyToClipboard,
+  desktopScheme,
   getAppVersionLabel,
   getDesktopUpdateStatus,
   getInitialWindowParam,
@@ -27,12 +28,37 @@ import {
   installDesktopUpdate,
   notifyOtherWindows,
   onDesktopMessage,
+  onDesktopScheme,
   onDesktopUpdateChange,
   relaunchDesktopForUpdate,
   setLaunchAtLogin,
   setRefreshIntervalSec,
   sourceLabel,
 } from '../desktop-sync'
+import { desktopTheme, selectedTheme, selectTheme, themeOptions } from './appearance'
+
+const scheme = state(desktopScheme())
+const lightThemeId = state(selectedTheme('light'))
+const darkThemeId = state(selectedTheme('dark'))
+const lightThemes = themeOptions('light')
+const darkThemes = themeOptions('dark')
+const theme = derived(() => {
+  const s = scheme()
+  return desktopTheme(s, s === 'dark' ? darkThemeId() : lightThemeId())
+})
+
+function pickTheme(mode: 'light' | 'dark', event: unknown): void {
+  const raw = (event && typeof event === 'object' && 'value' in event)
+    ? String((event as { value?: unknown }).value ?? '')
+    : String(event ?? '')
+  if (!raw)
+    return
+  selectTheme(mode, raw)
+  if (mode === 'dark')
+    darkThemeId.set(selectedTheme('dark'))
+  else
+    lightThemeId.set(selectedTheme('light'))
+}
 
 const initialPaneParam = getInitialWindowParam('pane') || 'workspaces'
 const currentPane = state(initialPaneParam)
@@ -304,10 +330,19 @@ onMount(() => {
   void refreshDiscovery(false)
   void getLaunchAtLogin().then(val => launchAtLogin.set(val))
   void getDesktopUpdateStatus().then(val => updateStatus.set(val))
+  const stopScheme = onDesktopScheme((next) => {
+    scheme.set(next)
+    lightThemeId.set(selectedTheme('light'))
+    darkThemeId.set(selectedTheme('dark'))
+  })
   const stopUpdates = onDesktopUpdateChange(next => updateStatus.set(next))
   const stopMessages = onDesktopMessage((msg) => {
     if (msg.type === 'hq:settings-pane' && typeof msg.pane === 'string' && msg.pane)
       currentPane.set(msg.pane)
+    if (msg.type === 'statushq:theme') {
+      lightThemeId.set(selectedTheme('light'))
+      darkThemeId.set(selectedTheme('dark'))
+    }
     if (msg.type === 'hq:sync') {
       profiles.set(loadProfiles().profiles)
       profile.set(activeProfile())
@@ -315,13 +350,14 @@ onMount(() => {
   })
   return () => {
     stopPolling()
+    stopScheme()
     stopUpdates()
     stopMessages()
   }
 })
 </script>
 
-<SettingsWindow title="StatusHQ Settings" :pane="currentPane()" initialPane="workspaces" storageKey="statushq-settings">
+<SettingsWindow title="StatusHQ Settings" :pane="currentPane()" initialPane="workspaces" storageKey="statushq-settings" :theme="theme()">
   <template #sidebar>
     <SettingsSidebarGroup>
       <SettingsSidebarItem id="workspaces" label="Workspaces" symbol="folder.fill" tone="green" keywords="projects switch local env stacks" />
@@ -527,7 +563,23 @@ onMount(() => {
     </SettingsGroup>
   </SettingsPane>
 
-  <SettingsPane id="general" title="General" keywords="refresh interval login startup version">
+  <SettingsPane id="general" title="General" keywords="appearance theme light dark refresh interval login startup version">
+    <SettingsPaneHeader
+      symbol="gearshape.fill"
+      tone="grey"
+      title="General & Appearance"
+      description="Customize light and dark Rex themes, monitor polling cadence, and macOS startup behavior."
+    />
+
+    <SettingsGroup header="Appearance" footer="Applies immediately across all StatusHQ windows and follows macOS Light and Dark Mode.">
+      <SettingsRow label="Light theme" description="Used when macOS is in Light Mode." symbol="sun.max.fill" tone="orange" setting="light-theme" keywords="theme light appearance rex">
+        <Picker testID="light-theme" :options="lightThemes" :value="lightThemeId()" @change="pickTheme('light', $event)" />
+      </SettingsRow>
+      <SettingsRow label="Dark theme" description="Used when macOS is in Dark Mode." symbol="moon.fill" tone="indigo" setting="dark-theme" keywords="theme dark appearance rex">
+        <Picker testID="dark-theme" :options="darkThemes" :value="darkThemeId()" @change="pickTheme('dark', $event)" />
+      </SettingsRow>
+    </SettingsGroup>
+
     <SettingsGroup header="Sync & Startup">
       <SettingsRow label="Auto-refresh interval" description="Keep monitor uptime and incident status updated while StatusHQ is open." setting="refresh-interval" keywords="poll refresh interval">
         <View class="flex-row items-center gap-[4px]">
