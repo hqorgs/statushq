@@ -7,6 +7,7 @@
   server script. The
   logout form is stamped by csrf-forms.js, loaded in app-head.stx.
 -->
+<script type="module" src="/launch-intro.js" data-dashboard-launch async></script>
 <nav ref="navRoot" class="app-nav" aria-label="Dashboard">
   <div class="app-nav-inner app-shell">
     {{-- Points at /dashboard, not /. This nav only ever renders on

@@ -1,4 +1,5 @@
 <script client>
+import { showLaunchIntro } from '../../public/launch-intro.js'
 import {
   applyAppearance,
   broadcastSettingsChange,
@@ -620,6 +621,7 @@ let stopSettingsSync: (() => void) | null = null
 let stopSystemAppearance: (() => void) | null = null
 onMount(() => {
   theme.set(applyAppearance(readAppearance()))
+  showLaunchIntro(true)
   dragWindowFrom('[data-window-drag]')
   void installDesktopMenus({
     appName: 'StatusHQ',
