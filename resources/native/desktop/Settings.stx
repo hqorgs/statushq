@@ -386,7 +386,7 @@ onMount(() => {
         setting="active-workspace"
         keywords="active current project"
       >
-        <Text class="text-[12px] font-medium" style="color: secondaryLabel" :text="activeSourceText()" />
+        <Text class="text-[12px] font-medium" :style="theme().secondary" :text="activeSourceText()" />
       </SettingsRow>
       <SettingsRow
         :if="profile()"
@@ -396,7 +396,7 @@ onMount(() => {
         keywords="read key token"
       >
         <View class="flex-row items-center gap-[6px]">
-          <Pressable class="h-[26px] px-[10px] rounded-[6px] border items-center justify-center" style="border-color: separator" @click="copyActiveKey()">
+          <Pressable class="h-[26px] px-[10px] rounded-[6px] border items-center justify-center" :style="theme().line" @click="copyActiveKey()">
             <Text class="text-[12px] font-medium text-center" :style="copiedKey() ? theme().good : theme().text" :text="copiedKey() ? 'Copied' : 'Copy Key'" />
           </Pressable>
           <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" :style="theme().primary" @click="refreshDiscovery(true)">
@@ -431,10 +431,10 @@ onMount(() => {
           <Pressable
             :if="!isProfileActive(item)"
             class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border"
-            style="border-color: separator"
+            :style="theme().line"
             @click="chooseWorkspace(item.id)"
           >
-            <Text class="text-[12px] font-medium" style="color: label" :text="'Use'" />
+            <Text class="text-[12px] font-medium" :style="theme().text" :text="'Use'" />
           </Pressable>
           <View :if="isProfileActive(item)" class="h-[24px] px-[9px] rounded-full items-center justify-center" :style="theme().tint">
             <Text class="text-[11px] font-semibold" :style="theme().link" :text="'Active'" />
@@ -471,7 +471,7 @@ onMount(() => {
       <SettingsRow label="Host URL" setting="manual-host" keywords="url server host">
         <TextInput
           class="w-[240px] h-[28px] px-[8px] rounded-[6px] border text-[12px]"
-          style="border-color: separator"
+          :style="theme().line"
           placeholder="https://statushq.org"
           :value="formUrl()"
           @input="formUrl.set(readEventText($event))"
@@ -480,7 +480,7 @@ onMount(() => {
       <SettingsRow label="Read Key" setting="manual-key" keywords="read key token secret">
         <TextInput
           class="w-[240px] h-[28px] px-[8px] rounded-[6px] border text-[12px]"
-          style="border-color: separator"
+          :style="theme().line"
           placeholder="shq_read_..."
           :secure="true"
           :value="formKey()"
@@ -490,7 +490,7 @@ onMount(() => {
       <SettingsRow label="Display Name" description="Optional label shown in the sidebar." setting="manual-name" keywords="name label">
         <TextInput
           class="w-[240px] h-[28px] px-[8px] rounded-[6px] border text-[12px]"
-          style="border-color: separator"
+          :style="theme().line"
           placeholder="My App"
           :value="formName()"
           @input="formName.set(readEventText($event))"
@@ -522,8 +522,8 @@ onMount(() => {
         setting="stacks-registry"
         keywords="hq-desktop.json registry"
       >
-        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" style="border-color: separator" @click="refreshDiscovery(true)">
-          <Text class="text-[12px] font-medium" style="color: label" :text="scanning() ? 'Scanning...' : 'Rescan Now'" />
+        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" :style="theme().line" @click="refreshDiscovery(true)">
+          <Text class="text-[12px] font-medium" :style="theme().text" :text="scanning() ? 'Scanning...' : 'Rescan Now'" />
         </Pressable>
       </SettingsRow>
     </SettingsGroup>
@@ -545,7 +545,7 @@ onMount(() => {
         <View class="flex-row items-center gap-[6px]">
           <TextInput
             class="w-[180px] h-[26px] px-[8px] rounded-[6px] border text-[12px]"
-            style="border-color: separator"
+            :style="theme().line"
             placeholder="~/Code/Clients"
             :value="newRootInput()"
             @input="newRootInput.set(readEventText($event))"
@@ -556,8 +556,8 @@ onMount(() => {
         </View>
       </SettingsRow>
       <SettingsRow label="Reset default folders" setting="reset-roots">
-        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" style="border-color: separator" @click="resetScanRoots()">
-          <Text class="text-[12px] font-medium" style="color: label" :text="'Restore Defaults'" />
+        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" :style="theme().line" @click="resetScanRoots()">
+          <Text class="text-[12px] font-medium" :style="theme().text" :text="'Restore Defaults'" />
         </Pressable>
       </SettingsRow>
     </SettingsGroup>
@@ -632,24 +632,24 @@ onMount(() => {
 
     <SettingsGroup header="Keyboard Shortcuts">
       <SettingsRow label="Switch sections" description="Jump directly between Overview, Monitors, Incidents, and Quotas." setting="shortcut-sections" keywords="keyboard shortcut cmd">
-        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘1 to ⌘4'" />
+        <Text class="text-[12px] font-semibold" :style="theme().secondary" :text="'⌘1 to ⌘4'" />
       </SettingsRow>
       <SettingsRow label="Quick project switcher" description="Open the searchable project switcher in the top-left sidebar." setting="shortcut-switcher" keywords="keyboard shortcut switch project">
-        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘K'" />
+        <Text class="text-[12px] font-semibold" :style="theme().secondary" :text="'⌘K'" />
       </SettingsRow>
       <SettingsRow label="Refresh live telemetry" description="Fetch the latest uptime checks, latency, and incident updates." setting="shortcut-refresh" keywords="keyboard shortcut reload refresh">
-        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘R'" />
+        <Text class="text-[12px] font-semibold" :style="theme().secondary" :text="'⌘R'" />
       </SettingsRow>
       <SettingsRow label="Open web dashboard" description="Launch the active project in your default browser." setting="shortcut-web" keywords="keyboard shortcut browser web">
-        <Text class="text-[12px] font-semibold" style="color: secondaryLabel" :text="'⌘⇧O'" />
+        <Text class="text-[12px] font-semibold" :style="theme().secondary" :text="'⌘⇧O'" />
       </SettingsRow>
     </SettingsGroup>
 
     <SettingsGroup header="About">
       <SettingsRow label="Version" :description="appVersion" setting="version" keywords="version build" />
       <SettingsRow label="StatusHQ Web Dashboard" description="Open the full StatusHQ web console in your browser." setting="web-dashboard">
-        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" style="border-color: separator" @click="openExternalUrl(dashboardUrl())">
-          <Text class="text-[12px] font-medium" style="color: label" :text="'Open Web'" />
+        <Pressable class="h-[26px] px-[10px] rounded-[6px] items-center justify-center border" :style="theme().line" @click="openExternalUrl(dashboardUrl())">
+          <Text class="text-[12px] font-medium" :style="theme().text" :text="'Open Web'" />
         </Pressable>
       </SettingsRow>
     </SettingsGroup>
