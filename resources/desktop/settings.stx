@@ -30,7 +30,7 @@ const hostUrl = state('https://statushq.org')
 const keyHint = state('')
 const projectName = state('')
 const appVersion = state('1.0.2')
-const profiles = state<Array<{ id: string, name: string, source?: string }>>([])
+const profiles = state<Array<{ id: string, name: string, url: string, source?: string }>>([]) // ProfileSummary from app/Desktop/profiles.ts
 const activeProfileId = state('')
 
 const formUrl = state('https://statushq.org')
