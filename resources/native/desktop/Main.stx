@@ -422,7 +422,7 @@ onMount(() => {
 onMount(() => {
   setNativeAppMenus([
     {
-      title: 'Go',
+      label: 'Go',
       items: [
         { id: 'nav-overview', label: 'Overview', shortcut: 'cmd+1', icon: 'sparkles' },
         { id: 'nav-monitors', label: 'Monitors', shortcut: 'cmd+2', icon: 'waveform.path.ecg' },

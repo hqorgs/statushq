@@ -326,7 +326,7 @@ export interface NativeMenuItem {
 }
 
 export interface NativeMenuDefinition {
-  title: string
+  label: string
   items: NativeMenuItem[]
 }
 
