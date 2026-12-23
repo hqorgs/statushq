@@ -843,7 +843,7 @@ onMount(() => {
         <!-- Connected Overview Hub -->
         <View :if="profile()" class="flex-col gap-[24px]">
           <View class="flex-row items-center gap-[28px] pt-[6px]">
-            <View class="w-[132px] h-[132px] rounded-full items-center justify-center gap-[2px] border-[10px]" :style="theme().card">
+            <View class="w-[132px] h-[132px] rounded-full items-center justify-center gap-[2px] border-[10px]" :style="{ backgroundColor: theme().card.backgroundColor, borderColor: theme().accentSolid }">
               <Text class="text-[28px] font-bold text-center" :style="theme().text" :text="uptimeDisplay()" />
               <Text class="text-[9px] font-bold text-center" :style="theme().secondary" :text="statusLabel()" />
             </View>

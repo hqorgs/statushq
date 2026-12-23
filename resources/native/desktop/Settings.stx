@@ -413,6 +413,7 @@ onMount(() => {
 
   <SettingsPane id="workspaces" title="Workspaces" :active="true" keywords="projects switch active">
     <SettingsPaneHeader
+      appIcon="bundle://AppIcon"
       symbol="waveform.path.ecg"
       tone="green"
       title="StatusHQ Workspaces"
