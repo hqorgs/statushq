@@ -46,8 +46,10 @@ import { log } from '@stacksjs/logging'
  * Re-resolves after creating so `teams`, `role` and the switcher list come
  * back populated rather than hand-assembled here.
  */
-export async function resolveHealedTeamContext(request: unknown, opts?: Parameters<typeof resolveTeamContext>[1]): Promise<TeamContext> {
-  const ctx = await resolveTeamContext(request as never, opts) as TeamContext
+export async function resolveHealedTeamContext(request: unknown, opts?: { allowAnyTeam?: (user: TeamUser | null) => boolean }): Promise<TeamContext> {
+  // The user handed to `allowAnyTeam` is the whole `users` row, of which the
+  // framework's own type names only what its gates read.
+  const ctx = await resolveTeamContext(request as never, opts as Parameters<typeof resolveTeamContext>[1]) as TeamContext
 
   if (!ctx?.user || ctx.teamId != null)
     return ctx
@@ -60,7 +62,7 @@ export async function resolveHealedTeamContext(request: unknown, opts?: Paramete
   if (created == null)
     return ctx
 
-  return await resolveTeamContext(request as never, opts) as TeamContext
+  return await resolveTeamContext(request as never, opts as Parameters<typeof resolveTeamContext>[1]) as TeamContext
 }
 
 /**
