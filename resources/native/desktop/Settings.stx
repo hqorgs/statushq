@@ -1,6 +1,41 @@
 <script client>
 import type { StatusProfile } from '../status-client'
 import {
+  activeProfile,
+  DEFAULT_STATUS_URL,
+  loadProfiles,
+  maskStatusKey,
+  openExternalUrl,
+  pollBrowserConnect,
+  readEventText,
+  removeProfile,
+  selectProfile,
+  startBrowserConnect,
+  syncLocalStatusProjects,
+  updateStatusDiscoverySettings,
+  verifyAndSaveKey,
+} from '../status-client'
+import type { DesktopUpdateStatus } from '../desktop-sync'
+import {
+  checkDesktopUpdate,
+  copyToClipboard,
+  desktopScheme,
+  getAppVersionLabel,
+  getDesktopUpdateStatus,
+  getInitialWindowParam,
+  getLaunchAtLogin,
+  getRefreshIntervalSec,
+  installDesktopUpdate,
+  notifyOtherWindows,
+  onDesktopMessage,
+  onDesktopScheme,
+  onDesktopUpdateChange,
+  relaunchDesktopForUpdate,
+  setLaunchAtLogin,
+  setRefreshIntervalSec,
+  sourceLabel,
+} from '../desktop-sync'
+import {
   desktopTheme,
   interfaceOptions,
   selectedAppearanceMode,
