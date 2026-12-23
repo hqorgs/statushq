@@ -12,7 +12,7 @@ export default new Action({
   name: 'AcceptTeamInviteAction',
   description: 'Accept a pending team invite',
 
-  async handle(request) {
+  async handle(request): Promise<Response> {
     const user = await resolveAuthenticatedUser(request as never) as { id?: number | string, email?: string, disabled_at?: unknown } | null
     if (!user?.id || !user.email)
       return response.unauthorized('Authentication required')

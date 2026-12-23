@@ -44,7 +44,7 @@ export default new Action({
 
     let payload: { region?: string, results?: IncomingResult[] }
     try {
-      payload = JSON.parse(await request.text())
+      payload = JSON.parse(await request.text?.() ?? '')
     }
     catch {
       return response.json({ success: false, message: 'Body must be valid JSON' }, { status: 422 })

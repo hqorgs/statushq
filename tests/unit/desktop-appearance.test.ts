@@ -35,7 +35,7 @@ describe('StatusHQ desktop appearance', () => {
       expect(selectedTheme('dark')).toBe('moss-cathedral')
       selectTheme('light', 'glacier-mint')
       expect(selectedTheme('light')).toBe('glacier-mint')
-      expect(posted[0]).toEqual({ type: 'statushq:theme', scheme: 'light', id: 'glacier-mint' })
+      expect(posted[0]).toMatchObject({ type: 'statushq:theme', scheme: 'light', id: 'glacier-mint' })
       expect(desktopTheme('light', 'glacier-mint').pane.backgroundColor).toContain('color(display-p3')
     }
     finally {

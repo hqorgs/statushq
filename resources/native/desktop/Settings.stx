@@ -755,7 +755,7 @@ onMount(() => {
   </SettingsPane>
 
   <SettingsPane id="themes" title="Themes" keywords="themes palette colors light dark swatch rex">
-    <SettingsGroup :header="scheme() === 'light' ? 'Light Mode — Active' : 'Light Mode'" footer="Choose any of the 14 Rex light palettes. StatusHQ opens with Orchard Breeze.">
+    <SettingsGroup :header="scheme() === 'light' ? 'Light Mode (active)' : 'Light Mode'" footer="Choose any of the 14 Rex light palettes. StatusHQ opens with Orchard Breeze.">
       <View class="flex-col gap-[10px] p-[12px]">
         <ScrollView horizontal class="pb-[4px]">
           <View class="flex-row gap-[10px] items-start">
@@ -803,7 +803,7 @@ onMount(() => {
       </SettingsRow>
     </SettingsGroup>
 
-    <SettingsGroup :header="scheme() === 'dark' ? 'Dark Mode — Active' : 'Dark Mode'" footer="Choose any of the 27 Rex dark palettes. StatusHQ opens with Moss Cathedral.">
+    <SettingsGroup :header="scheme() === 'dark' ? 'Dark Mode (active)' : 'Dark Mode'" footer="Choose any of the 27 Rex dark palettes. StatusHQ opens with Moss Cathedral.">
       <View class="flex-col gap-[10px] p-[12px]">
         <ScrollView horizontal class="pb-[4px]">
           <View class="flex-row gap-[10px] items-start">

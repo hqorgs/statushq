@@ -1,5 +1,6 @@
 <script client>
 import type { LaunchSplashFrame, LaunchSplashPhase } from '@stacksjs/stx/native/desktop'
+import { usePreferredReducedMotion } from '@stacksjs/stx/composables/use-media-query'
 import { computeLaunchSplashVisuals, playLaunchSplash, takeLaunchSplash } from '@stacksjs/stx/native/desktop'
 import type { StatusIncident, StatusMonitor, StatusProfile, StatusSummary, StatusUsageMeter } from '../status-client'
 import {
@@ -419,7 +420,9 @@ function disconnectProfile(id: string): void {
 
 
 
-const _initialLaunchSplash = takeLaunchSplash()
+// Taken first, so the splash is spent either way: with reduced motion the app
+// opens on its content.
+const _initialLaunchSplash = takeLaunchSplash() && !usePreferredReducedMotion().matches
 const _splashPhase = state<LaunchSplashPhase>(_initialLaunchSplash ? 'full' : 'done')
 const _splashCollapse = state(_initialLaunchSplash ? 0 : 1)
 const _splashOpacity = state(_initialLaunchSplash ? 1 : 0)

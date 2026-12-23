@@ -73,7 +73,12 @@ const config: PickierOptions = {
     'shell/no-eval': 'off',
     // Model-driven migrations — define schemas in ./app/models and generate migrations via buddy
     'pickier/no-handrolled-migrations': ['error', {
-      allow: ['0000000316-migrate-legacy-newsletter-subscribers.sql'],
+      allow: [
+        // Applied to production by hand before each table had its model.
+        'create-cloud_credentials-table',
+        'create-hq-connect-tables',
+        '0000000316-migrate-legacy-newsletter-subscribers.sql',
+      ],
     }],
   },
 

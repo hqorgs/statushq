@@ -261,7 +261,7 @@ function pickEscape(e: KeyboardEvent): void {
             <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
           </select>
           <select class="drp-sel" aria-label="Start year" :value="pickYearOf(calYm())" @change="pickLeftYear">
-            <option x-for="yr in pickYears" :value="yr" x-text="yr"></option>
+            <option x-for="yr in pickYears" :key="yr" :value="yr" x-text="yr"></option>
           </select>
           {{-- Hidden beside the second calendar; the phone layout, which shows one
               calendar, makes it visible again. --}}
@@ -271,7 +271,7 @@ function pickEscape(e: KeyboardEvent): void {
         </div>
         <div class="drp-dow" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
         <div class="drp-grid">
-          <button x-for="c in calLeftCells()" type="button" :class="pickCellClass(c)" :disabled="c.future" :aria-label="pickCellLabel(c)" @click="pickDay(c)" @mouseenter="pickHover(c)" x-text="c.day"></button>
+          <button x-for="c in calLeftCells()" :key="c.ymd" type="button" :class="pickCellClass(c)" :disabled="c.future" :aria-label="pickCellLabel(c)" @click="pickDay(c)" @mouseenter="pickHover(c)" x-text="c.day"></button>
         </div>
       </div>
 
@@ -282,7 +282,7 @@ function pickEscape(e: KeyboardEvent): void {
             <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
           </select>
           <select class="drp-sel" aria-label="End year" :value="pickYearOf(pickRightYm())" @change="pickRightYear">
-            <option x-for="yr in pickYears" :value="yr" x-text="yr"></option>
+            <option x-for="yr in pickYears" :key="yr" :value="yr" x-text="yr"></option>
           </select>
           <button type="button" class="drp-nav" @click="pickMove(1)" aria-label="Next month">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
@@ -290,7 +290,7 @@ function pickEscape(e: KeyboardEvent): void {
         </div>
         <div class="drp-dow" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
         <div class="drp-grid">
-          <button x-for="c in calRightCells()" type="button" :class="pickCellClass(c)" :disabled="c.future" :aria-label="pickCellLabel(c)" @click="pickDay(c)" @mouseenter="pickHover(c)" x-text="c.day"></button>
+          <button x-for="c in calRightCells()" :key="c.ymd" type="button" :class="pickCellClass(c)" :disabled="c.future" :aria-label="pickCellLabel(c)" @click="pickDay(c)" @mouseenter="pickHover(c)" x-text="c.day"></button>
         </div>
       </div>
     </div>

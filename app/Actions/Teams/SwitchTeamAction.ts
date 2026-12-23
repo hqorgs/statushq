@@ -21,7 +21,7 @@ export default new Action({
   async handle(request: RequestInstance) {
     // resolveTeamContext yields the teams this user may switch to — their own
     // memberships, or every team for a super-admin (allowAnyTeam).
-    const ctx = await resolveTeamContext(request, { allowAnyTeam: u => !!(u && u.is_super_admin) })
+    const ctx = await resolveTeamContext(request, { allowAnyTeam: user => !!(user as { is_super_admin?: boolean | number | null } | null)?.is_super_admin })
     if (!ctx.user)
       return new Response(null, { status: 302, headers: { Location: '/login' } })
 

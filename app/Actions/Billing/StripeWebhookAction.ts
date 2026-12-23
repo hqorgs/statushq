@@ -122,7 +122,8 @@ export default new Action({
     // legitimate event. bun-router clones the request before parsing
     // req.jsonBody (see parseRequestBody in stacks-router.ts), so the
     // original body stream here is untouched.
-    const rawBody = await request.text()
+    // A request with no body to read is one the signature cannot match.
+    const rawBody = await request.text?.() ?? ''
 
     // Typed from the verifier itself: the payments package carries its own
     // Stripe types, which this app's copy of the SDK does not unify with.

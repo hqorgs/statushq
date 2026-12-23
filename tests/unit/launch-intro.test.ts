@@ -23,7 +23,8 @@ for (const [screen, file] of Object.entries(entries)) {
     try {
       await app.waitFor(() => !!app.byTestID('launch-intro'), 'initial wordmark')
       expect(app.byTestID('launch-intro')?.style.position).toBe('absolute')
-      await app.waitFor(() => !app.byTestID('launch-intro'), 'intro dismissal', 1800)
+      // The desktop splash holds for up to 2.6 s and fades for 0.4 s more.
+      await app.waitFor(() => !app.byTestID('launch-intro'), 'intro dismissal', 4000)
       app.disappear()
       app.appear()
       await app.settle()
