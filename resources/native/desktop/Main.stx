@@ -1,5 +1,6 @@
 <script client>
-import { playLaunch, takeLaunch } from '../launch-intro'
+import type { LaunchSplashFrame, LaunchSplashPhase } from '@stacksjs/stx/native/desktop'
+import { computeLaunchSplashVisuals, playLaunchSplash, takeLaunchSplash } from '@stacksjs/stx/native/desktop'
 import type { StatusIncident, StatusMonitor, StatusProfile, StatusSummary, StatusUsageMeter } from '../status-client'
 import {
   activeProfile,
@@ -416,12 +417,49 @@ function disconnectProfile(id: string): void {
   }
 }
 
-const launchPhase = state(takeLaunch() ? 'start' : 'done')
-onMount(() => {
-  if (launchPhase() !== 'done')
-    return playLaunch(phase => launchPhase.set(phase))
-})
 
+
+const _initialLaunchSplash = takeLaunchSplash()
+const _splashPhase = state<LaunchSplashPhase>(_initialLaunchSplash ? 'full' : 'done')
+const _splashCollapse = state(_initialLaunchSplash ? 0 : 1)
+const _splashOpacity = state(_initialLaunchSplash ? 1 : 0)
+const _splashExit = state(_initialLaunchSplash ? 0 : 1)
+const _splashGlyphs = [
+  { char: "S", base: [251, 251, 252] as const, muted: [91, 113, 101] as const, x: 0, cx: 12.56 },
+  { char: "t", base: [251, 251, 252] as const, muted: [91, 113, 101] as const, x: 25.1, cx: 31.86 },
+  { char: "a", base: [251, 251, 252] as const, muted: [91, 113, 101] as const, x: 38.6, cx: 49.18 },
+  { char: "t", base: [251, 251, 252] as const, muted: [91, 113, 101] as const, x: 59.8, cx: 66.55 },
+  { char: "u", base: [251, 251, 252] as const, muted: [91, 113, 101] as const, x: 73.3, cx: 84.54 },
+  { char: "s", base: [251, 251, 252] as const, muted: [91, 113, 101] as const, x: 95.7, cx: 105.72 },
+  { char: "H", base: [74, 222, 128] as const, muted: [32, 103, 60] as const, x: 115.7, cx: 129.98 },
+  { char: "Q", base: [74, 222, 128] as const, muted: [32, 103, 60] as const, x: 144.3, cx: 159.23 },
+] as const
+const splash = derived(() => computeLaunchSplashVisuals({
+  phase: _splashPhase(),
+  collapse: _splashCollapse(),
+  opacity: _splashOpacity(),
+  exit: _splashExit(),
+  scheme: scheme(),
+  backgroundHex: theme().backgroundHex || '#121214',
+  cursorHex: theme().cursorHex,
+  darkStartRgb: [12, 44, 26],
+  lightStartRgb: [12, 44, 26],
+  glyphs: _splashGlyphs,
+  stageWidth: 267,
+}))
+const dashboardShellStyle = derived(() => splash().dashboardStyle(theme().canvas))
+onMount(() => {
+  if (_splashPhase() === 'done')
+    return
+  return playLaunchSplash((frame: LaunchSplashFrame) => {
+    batch(() => {
+      _splashPhase.set(frame.phase)
+      _splashCollapse.set(frame.collapse)
+      _splashOpacity.set(frame.opacity)
+      _splashExit.set(frame.exit)
+    })
+  })
+})
 onMount(() => {
   setNativeAppMenus([
     {
@@ -513,7 +551,7 @@ onMount(() => {
 </script>
 
 <DesktopWindow testID="statushq-main">
-  <DesktopLayout :style="theme().canvas">
+  <DesktopLayout :style="dashboardShellStyle()">
     <DesktopSidebar class="w-[220px] justify-between pt-[46px] pb-[14px] px-[12px]">
       <View class="flex-col">
         <!-- Top-Left Switcher -->
@@ -1213,19 +1251,5 @@ onMount(() => {
     </ScrollView>
   </DesktopPane>
   </DesktopLayout>
-  <View
-    :if="launchPhase() !== 'done'"
-    testID="launch-intro"
-    :accessibilityHidden="true"
-    class="absolute inset-0 items-center justify-center bg-[#f6faff] dark:bg-[#0b182c]"
-    :style="launchPhase() === 'fade' ? 'opacity: 0' : 'opacity: 1'"
-  >
-    <View class="flex-row items-center" :style="launchPhase() === 'start' ? 'opacity: 0.45' : 'opacity: 1'">
-      <View class="items-center justify-center mr-[14px] h-[52px] w-[52px] bg-[#2563eb] rounded-[14px]">
-        <Icon symbol="waveform.path.ecg" class="h-[29px] w-[29px] text-white" />
-      </View>
-      <Text class="font-bold text-[#151921] text-[39px] tracking-[-1.3px] dark:text-[#f7f8fb]" :text="'Status'"></Text>
-      <Text class="font-bold text-[#2563eb] text-[39px] tracking-[-1.3px] dark:text-[#8bb6ff]" :text="'HQ'"></Text>
-    </View>
-  </View>
+  <NativeLaunchSplash :splash="splash()" baseBgClass="bg-[#0c2c1a]" :stageWidth="267" :wordmarkWidth="181" />
 </DesktopWindow>

@@ -37,7 +37,7 @@ const config: DesktopConfig = {
     },
     window: { width: 1220, height: 780, minWidth: 920, minHeight: 580, titlebarStyle: 'transparent', trafficLights: [16, 16] },
     icon: 'resources/desktop/icon.png',
-    assets: { sidebar: 'resources/desktop/sidebar' },
+    assets: { sidebar: 'resources/desktop/sidebar', 'launch-lockup.png': 'resources/desktop/launch-lockup.png' },
     sandbox: true,
     privacy: {
       tracking: false,
