@@ -1,4 +1,4 @@
-import { fetchPublicMonitorUrl, monitorUrlProblem } from '../Support/outbound'
+import { fetchPublicMonitorUrl, monitorUrlProblem, OutboundUrlError } from '../Support/outbound'
 
 /**
  * An app's routes, checked as one monitor.
@@ -36,7 +36,10 @@ import { fetchPublicMonitorUrl, monitorUrlProblem } from '../Support/outbound'
 export type RouteCheckKind = 'page' | 'public' | 'guard' | 'validation'
 
 export interface RouteCheck {
-  /** `GET /api/posts`: what a check is matched by from one sync to the next. */
+  /**
+   * `GET /api/posts`, or `GET https://api.example.com/posts` on a host of its
+   * own: what a check is matched by from one sync to the next.
+   */
   id: string
   method: string
   path: string
@@ -45,6 +48,8 @@ export interface RouteCheck {
   expect: string[]
   /** Send `{}` as JSON. Only on a check that must be refused. */
   send?: 'empty-json'
+  /** The origin that serves it, where that is not the suite's. */
+  baseUrl?: string
 }
 
 export interface RouteSuite {
@@ -64,6 +69,8 @@ const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 const KINDS = new Set<RouteCheckKind>(['page', 'public', 'guard', 'validation'])
 const STATUS = /^[1-5](?:xx|\d\d)$/
 const MAX_PATH = 512
+/** The most of an answer that is read. Only its status matters, but a large page is still an answer. */
+const MAX_ANSWER_BYTES = 5 * 1024 * 1024
 /** Hard ceiling on what one sync may carry, whatever the plan. */
 export const MAX_MANIFEST_CHECKS = 2000
 
@@ -115,7 +122,11 @@ export function normalizeCheck(raw: unknown): { check: RouteCheck } | { id: stri
   const entry = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const method = String(entry.method ?? '').toUpperCase()
   const path = typeof entry.path === 'string' ? entry.path : ''
-  const id = `${method || '?'} ${path || '?'}`
+  const elsewhere = entry.baseUrl === undefined || entry.baseUrl === null ? undefined : checkableOrigin(entry.baseUrl)
+  const id = `${method || '?'} ${elsewhere ?? ''}${path || '?'}`
+
+  if (elsewhere === null)
+    return { id, reason: 'not on a host a check may be sent to' }
 
   if (!METHODS.has(method))
     return { id, reason: 'not a method a check can use' }
@@ -134,14 +145,14 @@ export function normalizeCheck(raw: unknown): { check: RouteCheck } | { id: stri
   if (method === 'GET') {
     if (send)
       return { id, reason: 'a GET carries no body' }
-    return { check: { id, method, path, kind, expect } }
+    return { check: { id, method, path, kind, expect, ...(elsewhere ? { baseUrl: elsewhere } : {}) } }
   }
 
   if (kind !== 'guard' && kind !== 'validation')
     return { id, reason: 'a write is only checked where the app must refuse it' }
   if (accepts2xx(expect))
     return { id, reason: 'a write that may succeed would change the app it checks' }
-  return { check: { id, method, path, kind, expect, ...(send ? { send } : {}) } }
+  return { check: { id, method, path, kind, expect, ...(send ? { send } : {}), ...(elsewhere ? { baseUrl: elsewhere } : {}) } }
 }
 
 export interface NormalizedManifest {
@@ -239,11 +250,11 @@ export interface SuiteRunOptions {
 export async function runCheck(baseUrl: string, check: RouteCheck, options: SuiteRunOptions = {}): Promise<RouteResult> {
   const timeoutMs = options.timeoutMs ?? 10_000
   const request = options.fetch ?? ((url: string, init: RequestInit) =>
-    fetchPublicMonitorUrl(url, init, { allowHttp: true, maxRedirects: 0, timeoutMs, maxBytes: 1024 * 1024 }))
+    fetchPublicMonitorUrl(url, init, { allowHttp: true, maxRedirects: 0, timeoutMs, maxBytes: MAX_ANSWER_BYTES }))
   const now = options.now ?? (() => performance.now())
   const started = now()
   try {
-    const response = await request(`${baseUrl}${check.path}`, {
+    const response = await request(`${check.baseUrl ?? baseUrl}${check.path}`, {
       method: check.method,
       redirect: 'manual',
       headers: {
@@ -262,7 +273,12 @@ export async function runCheck(baseUrl: string, check: RouteCheck, options: Suit
   }
   catch (error) {
     const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
-    return { id: check.id, ok: false, status: null, ms: Math.round(now() - started), why: timedOut ? 'did not answer in time' : 'could not be reached' }
+    const why = timedOut
+      ? 'did not answer in time'
+      : error instanceof OutboundUrlError && error.reason === 'too-large'
+        ? `answered with more than ${MAX_ANSWER_BYTES / 1024 / 1024} MB`
+        : 'could not be reached'
+    return { id: check.id, ok: false, status: null, ms: Math.round(now() - started), why }
   }
 }
 

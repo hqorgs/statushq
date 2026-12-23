@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkableOrigin, evaluateSuite, normalizeCheck, normalizeManifest, reconcile, routeCheckLimit, runCheck, runSuite, statusMatches, suiteFromConfig } from '../../app/Hq/routeSuite'
 import { ROUTE_SUITE_INTERVAL_SECONDS, syncRoutes } from '../../app/Hq/sync'
+import { OutboundUrlError } from '../../app/Support/outbound'
 
 const APP: HqApp = { id: 1, teamId: 10, name: 'votescape', ingestKey: 'i', readKey: 'r', monitorId: null }
 const get = (path: string, kind: RouteCheck['kind'] = 'public', expect: string[] = ['2xx', '3xx']): RouteCheck => ({ id: `GET ${path}`, method: 'GET', path, kind, expect })
@@ -45,6 +46,18 @@ describe('what is accepted off the wire', () => {
       'GET /x',
     ])
       expect(normalizeCheck(entry)).toHaveProperty('reason')
+  })
+
+  test('a check may name the host that serves it, when that is a public one', () => {
+    const check = { ...get('/me/teams'), id: 'GET https://api.votescape.org/me/teams', baseUrl: 'https://api.votescape.org' }
+    expect(normalizeCheck({ ...check, baseUrl: 'https://api.votescape.org/ignored' })).toEqual({ check })
+    for (const baseUrl of ['http://127.0.0.1', 'http://169.254.169.254', 'ftp://votescape.org', '', 7])
+      expect(normalizeCheck({ ...check, baseUrl })).toHaveProperty('reason')
+  })
+
+  test('one path on two hosts is two checks', () => {
+    const result = normalizeManifest({ checks: [get('/login', 'page'), { ...get('/login'), baseUrl: 'https://api.votescape.org' }] }, 50)
+    expect('checks' in result && result.checks.map(check => check.id)).toEqual(['GET /login', 'GET https://api.votescape.org/login'])
   })
 
   test('a manifest keeps what a visitor sees when the plan cuts it', () => {
@@ -116,6 +129,17 @@ describe('asking a route', () => {
     expect(down).toMatchObject({ ok: false, status: null, why: 'could not be reached' })
     const slow = await runCheck('https://votescape.org', get('/'), { fetch: answering(() => { throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }) }) })
     expect(slow.why).toBe('did not answer in time')
+  })
+
+  test('a check on its own host is asked there', async () => {
+    calls = []
+    await runCheck('https://votescape.org', { ...get('/me/teams'), baseUrl: 'https://api.votescape.org' }, { fetch: answering(200) })
+    expect(calls[0]!.url).toBe('https://api.votescape.org/me/teams')
+  })
+
+  test('an answer too large to read is not called unreachable', async () => {
+    const result = await runCheck('https://votescape.org', get('/'), { fetch: answering(() => { throw new OutboundUrlError('too big', 'too-large') }) })
+    expect(result.why).toBe('answered with more than 5 MB')
   })
 
   test('a suite asks every check, in order, a few at a time', async () => {

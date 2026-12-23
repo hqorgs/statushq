@@ -173,3 +173,17 @@ export function incidentPillClass(
     return 'pill pill-degraded'
   return 'pill pill-down'
 }
+
+/**
+ * A stored response time as a number, or null where there is none.
+ *
+ * Some database drivers hand integers back as text. Added up as they stand,
+ * text joins end to end ("120" + "95" is "12095"), and a `typeof` check drops
+ * every one of them.
+ */
+export function responseMs(value: unknown): number | null {
+  if (value === null || value === undefined || value === '')
+    return null
+  const ms = Number(value)
+  return Number.isFinite(ms) ? ms : null
+}

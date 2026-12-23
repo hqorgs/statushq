@@ -2,6 +2,7 @@ import { db } from '@stacksjs/database'
 import { log } from '@stacksjs/logging'
 import { Job } from '@stacksjs/queue'
 import Incident from '../Models/Incident'
+import { responseMs } from '../lib/display'
 import { openIncident } from '../lib/maintenance'
 import IncidentUpdate from '../Models/IncidentUpdate'
 import Monitor from '../Models/Monitor'
@@ -65,7 +66,7 @@ export default new Job({
         .where('checked_at', '>=', oneHourAgo)
         .where('checked_at', '<=', nowIso)
         .execute() as Array<{ response_time_ms: number | null }>
-      const recentTimes = recent.map(r => r.response_time_ms).filter((t): t is number => typeof t === 'number').sort((a, b) => a - b)
+      const recentTimes = recent.map(r => responseMs(r.response_time_ms)).filter((t): t is number => t !== null).sort((a, b) => a - b)
       if (recentTimes.length < MIN_SAMPLES) continue
 
       const baseline = await db.selectFrom('check_results')
@@ -75,7 +76,7 @@ export default new Job({
         .where('checked_at', '>=', sevenDaysAgo)
         .where('checked_at', '<=', oneHourAgo)
         .execute() as Array<{ response_time_ms: number | null }>
-      const baselineTimes = baseline.map(r => r.response_time_ms).filter((t): t is number => typeof t === 'number').sort((a, b) => a - b)
+      const baselineTimes = baseline.map(r => responseMs(r.response_time_ms)).filter((t): t is number => t !== null).sort((a, b) => a - b)
       if (baselineTimes.length < MIN_SAMPLES) continue
 
       const recentP95 = percentile(recentTimes, 95)

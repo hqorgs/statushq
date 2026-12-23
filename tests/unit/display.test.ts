@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, test } from 'bun:test'
-import { formatDateTime, isoDate, relativeTime, siteHost, siteSlug, statusLabel, statusPillClass } from '../../app/lib/display'
+import { formatDateTime, isoDate, relativeTime, responseMs, siteHost, siteSlug, statusLabel, statusPillClass } from '../../app/lib/display'
 
 /**
  * These helpers replaced 31 copy-pasted definitions across 9 server blocks.
@@ -171,5 +171,19 @@ describe('siteHost / siteSlug', () => {
     expect(siteSlug('api.example.com')).toBe('api-example-com')
     expect(siteSlug('example.com.')).toBe('example-com')
     expect(siteSlug('')).toBe('')
+  })
+})
+
+describe('responseMs', () => {
+  test('reads a stored time whether the driver returns a number or text', () => {
+    expect(responseMs(120)).toBe(120)
+    expect(responseMs('120')).toBe(120)
+    expect(responseMs(0)).toBe(0)
+    expect(['120', '95'].map(responseMs).reduce<number>((sum, ms) => sum + (ms ?? 0), 0)).toBe(215)
+  })
+
+  test('has no number for what is not one', () => {
+    for (const value of [null, undefined, '', 'soon', Number.NaN])
+      expect(responseMs(value)).toBeNull()
   })
 })

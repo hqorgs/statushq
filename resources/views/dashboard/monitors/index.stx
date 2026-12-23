@@ -45,7 +45,7 @@
   app-nav.stx, so the app reads as the same product as the site.
 -->
 <script server>
-import { relativeTime, statusLabel, statusPillClass } from '~/app/lib/display'
+import { relativeTime, responseMs, statusLabel, statusPillClass } from '~/app/lib/display'
 import { config } from '@stacksjs/config'
 import { resolveHealedTeamContext } from '~/app/lib/teamContext'
 import { authRequest } from '~/app/lib/authRequest'
@@ -152,7 +152,7 @@ function fleetOf(status: string) {
 const lastResponseByMonitor: Record<number, number | null> = {}
 for (const m of __monitorRows) {
   const row = (await db.selectFrom('check_results').where('monitor_id', '=', m.id).where('response_time_ms', '>=', 0).orderByDesc('id').limit(1).execute())[0]
-  lastResponseByMonitor[m.id] = row ? row.response_time_ms : null
+  lastResponseByMonitor[m.id] = row ? responseMs(row.response_time_ms) : null
 }
 function lastResponseMs(id: number) {
   return lastResponseByMonitor[id] ?? null

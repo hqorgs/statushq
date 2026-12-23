@@ -43,7 +43,7 @@ const chartArea = area
 import { checkPillClass } from '~/app/lib/appHealth'
 import type { NormalizedCheck } from '~/app/lib/appHealth'
 import { uptimeRequestFormValues } from '~/app/lib/monitorForm'
-import { formatDateTime, incidentPillClass, relativeTime, serverStatusPill, siteHost, siteSlug, statusLabel, statusPillClass } from '~/app/lib/display'
+import { formatDateTime, incidentPillClass, relativeTime, responseMs, serverStatusPill, siteHost, siteSlug, statusLabel, statusPillClass } from '~/app/lib/display'
 import { describeCadence, formatDurationSeconds, pingUrls, summarizeHeartbeat } from '~/app/lib/heartbeat'
 
 // Dialect-agnostic DB access (sqlite self-hosted / networked Postgres hosted).
@@ -223,7 +223,7 @@ function channelIcon(type: string) {
 // Response-time sparkline: oldest -> newest, last 50 checks. `>= 0`
 // excludes NULL response times portably.
 const chartChecks = monitor
-  ? (await db.selectFrom('check_results').where('monitor_id', '=', monitor.id).where('response_time_ms', '>=', 0).orderBy('checked_at', 'desc').limit(50).execute()).reverse()
+  ? (await db.selectFrom('check_results').where('monitor_id', '=', monitor.id).where('response_time_ms', '>=', 0).orderBy('checked_at', 'desc').limit(50).execute()).reverse().map(c => ({ ...c, response_time_ms: responseMs(c.response_time_ms) ?? 0 }))
   : []
 
 // Charts are generated server-side with ts-charts (the in-house D3

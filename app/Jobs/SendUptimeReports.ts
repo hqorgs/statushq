@@ -4,6 +4,7 @@ import { mail } from '@stacksjs/email'
 import { log } from '@stacksjs/logging'
 import { Job } from '@stacksjs/queue'
 import Team from '../../storage/framework/defaults/app/Models/Team'
+import { responseMs } from '../lib/display'
 import { inAnyInterval, maintenanceIntervalsByMonitor } from '../lib/maintenance'
 import { computeUptime, roundMsForInterval } from '../lib/uptime'
 import Crawl from '../Models/Crawl'
@@ -316,8 +317,8 @@ export default new Job({
           })
           const upCount = summary.upChecks
           const times = results
-            .map(r => r.response_time_ms)
-            .filter((t): t is number => typeof t === 'number')
+            .map(r => responseMs(r.response_time_ms))
+            .filter((t): t is number => t !== null)
             .sort((a, b) => a - b)
 
           const rawPrevious = await db.selectFrom('check_results')
@@ -328,8 +329,8 @@ export default new Job({
             .execute() as Array<{ checked_at: string, response_time_ms: number | null }>
           const previous = rawPrevious.filter(r => !inAnyInterval(Date.parse(r.checked_at), mIntervals))
           const prevTimes = previous
-            .map(r => r.response_time_ms)
-            .filter((t): t is number => typeof t === 'number')
+            .map(r => responseMs(r.response_time_ms))
+            .filter((t): t is number => t !== null)
             .sort((a, b) => a - b)
 
           const p95 = times.length > 0 ? percentile(times, 95) : null
