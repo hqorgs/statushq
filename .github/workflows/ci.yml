@@ -223,7 +223,9 @@ jobs:
           # body silently skipped deploys for any commit whose description
           # merely mentioned the word (e.g. "per-release systemd units") —
           # which is how 06e811a and 2d169c9 never shipped.
-          if git log --format=%s -n 1 "${{ github.event.after }}" | grep -qi 'release'; then
+          # The version is part of the match for the same reason: 705b140 said it
+          # let the worker "release stuck ones" and was skipped too.
+          if git log --format=%s -n 1 "${{ github.event.after }}" | grep -qE '^chore(\([^)]*\))?: release v?[0-9]'; then
             echo "contains_release=1" >> "$GITHUB_OUTPUT"
           else
             echo "contains_release=0" >> "$GITHUB_OUTPUT"
