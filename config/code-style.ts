@@ -78,6 +78,8 @@ const config: PickierOptions = {
         'create-cloud_credentials-table',
         'create-hq-connect-tables',
         '0000000316-migrate-legacy-newsletter-subscribers.sql',
+        // Moves the jobs already held out of the worker's way, which no model describes.
+        '0000000319-store-job-reservations-as-numbers.ts',
       ],
     }],
   },
