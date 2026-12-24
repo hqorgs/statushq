@@ -3,7 +3,7 @@
 <script server>
 import { formatDateTime } from '~/app/lib/display'
 import { statusPageRequestHost } from '~/app/Support/statusPageRequestHost'
-import { permitsHqSupportStatusPage, publicStatusPageSelector } from '~/app/Support/hqSupportStatusHost'
+import { permitsManagedStatusPage, publicStatusPageSelector } from '~/app/Support/managedStatusHosts'
 import { isStatusPageAccessGranted } from '~/app/Support/statusPageAccess'
 import { db } from '@stacksjs/database'
 
@@ -27,7 +27,7 @@ const selector = publicStatusPageSelector(requestHost, pageSlug)
 const publishedPage = selector
   ? (await db.selectFrom('status_pages').where(selector.column, '=', selector.value).where('is_public', '=', true).limit(1).execute())[0] || null
   : null
-const statusPage = publishedPage && permitsHqSupportStatusPage(requestHost, publishedPage)
+const statusPage = publishedPage && permitsManagedStatusPage(requestHost, publishedPage)
   ? publishedPage
   : null
 

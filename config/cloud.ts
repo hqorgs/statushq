@@ -2,7 +2,7 @@ import type { CloudConfig } from '@stacksjs/types'
 import type { CloudConfig as TsCloudConfig } from '@stacksjs/ts-cloud'
 import process from 'node:process'
 import { env } from '@stacksjs/env'
-import { hqSupportStatusHostname, hqSupportStatusPageId } from '../app/Support/hqSupportStatusHost'
+import { configuredStatusHosts } from '../app/Support/managedStatusHosts'
 
 /**
  * Deploy role (stacksjs/status#1 Phase 11 — multi-region).
@@ -55,10 +55,10 @@ const DOMAIN_FAMILIES = [CANONICAL_DOMAIN]
 const APP_DOMAIN = String(env.APP_DOMAIN || CANONICAL_DOMAIN).trim().toLowerCase()
 const ALIAS_DOMAINS = DOMAIN_FAMILIES.filter(domain => domain !== APP_DOMAIN)
 const isProdEnv = ['prod', 'production'].includes((process.env.APP_ENV || '').toLowerCase())
-const hqSupportPageId = isProdEnv && APP_DOMAIN === CANONICAL_DOMAIN && DEPLOY_ROLE === 'primary'
-  ? hqSupportStatusPageId()
-  : undefined
-const STATUS_HOSTS = hqSupportPageId === undefined ? [] : [hqSupportStatusHostname]
+const managedHosts = isProdEnv && APP_DOMAIN === CANONICAL_DOMAIN && DEPLOY_ROLE === 'primary'
+  ? configuredStatusHosts()
+  : []
+const STATUS_HOSTS = managedHosts.map(managed => managed.hostname)
 
 /**
  * The control panel lives on one host, `dashboard.<APP_DOMAIN>`, which the
@@ -734,7 +734,7 @@ export const tsCloud: TsCloudConfig = {
             DB_DATABASE: 'statushq',
             DB_USERNAME: 'statushq',
             PORT_API: String(API_PORT),
-            ...(hqSupportPageId === undefined ? {} : { HOST: '127.0.0.1', STATUSHQ_HQ_SUPPORT_PAGE_ID: String(hqSupportPageId) }),
+            ...(managedHosts.length === 0 ? {} : { HOST: '127.0.0.1', ...Object.fromEntries(managedHosts.map(managed => [managed.pageIdEnv, String(managed.pageId)])) }),
           },
           // MUST stay false. buddy's deploy (applyScheduledWork) attaches a
           // scheduler to the migration-owning app site automatically when no
@@ -870,13 +870,12 @@ export const tsCloud: TsCloudConfig = {
           },
         },
 
-        ...(hqSupportPageId === undefined ? {} : {
-          hqSupportStatus: {
-            domain: hqSupportStatusHostname,
-            proxyTo: `127.0.0.1:${WEB_PORT}`,
-            deploy: 'server',
-          },
-        }),
+        // One gateway proxy per managed status hostname (app/Support/managedStatusHosts.ts).
+        ...Object.fromEntries(managedHosts.map(managed => [managed.site, {
+          domain: managed.hostname,
+          proxyTo: `127.0.0.1:${WEB_PORT}`,
+          deploy: 'server' as const,
+        }])),
 
         // `dashboard.<alias>` -> the one control panel host. Gateway only:
         // nothing is built or shipped for these.

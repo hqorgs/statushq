@@ -152,6 +152,20 @@ describe('model scoping, plan status enforcement, custom domains, and status pag
     expect((await validateCustomDomain('localhost')).ok).toBe(false)
     expect((await validateCustomDomain('169.254.169.254')).ok).toBe(false)
     expect((await validateCustomDomain('status.acme.example')).ok).toBe(true)
+
+    // A managed hostname can be saved only by the page it is bound to.
+    const previous = process.env.STATUSHQ_MAPSHQ_PAGE_ID
+    process.env.STATUSHQ_MAPSHQ_PAGE_ID = '4242'
+    try {
+      expect(await validateCustomDomain('status.mapshq.org', 4242)).toEqual({ ok: true, domain: 'status.mapshq.org' })
+      expect((await validateCustomDomain('status.mapshq.org', 4243)).ok).toBe(false)
+      expect((await validateCustomDomain('status.mapshq.org')).ok).toBe(false)
+      expect((await validateCustomDomain('sub.status.mapshq.org', 4243)).ok).toBe(false)
+    }
+    finally {
+      if (previous === undefined) delete process.env.STATUSHQ_MAPSHQ_PAGE_ID
+      else process.env.STATUSHQ_MAPSHQ_PAGE_ID = previous
+    }
   })
 
   test('heartbeat-monitors API scopes by parent Monitor team and hides ping_token', async () => {

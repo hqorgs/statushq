@@ -3,6 +3,7 @@ import { isIP } from 'node:net'
 import { resolveAuthenticatedTeamId } from '@stacksjs/auth'
 import { config } from '@stacksjs/config'
 import { db } from '@stacksjs/database'
+import { managedStatusHosts, ownsManagedStatusHost } from '../Support/managedStatusHosts'
 
 /** Generate a 256-bit URL-safe CSPRNG secret token (pingToken, metricsToken, unsubscribeToken). */
 export function generateSecretToken(): string {
@@ -147,7 +148,7 @@ const DOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a
 const RESERVED_DOMAIN_SUFFIXES = ['.localhost', '.local', '.internal', '.localdomain', '.home.arpa', '.statushq.org']
 
 function platformHostnames(): Set<string> {
-  const hosts = new Set<string>(['statushq.org', 'www.statushq.org', 'localhost', 'status.hq.support'])
+  const hosts = new Set<string>(['statushq.org', 'www.statushq.org', 'localhost', ...managedStatusHosts.map(managed => managed.hostname)])
   const raw = String(config.app?.url || process.env.APP_URL || '').trim()
   if (raw) {
     try {
@@ -180,6 +181,9 @@ export async function validateCustomDomain(
     return { ok: false, error: 'Custom domain must be a valid public hostname (for example, status.example.com).' }
 
   const reserved = platformHostnames()
+  // A managed hostname is reserved for everyone but the page it belongs to.
+  if (ownsManagedStatusHost(trimmed, excludeStatusPageId))
+    reserved.delete(trimmed)
   if (reserved.has(trimmed) || RESERVED_DOMAIN_SUFFIXES.some(suffix => trimmed.endsWith(suffix)))
     return { ok: false, error: 'That custom domain is reserved and cannot be claimed.' }
 
