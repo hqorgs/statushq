@@ -23,7 +23,7 @@ Performance monitoring evaluates against a **rolling baseline** as well as fixed
 ## What triggers an alert
 
 - Total response time (or TTFB) exceeds a **fixed warning/critical threshold** you set.
-- A **regression versus the rolling baseline** - e.g. p95 latency is materially worse than the trailing window.
+- A **regression versus the rolling baseline** - e.g. the last hour's p95 is at least twice the trailing 7 days' and at least 250ms slower.
 - Degradation confirmed across **multiple regions**, ruling out a single noisy path.
 
 ## Setting it up

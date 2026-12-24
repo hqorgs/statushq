@@ -9,6 +9,13 @@ import Monitor from '../Models/Monitor'
 
 const REGRESSION_MULTIPLIER = 2
 /**
+ * How much slower, in milliseconds, the last hour has to be as well. A ratio
+ * alone calls 155ms against a usual 61ms an incident, and every such incident
+ * is listed on the public status page although nobody could notice it: four of
+ * the first eight on status.mapshq.org were under 350ms.
+ */
+const MIN_SLOWDOWN_MS = 250
+/**
  * Recovery threshold, deliberately BELOW the regression threshold rather than
  * equal to it. With one shared threshold a monitor sitting near 2x flips its
  * incident open and closed on consecutive runs; production resolved 2,133 of
@@ -31,7 +38,8 @@ function percentile(sorted: number[], p: number): number {
  * For each monitor, compares the last hour's p95 response time against the
  * preceding 7-day baseline (excluding the last hour, so a currently-ongoing
  * regression doesn't pull its own baseline down) and opens an incident when
- * the last hour is at least REGRESSION_MULTIPLIER times slower, and resolves
+ * the last hour is at least REGRESSION_MULTIPLIER times and MIN_SLOWDOWN_MS
+ * slower, and resolves
  * it again once the last hour drops back under RECOVERY_MULTIPLIER. The two
  * thresholds differ on purpose — see RECOVERY_MULTIPLIER. Informational
  * ('monitoring'), not a declared outage — the monitor may well still be 'up'.
@@ -93,7 +101,7 @@ export default new Job({
         .where('status', '!=', 'resolved')
         .get()
 
-      if (recentP95 >= baselineP95 * REGRESSION_MULTIPLIER) {
+      if (recentP95 >= baselineP95 * REGRESSION_MULTIPLIER && recentP95 - baselineP95 >= MIN_SLOWDOWN_MS) {
         if (openDegraded.length > 0) continue // already flagged, don't re-open every 15 minutes
 
         await openIncident({

@@ -6,7 +6,7 @@ const included = [
   { title: 'Automatic baseline', text: 'built from the preceding 7 days of your own check results and recomputed on every run. Nothing to configure.' },
   { title: 'p95, not averages', text: 'the comparison uses 95th-percentile response time, so tail latency cannot hide behind a healthy mean.' },
   { title: 'Every 10 minutes', text: 'each enabled monitor with response-time history is evaluated, around the clock.' },
-  { title: 'A 2x regression bar', text: 'an incident opens when the last hour\'s p95 is at least twice the baseline p95.' },
+  { title: 'A 2x regression bar', text: 'an incident opens when the last hour\'s p95 is at least twice the baseline p95 and 250ms slower, so 60ms turning into 150ms does not wake you.' },
   { title: 'Sample guard', text: 'at least 5 data points required in both windows, so a quiet monitor cannot false-alarm off two slow requests.' },
   { title: 'No alert storms', text: 'while a degradation incident is open, the check does not re-open a duplicate every 10 minutes.' },
 ]
@@ -22,7 +22,7 @@ const faqs = [
   },
   {
     q: 'What exactly triggers an incident?',
-    a: 'The 95th-percentile response time of the last hour reaching at least 2x the 7-day baseline p95, with a minimum of 5 samples in each window. The incident records both numbers and the ratio between them.',
+    a: 'The 95th-percentile response time of the last hour reaching at least 2x the 7-day baseline p95 and being at least 250ms slower, with a minimum of 5 samples in each window. The incident records both numbers and the ratio between them.',
   },
   {
     q: 'Will it page me every 10 minutes while things are slow?',
@@ -137,7 +137,7 @@ const snippet1Html = await highlightCode(`{
               A bad database index, a saturated connection pool, a dependency that started timing out and retrying: none of these fail your health check. Every probe still returns 200, and every response takes three times longer than last week.
             </p>
             <p>
-              The trend check runs every 10 minutes across all your enabled monitors. When the last hour's p95 reaches at least 2x the baseline, it opens an incident with both numbers and the ratio, so the alert arrives with its own evidence.
+              The trend check runs every 10 minutes across all your enabled monitors. When the last hour's p95 reaches at least 2x the baseline and is at least 250ms slower, it opens an incident with both numbers and the ratio, so the alert arrives with its own evidence.
             </p>
           </div>
           <div class="split-panel">

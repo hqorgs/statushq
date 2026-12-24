@@ -114,6 +114,20 @@ describe('Response-time degradation incidents', () => {
     expect(open[0].cause).toContain('10.0x')
   })
 
+  test('opens none for a slowdown nobody would notice, however large the ratio', async () => {
+    await recordSamples(61, 'baseline')
+    await recordSamples(300, 'recent')
+
+    await CheckPerformanceTrends.handle({})
+    expect((await openDegradationIncidents()).length).toBe(0)
+
+    // 250ms slower and more than twice as slow: that one counts.
+    await db.deleteFrom('check_results').where('monitor_id', '=', monitorId).where('response_time_ms', '=', 300).execute()
+    await recordSamples(311, 'recent')
+    await CheckPerformanceTrends.handle({})
+    expect((await openDegradationIncidents()).length).toBe(1)
+  })
+
   test('does not stack a second incident while one is already open', async () => {
     await recordSamples(100, 'baseline')
     await recordSamples(1000, 'recent')
