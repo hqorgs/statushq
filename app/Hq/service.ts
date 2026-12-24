@@ -2,8 +2,10 @@ import type { AppStore, HqApp } from './adapter'
 import type { RouteSyncDeps, SuiteMonitor } from './sync'
 import process from 'node:process'
 import { db } from '@stacksjs/database'
+import { log } from '@stacksjs/logging'
 import { createHqService, sqlConnectCodeStore } from '@stacksjs/hq/service'
 import { planForTeam } from '../../config/plans'
+import RunHealthCheck from '../Jobs/RunHealthCheck'
 import { parseMonitorConfig } from '../lib/monitorConfig'
 import Monitor from '../Models/Monitor'
 import { createStatushqAdapter } from './adapter'
@@ -127,6 +129,16 @@ export const routeSyncDeps: RouteSyncDeps = {
     if (patch.config !== undefined)
       values.config = JSON.stringify(patch.config)
     await db.updateTable('monitors').set(values).where('id', '=', id).execute()
+  },
+  async checkNow(monitorId) {
+    // The routes are saved by now, and the scheduler asks them at the next turn
+    // anyway, so a queue that cannot take the job does not fail the sync.
+    try {
+      await RunHealthCheck.dispatch({ monitorId })
+    }
+    catch (error) {
+      log.warn(`[hq] monitor ${monitorId} was synced but not checked straight away: ${error instanceof Error ? error.message : String(error)}`)
+    }
   },
   async linkMonitor(appId, monitorId, syncedAt) {
     await db.updateTable('hq_apps').set({ monitor_id: monitorId, routes_synced_at: syncedAt, updated_at: now() }).where('id', '=', appId).execute()

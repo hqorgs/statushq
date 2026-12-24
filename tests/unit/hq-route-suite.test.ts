@@ -198,6 +198,7 @@ describe('a route sync', () => {
   function world(options: { monitors?: SuiteMonitor[], limit?: number, floor?: number, plan?: string, others?: number } = {}) {
     const monitors = (options.monitors ?? []).map(monitor => ({ ...monitor }))
     const links: Array<{ appId: number, monitorId: number | null }> = []
+    const asked: number[] = []
     const deps: RouteSyncDeps = {
       origin: () => 'https://statushq.test',
       plan: async () => ({ plan: options.plan ?? 'free', monitors: options.limit ?? 5, checkIntervalFloorSeconds: options.floor ?? 300 }),
@@ -214,9 +215,12 @@ describe('a route sync', () => {
       linkMonitor: async (appId, monitorId) => {
         links.push({ appId, monitorId })
       },
+      checkNow: async (monitorId) => {
+        asked.push(monitorId)
+      },
       now: () => new Date('2026-03-10T12:00:00.000Z'),
     }
-    return { deps, monitors, links }
+    return { deps, monitors, links, asked }
   }
   const body = (manifest: unknown = MANIFEST, baseUrl = 'https://votescape.org/') => ({ baseUrl, manifest })
 
@@ -250,6 +254,25 @@ describe('a route sync', () => {
     const result = await syncRoutes(deps, { ...APP, monitorId: 100 }, body(next))
     expect((result.body as { checks: unknown }).checks).toEqual({ total: 3, added: 1, changed: 1, removed: 1, unchanged: 1 })
     expect(suiteFromConfig(monitors[0]!.config)!.checks.map(check => check.id)).toEqual(['GET /', 'GET /api/new', 'GET /api/status'])
+  })
+
+  test('a list that changed is asked straight away, one that did not waits its turn', async () => {
+    const { deps, monitors, asked } = world()
+    await syncRoutes(deps, APP, body())
+    expect(asked).toEqual([100])
+
+    await syncRoutes(deps, { ...APP, monitorId: 100 }, body())
+    expect(asked).toEqual([100])
+
+    const next = { version: 1, checks: [get('/', 'page')] }
+    await syncRoutes(deps, { ...APP, monitorId: 100 }, body(next))
+    expect(asked).toEqual([100, 100])
+
+    // Paused by hand: the new list is saved and nothing is asked.
+    monitors[0]!.enabled = false
+    await syncRoutes(deps, { ...APP, monitorId: 100 }, body())
+    expect(suiteFromConfig(monitors[0]!.config)!.checks).toHaveLength(3)
+    expect(asked).toEqual([100, 100])
   })
 
   test('what somebody set on the monitor by hand is theirs', async () => {

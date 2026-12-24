@@ -40,6 +40,8 @@ export interface RouteSyncDeps {
   updateMonitor: (id: number, patch: Partial<Omit<SuiteMonitor, 'id' | 'teamId'>>) => Promise<void>
   /** Remember which monitor is the app's, and that it was synced. */
   linkMonitor: (appId: number, monitorId: number | null, syncedAt: string) => Promise<void>
+  /** Ask a monitor's routes now rather than at its next turn. */
+  checkNow: (monitorId: number) => Promise<void>
   now?: () => Date
 }
 
@@ -121,6 +123,13 @@ export async function syncRoutes(deps: RouteSyncDeps, app: HqApp, raw: unknown):
   }
 
   await deps.linkMonitor(app.id, monitor.id, syncedAt)
+
+  // A list that changed is asked straight away. A monitor that has been failing
+  // is asked up to 16 times less often, so the sync that fixes it would
+  // otherwise go on showing the old verdict for more than an hour. A pause
+  // stays a pause.
+  if (monitor.enabled && checks.added + checks.changed + checks.removed > 0)
+    await deps.checkNow(monitor.id)
 
   return {
     status: 200,
