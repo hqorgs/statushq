@@ -35,7 +35,10 @@ const port = 15000 + Math.floor(Math.random() * 1000)
 const url = target || `http://127.0.0.1:${port}/`
 const server = target ? undefined : Bun.spawn(['bun', 'node_modules/@stacksjs/buddy/dist/cli.js', 'serve', '--port', String(port)], {
   // Match the public site even when the runner uses the example SQLite env.
-  env: { ...process.env, APP_DEBUG: 'false' },
+  // Stacks 0.76 sends X-Robots-Tag: noindex from every APP_ENV but local,
+  // test and production, and the example env says development, so without
+  // this the SEO score measures a header the live site never sends.
+  env: { ...process.env, APP_DEBUG: 'false', APP_ENV: 'production' },
   stdout: 'ignore',
   stderr: 'inherit',
 })
