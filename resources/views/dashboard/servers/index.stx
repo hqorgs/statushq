@@ -27,6 +27,12 @@ import { serverFormErrorFields, serverFormErrorLabel } from '~/app/lib/serverFor
 import { db } from '@stacksjs/database'
 import type { FluentChain } from '@stacksjs/database'
 import { rowsOrEmpty } from '~/app/lib/rows'
+import { themeHead, themeStyleTag } from '~/app/lib/webTheme'
+// The Rex theme (#78). Its useHead comes before any other on the page: stx
+// merges head metas by name, and a later merge drops the second theme-color
+// (stx#2364). partials/app-head.stx prints THEME_STYLE.
+useHead(themeHead(typeof cookies !== 'undefined' ? cookies : null))
+const THEME_STYLE = themeStyleTag(typeof cookies !== 'undefined' ? cookies : null)
 
 const agoLabel = relativeTime
 const pillFor = serverStatusPill

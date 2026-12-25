@@ -45,6 +45,12 @@ import type { NormalizedCheck } from '~/app/lib/appHealth'
 import { uptimeRequestFormValues } from '~/app/lib/monitorForm'
 import { formatDateTime, incidentPillClass, relativeTime, responseMs, serverStatusPill, siteHost, siteSlug, statusLabel, statusPillClass } from '~/app/lib/display'
 import { describeCadence, formatDurationSeconds, pingUrls, summarizeHeartbeat } from '~/app/lib/heartbeat'
+import { themeHead, themeStyleTag } from '~/app/lib/webTheme'
+// The Rex theme (#78). Its useHead comes before any other on the page: stx
+// merges head metas by name, and a later merge drops the second theme-color
+// (stx#2364). partials/app-head.stx prints THEME_STYLE.
+useHead(themeHead(typeof cookies !== 'undefined' ? cookies : null))
+const THEME_STYLE = themeStyleTag(typeof cookies !== 'undefined' ? cookies : null)
 
 // Dialect-agnostic DB access (sqlite self-hosted / networked Postgres hosted).
 
