@@ -26,6 +26,18 @@ import { config } from '@stacksjs/config'
 import { db } from '@stacksjs/database'
 import { authRequest } from '~/app/lib/authRequest'
 import { isoDate } from '~/app/lib/display'
+import { resolveThemeIds, themeCards, themeHead, themeName, themeStyleTag } from '~/app/lib/webTheme'
+// The Rex theme (#78). Its useHead comes before any other on the page: stx
+// merges head metas by name, and a later merge drops the second theme-color
+// (stx#2364). partials/app-head.stx prints THEME_STYLE.
+useHead(themeHead(typeof cookies !== 'undefined' ? cookies : null))
+const THEME_STYLE = themeStyleTag(typeof cookies !== 'undefined' ? cookies : null)
+// The picker below: the theme in force for each scheme, and its cards.
+const THEME_IDS = resolveThemeIds(typeof cookies !== 'undefined' ? cookies : null)
+const LIGHT_THEME_CARDS = themeCards('light', THEME_IDS.light)
+const DARK_THEME_CARDS = themeCards('dark', THEME_IDS.dark)
+const LIGHT_THEME_NAME = themeName('light', THEME_IDS.light)
+const DARK_THEME_NAME = themeName('dark', THEME_IDS.dark)
 
 // Auth + active-team resolution via @stacksjs/auth's resolveTeamContext,
 // which honors the workspace-switcher cookie (see dashboard/index.stx for the
@@ -387,6 +399,46 @@ useHead({ title: 'Security · StatusHQ', meta: [{ name: 'robots', content: 'noin
           @endforeach
         </div>
       @endif
+    </section>
+
+    {{-- The Rex theme catalog (#78). Each card is a submit button in a plain
+         form, so choosing one works without client script and survives a
+         router swap. The sun/moon toggle in the nav still picks which of the
+         two themes is showing. --}}
+    <section id="appearance" class="card" aria-label="Appearance">
+      <div class="card-head">
+        <h2>Appearance</h2>
+        <span class="sub">{{ LIGHT_THEME_NAME }} &middot; {{ DARK_THEME_NAME }}</span>
+      </div>
+      <div class="card-body">
+        <p class="mb-[1rem] mt-0 mx-0 leading-[1.6] text-[0.9rem] text-[var(--muted)]">Pick a light and a dark theme for the dashboard. The theme toggle switches between them, and your choice is kept in this browser.</p>
+        <h3 class="theme-group-title">Light themes</h3>
+        <form method="POST" action="/api/theme-forms/save" class="theme-grid">
+          <input type="hidden" name="scheme" value="light" />
+          @foreach (LIGHT_THEME_CARDS as card)
+            <button type="submit" name="theme" value="{{ card.id }}" class="{{ card.cls }}" style="{{ card.style }}" aria-pressed="{{ card.pressed }}">
+              <span class="theme-swatch" aria-hidden="true"><span class="theme-swatch-line"></span><span class="theme-swatch-dots"><i></i><i></i><i></i></span></span>
+              <span class="theme-card-name">{{ card.name }}</span>
+              @if (card.isDefault)
+                <span class="theme-card-tag">Default</span>
+              @endif
+            </button>
+          @endforeach
+        </form>
+        <h3 class="theme-group-title">Dark themes</h3>
+        <form method="POST" action="/api/theme-forms/save" class="theme-grid">
+          <input type="hidden" name="scheme" value="dark" />
+          @foreach (DARK_THEME_CARDS as card)
+            <button type="submit" name="theme" value="{{ card.id }}" class="{{ card.cls }}" style="{{ card.style }}" aria-pressed="{{ card.pressed }}">
+              <span class="theme-swatch" aria-hidden="true"><span class="theme-swatch-line"></span><span class="theme-swatch-dots"><i></i><i></i><i></i></span></span>
+              <span class="theme-card-name">{{ card.name }}</span>
+              @if (card.isDefault)
+                <span class="theme-card-tag">Default</span>
+              @endif
+            </button>
+          @endforeach
+        </form>
+      </div>
     </section>
 
     <footer class="app-foot">

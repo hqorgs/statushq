@@ -3141,6 +3141,31 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
   }
   .invite-card .alt { margin-top: 1.5rem; text-align: center; color: var(--muted); font-size: 0.9rem; }
   .invite-card .alt a { color: var(--accent); font-weight: 600; }
+
+  /* ---- dashboard/settings/security.stx: the Rex theme picker (#78) ---- */
+  .theme-group-title { margin: 1.25rem 0 0.6rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; }
+  .theme-card {
+    display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; min-height: 44px;
+    padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font: inherit; text-align: left; color: var(--fg); background: var(--surface); cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .theme-card:hover { border-color: var(--border-strong); }
+  .theme-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .theme-card.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .theme-swatch {
+    display: flex; flex-direction: column; justify-content: space-between; height: 56px; padding: 0.5rem;
+    border-radius: 6px; background: var(--sw-bg); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18);
+  }
+  .theme-swatch-line { display: block; width: 60%; height: 4px; border-radius: 2px; background: var(--sw-ink); opacity: 0.8; }
+  .theme-swatch-dots { display: flex; gap: 4px; }
+  .theme-swatch-dots i { display: block; width: 10px; height: 10px; border-radius: 999px; background: var(--sw-accent); }
+  .theme-swatch-dots i:nth-child(2) { background: var(--sw-a); }
+  .theme-swatch-dots i:nth-child(3) { background: var(--sw-b); }
+  .theme-card-name { font-size: 0.85rem; font-weight: 600; line-height: 1.25; }
+  .theme-card-tag { align-self: flex-start; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); }
+  @media (prefers-reduced-motion: reduce) { .theme-card { transition: none; } }
 }`
 }
 
