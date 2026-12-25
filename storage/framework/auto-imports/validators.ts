@@ -6,6 +6,7 @@
 export const validators = {
   'ContactEmail': '../../../app/Validators/ContactEmail.ts',
   'Exists': '@stacksjs/defaults/app/Validators/Exists.ts',
+  'IncidentStatus': '../../../app/Validators/IncidentStatus.ts',
   'PositiveId': '../../../app/Validators/PositiveId.ts',
   'ReportFrequency': '../../../app/Validators/ReportFrequency.ts',
   'ReportRecipients': '../../../app/Validators/ReportRecipients.ts',
@@ -18,6 +19,7 @@ export const validators = {
 export interface ValidatorTypeMap {
   'ContactEmail': typeof import('../../../app/Validators/ContactEmail.ts')['default']
   'Exists': typeof import('@stacksjs/defaults/app/Validators/Exists.ts')['default']
+  'IncidentStatus': typeof import('../../../app/Validators/IncidentStatus.ts')['default']
   'PositiveId': typeof import('../../../app/Validators/PositiveId.ts')['default']
   'ReportFrequency': typeof import('../../../app/Validators/ReportFrequency.ts')['default']
   'ReportRecipients': typeof import('../../../app/Validators/ReportRecipients.ts')['default']

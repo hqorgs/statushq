@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { defineValidator } from '@stacksjs/validation'
 import { validateActionPayload } from '@stacksjs/router/action-validation'
 import { checkInput } from '../../app/Support/actionInput'
+import { INCIDENT_STATUSES, isIncidentStatus } from '../../app/Validators/IncidentStatus'
 import { isContactEmail, normalizeContactEmail } from '../../app/Validators/ContactEmail'
 import { isPositiveId, toPositiveId } from '../../app/Validators/PositiveId'
 import { isReportFrequency, normalizeReportFrequency } from '../../app/Validators/ReportFrequency'
@@ -152,6 +153,29 @@ describe('ReportRecipients', () => {
   test('the helper matches the validator', () => {
     expect(splitReportRecipients('a@x.io,b@y.io')).toEqual(['a@x.io', 'b@y.io'])
     expect(splitReportRecipients(undefined)).toEqual([])
+  })
+})
+
+describe('IncidentStatus', () => {
+  test('accepts each lifecycle status exactly as posted', async () => {
+    for (const status of INCIDENT_STATUSES) {
+      const result = await check({ status: 'IncidentStatus' }, { status })
+      expect(result.valid).toBe(true)
+      expect(result.validated.status).toBe(status)
+    }
+  })
+
+  test('refuses other values, other cases, blanks and omissions', async () => {
+    for (const data of [{ status: 'down' }, { status: 'Resolved' }, { status: ' resolved' }, { status: '' }, {}]) {
+      const result = await check({ status: 'IncidentStatus' }, data)
+      expect(result.valid).toBe(false)
+      expect(result.errors.status).toEqual(['Choose investigating, identified, monitoring or resolved.'])
+    }
+  })
+
+  test('the helper matches the validator', () => {
+    expect(isIncidentStatus('monitoring')).toBe(true)
+    expect(isIncidentStatus('MONITORING')).toBe(false)
   })
 })
 
