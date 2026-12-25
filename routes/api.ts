@@ -249,6 +249,10 @@ route.post('/security-forms/two-factor/disable', 'Actions/Security/DashboardDisa
 route.post('/security-forms/two-factor/recovery-codes', 'Actions/Security/DashboardRegenerateRecoveryCodesAction')
 route.post('/security-forms/passkeys/delete', 'Actions/Security/DashboardDeletePasskeyAction')
 
+// The Rex theme picker on the Security page (hqorgs/statushq#78). A plain
+// form POST like the ones above; the choice is a cookie, so no session.
+route.post('/theme-forms/save', 'Actions/Account/SaveThemeAction').rateLimit(30, 'minute')
+
 // Passkey (WebAuthn) enrollment + passwordless sign-in (stacksjs/status#1
 // Phase 9 follow-up). Enrollment resolves the signed-in user from the
 // auth-token cookie (NOT the bearer/session Auth middleware, which a
