@@ -333,4 +333,18 @@ describe('Maintenance window dashboard forms', () => {
       expect(await MaintenanceWindow.find(id!)).toBeTruthy()
     })
   })
+
+  // The window id check moved into app/Validators (PositiveId). This pins
+  // the answer the forms gave before the move.
+  test('a missing or malformed window id answers 422 on update and delete', async () => {
+    for (const id of [undefined, '', '0', 'abc']) {
+      const update: any = await DashboardUpdateMaintenanceWindowAction.handle(fakeRequest({ ...nowWindowFields(), id }, token))
+      expect(update.status).toBe(422)
+      expect(await update.json()).toEqual({ error: 'id is required' })
+
+      const remove: any = await DashboardDeleteMaintenanceWindowAction.handle(fakeRequest({ id }, token))
+      expect(remove.status).toBe(422)
+      expect(await remove.json()).toEqual({ error: 'id is required' })
+    }
+  })
 })

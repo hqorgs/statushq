@@ -3,6 +3,7 @@ import { response } from '@stacksjs/router'
 import { parseMaintenanceForm } from '../../lib/maintenanceForm'
 import MaintenanceWindow from '../../Models/MaintenanceWindow'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
 
 /**
  * `POST /api/maintenance-forms/{id}/update` — edit a window from the
@@ -28,9 +29,13 @@ export default new Action({
     if (authTeamId instanceof Response)
       return authTeamId
 
-    const windowId = Number(request.get('id'))
-    if (!windowId)
-      return response.json({ error: 'id is required' }, { status: 422 })
+    const target = await checkInput<{ id: number }>(
+      { id: request.get('id') },
+      { id: { validator: 'PositiveId', message: 'id is required' } },
+    )
+    if (!target.ok)
+      return response.json({ error: target.message }, { status: 422 })
+    const windowId = target.value.id
 
     const window = await MaintenanceWindow.where('id', windowId).where('team_id', authTeamId).first()
     if (!window)
