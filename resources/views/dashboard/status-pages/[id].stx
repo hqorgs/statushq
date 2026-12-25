@@ -15,6 +15,12 @@ import { resolveHealedTeamContext } from '~/app/lib/teamContext'
 import { authRequest } from '~/app/lib/authRequest'
 import { db } from '@stacksjs/database'
 import type { FluentChain } from '@stacksjs/database'
+import { themeHead, themeStyleTag } from '~/app/lib/webTheme'
+// The Rex theme (#78). Its useHead comes before any other on the page: stx
+// merges head metas by name, and a later merge drops the second theme-color
+// (stx#2364). partials/app-head.stx prints THEME_STYLE.
+useHead(themeHead(typeof cookies !== 'undefined' ? cookies : null))
+const THEME_STYLE = themeStyleTag(typeof cookies !== 'undefined' ? cookies : null)
 
 // Display helpers live in app/lib/display (migration Phase 5). NB: `import
 // { x as y }` binds undefined in a server block in this stx build, so the

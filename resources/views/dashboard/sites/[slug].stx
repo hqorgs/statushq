@@ -18,6 +18,12 @@ import type { FluentChain } from '@stacksjs/database'
 import { rowsOrEmpty } from '~/app/lib/rows'
 import { scaleLinear } from '@ts-charts/scale'
 import { curveMonotoneX, line } from '@ts-charts/shape'
+import { themeHead, themeStyleTag } from '~/app/lib/webTheme'
+// The Rex theme (#78). Its useHead comes before any other on the page: stx
+// merges head metas by name, and a later merge drops the second theme-color
+// (stx#2364). partials/app-head.stx prints THEME_STYLE.
+useHead(themeHead(typeof cookies !== 'undefined' ? cookies : null))
+const THEME_STYLE = themeStyleTag(typeof cookies !== 'undefined' ? cookies : null)
 // require() destructured these under other names; `import { x as y }`
 // binds undefined in a server block, so the rename happens here.
 const chartLine = line
