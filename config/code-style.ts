@@ -80,6 +80,9 @@ const config: PickierOptions = {
         '0000000316-migrate-legacy-newsletter-subscribers.sql',
         // Moves the jobs already held out of the worker's way, which no model describes.
         '0000000319-store-job-reservations-as-numbers.ts',
+        // Stacks' own FailedJob model describes these columns. `generate:migrations`
+        // cannot write the change while it cannot verify the three tables above.
+        '0000000320-add-attempts-to-failed_jobs-table.sql',
       ],
     }],
   },
