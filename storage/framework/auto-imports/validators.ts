@@ -7,6 +7,8 @@ export const validators = {
   'ContactEmail': '../../../app/Validators/ContactEmail.ts',
   'Exists': '@stacksjs/defaults/app/Validators/Exists.ts',
   'PositiveId': '../../../app/Validators/PositiveId.ts',
+  'ReportFrequency': '../../../app/Validators/ReportFrequency.ts',
+  'ReportRecipients': '../../../app/Validators/ReportRecipients.ts',
   'TeamRole': '../../../app/Validators/TeamRole.ts',
   'TeamServer': '../../../app/Validators/TeamServer.ts',
   'Unique': '@stacksjs/defaults/app/Validators/Unique.ts',
@@ -17,6 +19,8 @@ export interface ValidatorTypeMap {
   'ContactEmail': typeof import('../../../app/Validators/ContactEmail.ts')['default']
   'Exists': typeof import('@stacksjs/defaults/app/Validators/Exists.ts')['default']
   'PositiveId': typeof import('../../../app/Validators/PositiveId.ts')['default']
+  'ReportFrequency': typeof import('../../../app/Validators/ReportFrequency.ts')['default']
+  'ReportRecipients': typeof import('../../../app/Validators/ReportRecipients.ts')['default']
   'TeamRole': typeof import('../../../app/Validators/TeamRole.ts')['default']
   'TeamServer': typeof import('../../../app/Validators/TeamServer.ts')['default']
   'Unique': typeof import('@stacksjs/defaults/app/Validators/Unique.ts')['default']

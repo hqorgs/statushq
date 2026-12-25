@@ -4,6 +4,8 @@ import { validateActionPayload } from '@stacksjs/router/action-validation'
 import { checkInput } from '../../app/Support/actionInput'
 import { isContactEmail, normalizeContactEmail } from '../../app/Validators/ContactEmail'
 import { isPositiveId, toPositiveId } from '../../app/Validators/PositiveId'
+import { isReportFrequency, normalizeReportFrequency } from '../../app/Validators/ReportFrequency'
+import { MAX_REPORT_RECIPIENTS, splitReportRecipients } from '../../app/Validators/ReportRecipients'
 import { isTeamRole } from '../../app/Validators/TeamRole'
 
 // These run through the same resolver the router uses, so they prove the
@@ -94,6 +96,62 @@ describe('TeamRole', () => {
   test('the helper matches the validator', () => {
     expect(isTeamRole('admin')).toBe(true)
     expect(isTeamRole('root')).toBe(false)
+  })
+})
+
+describe('ReportFrequency', () => {
+  test('trims and lowercases a known frequency', async () => {
+    const result = await check({ f: 'ReportFrequency' }, { f: ' Weekly ' })
+    expect(result.valid).toBe(true)
+    expect(result.validated.f).toBe('weekly')
+  })
+
+  test('refuses an unknown, blank or omitted frequency', async () => {
+    for (const data of [{ f: 'daily' }, { f: '' }, { f: 7 }, {}]) {
+      const result = await check({ f: 'ReportFrequency' }, data)
+      expect(result.valid).toBe(false)
+      expect(result.errors.f).toEqual(['Choose none, weekly or monthly.'])
+    }
+  })
+
+  test('the helpers match the validator', () => {
+    expect(normalizeReportFrequency(' MONTHLY ')).toBe('monthly')
+    expect(isReportFrequency('none')).toBe(true)
+    expect(isReportFrequency('Weekly')).toBe(false)
+  })
+})
+
+describe('ReportRecipients', () => {
+  test('splits, trims and drops blanks, keeping each address as typed', async () => {
+    const result = await check({ to: 'ReportRecipients' }, { to: ' Ops@Example.com, ,b@example.org ' })
+    expect(result.valid).toBe(true)
+    expect(result.validated.to).toEqual(['Ops@Example.com', 'b@example.org'])
+  })
+
+  test('an omitted or blank list is an empty list, which turns the report off', async () => {
+    for (const data of [{}, { to: '' }, { to: ' , ' }]) {
+      const result = await check({ to: 'ReportRecipients' }, data)
+      expect(result.valid).toBe(true)
+      expect(result.validated.to).toEqual([])
+    }
+  })
+
+  test('names the first bad address', async () => {
+    const result = await check({ to: 'ReportRecipients' }, { to: 'a@example.com, nope, also-bad' })
+    expect(result.valid).toBe(false)
+    expect(result.errors.to).toEqual(['\'nope\' is not a valid email address.'])
+  })
+
+  test('refuses more than the limit', async () => {
+    const list = Array.from({ length: MAX_REPORT_RECIPIENTS + 1 }, (_, i) => `r${i}@example.com`).join(',')
+    const result = await check({ to: 'ReportRecipients' }, { to: list })
+    expect(result.valid).toBe(false)
+    expect(result.errors.to).toEqual([`List up to ${MAX_REPORT_RECIPIENTS} email addresses.`])
+  })
+
+  test('the helper matches the validator', () => {
+    expect(splitReportRecipients('a@x.io,b@y.io')).toEqual(['a@x.io', 'b@y.io'])
+    expect(splitReportRecipients(undefined)).toEqual([])
   })
 })
 
