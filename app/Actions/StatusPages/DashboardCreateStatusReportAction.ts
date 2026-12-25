@@ -1,6 +1,8 @@
 import { Action } from '@stacksjs/actions'
 import StatusReport from '../../Models/StatusReport'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
+import type { IncidentStatusName } from '../../Validators/IncidentStatus'
 
 /**
  * `POST /status-report-forms/create` — create a manual status-page
@@ -22,18 +24,19 @@ export default new Action({
 
     const title = String(request.get('title') ?? '').trim()
     const body = String(request.get('body') ?? '').trim()
-    const status = String(request.get('status') ?? 'investigating')
+    const checked = await checkInput<{ status: IncidentStatusName }>({ status: request.get('status') ?? 'investigating' }, { status: 'IncidentStatus' })
 
     if (!title)
       return new Response(null, { status: 302, headers: { Location: '/dashboard/status-reports?error=title' } })
-    if (!['investigating', 'identified', 'monitoring', 'resolved'].includes(status))
+    if (!checked.ok)
       return new Response(null, { status: 302, headers: { Location: '/dashboard/status-reports?error=status' } })
+    const { status } = checked.value
 
     const report = await StatusReport.create({
       teamId: authTeamId,
       title,
       body: body || undefined,
-      status: status as 'investigating' | 'identified' | 'monitoring' | 'resolved' | null | undefined,
+      status,
       startedAt: new Date().toISOString(),
       resolvedAt: status === 'resolved' ? new Date().toISOString() : undefined,
     })

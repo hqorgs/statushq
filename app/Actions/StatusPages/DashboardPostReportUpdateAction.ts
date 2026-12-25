@@ -3,6 +3,8 @@ import { response } from '@stacksjs/router'
 import StatusReport from '../../Models/StatusReport'
 import StatusReportUpdate from '../../Models/StatusReportUpdate'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
+import type { IncidentStatusName } from '../../Validators/IncidentStatus'
 
 /**
  * `POST /status-report-forms/{id}/updates` — post a timeline update to a
@@ -30,26 +32,27 @@ export default new Action({
 
     const reportId = Number(request.get('id'))
     const message = String(request.get('message') ?? '').trim()
-    const status = String(request.get('status') ?? 'investigating')
+    const checked = await checkInput<{ status: IncidentStatusName }>({ status: request.get('status') ?? 'investigating' }, { status: 'IncidentStatus' })
 
     const report = reportId ? await StatusReport.where('id', reportId).where('team_id', authTeamId).first() : null
     if (!report)
       return response.forbidden('You do not have access to this status report')
 
-    if (!message || !['investigating', 'identified', 'monitoring', 'resolved'].includes(status))
+    if (!message || !checked.ok)
       return new Response(null, { status: 302, headers: { Location: `/dashboard/status-reports/${reportId}?error=update` } })
+    const { status } = checked.value
 
     // Create through the ORM so observe fires and subscribers are notified.
     await StatusReportUpdate.create({
       status_report_id: report.id,
       message,
-      status: status as 'resolved' | 'investigating' | 'identified' | 'monitoring' | null | undefined,
+      status,
       postedAt: new Date().toISOString(),
     })
 
     // Reflect the new state on the parent report.
     await report.update({
-      status: status as 'resolved' | 'investigating' | 'identified' | 'monitoring' | null | undefined,
+      status,
       resolved_at: status === 'resolved' ? new Date().toISOString() : undefined,
     })
 

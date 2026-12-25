@@ -3,6 +3,8 @@ import { response } from '@stacksjs/router'
 import StatusReport from '../../Models/StatusReport'
 import StatusReportUpdate from '../../Models/StatusReportUpdate'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
+import type { IncidentStatusName } from '../../Validators/IncidentStatus'
 
 export default new Action({
   name: 'CreateStatusReportUpdateAction',
@@ -15,14 +17,19 @@ export default new Action({
 
     const statusReportId = Number(request.get('status_report_id'))
     const message = String(request.get('message') ?? '').trim()
-    const status = String(request.get('status') ?? 'investigating')
+    const rawStatus = request.get('status') ?? 'investigating'
 
     if (!statusReportId)
       return response.json({ error: 'status_report_id is required' }, { status: 422 })
     if (!message)
       return response.json({ error: 'message is required' }, { status: 422 })
-    if (!['investigating', 'identified', 'monitoring', 'resolved'].includes(status))
-      return response.json({ error: `invalid status '${status}'` }, { status: 422 })
+    const checked = await checkInput<{ status: IncidentStatusName }>(
+      { status: rawStatus },
+      { status: { validator: 'IncidentStatus', message: `invalid status '${String(rawStatus)}'` } },
+    )
+    if (!checked.ok)
+      return response.json({ error: checked.message }, { status: 422 })
+    const { status } = checked.value
 
     const report = await StatusReport.where('id', statusReportId).where('team_id', authTeamId).first()
     if (!report)
@@ -31,7 +38,7 @@ export default new Action({
     const update = await StatusReportUpdate.create({
       status_report_id: report.id,
       message,
-      status: status as 'resolved' | 'investigating' | 'identified' | 'monitoring' | null | undefined,
+      status,
       postedAt: request.get('posted_at') || new Date().toISOString(),
     })
 
