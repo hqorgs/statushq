@@ -4,6 +4,7 @@ import { db } from '@stacksjs/database'
 import DashboardCreateMonitorAction from '../../app/Actions/Monitors/DashboardCreateMonitorAction'
 import DashboardDeleteMonitorAction from '../../app/Actions/Monitors/DashboardDeleteMonitorAction'
 import DashboardUpdateMonitorAction from '../../app/Actions/Monitors/DashboardUpdateMonitorAction'
+import DashboardAttachServerAction from '../../app/Actions/Servers/DashboardAttachServerAction'
 import CheckResult from '../../app/Models/CheckResult'
 import HeartbeatMonitor from '../../app/Models/HeartbeatMonitor'
 import Monitor from '../../app/Models/Monitor'
@@ -238,7 +239,7 @@ describe('Monitor dashboard forms (create / update / delete)', () => {
     }
   })
 
-  test('another team\'s server is refused on create and on edit', async () => {
+  test('another team\'s server is refused on create, edit and attach', async () => {
     await db.insertInto('servers').values({
       team_id: otherTeamId,
       name: 'their-box',
@@ -261,6 +262,11 @@ describe('Monitor dashboard forms (create / update / delete)', () => {
       const edited = await DashboardUpdateMonitorAction.handle(fakeRequest({ ...fields, monitorId: String(monitor.id) }, token))
       expect(edited.status).toBe(302)
       expect(edited.headers.get('Location')).toContain('error=server_not_found')
+      expect((await Monitor.find(monitor.id))!.server_id ?? null).toBeNull()
+
+      const attached = await DashboardAttachServerAction.handle(fakeRequest({ monitorId: String(monitor.id), server_id: String(foreign!.id) }, token))
+      expect(attached.status).toBe(302)
+      expect(attached.headers.get('Location')).toBe(`/dashboard/monitors/${monitor.id}?error=server_not_found`)
       expect((await Monitor.find(monitor.id))!.server_id ?? null).toBeNull()
     }
     finally {

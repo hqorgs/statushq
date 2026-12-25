@@ -5,6 +5,7 @@ import Monitor from '../../Models/Monitor'
 import MonitorNotificationChannel from '../../Models/MonitorNotificationChannel'
 import NotificationChannel from '../../Models/NotificationChannel'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
 
 /**
  * `POST /notification-channel-forms/monitors/{monitorId}/routing` — saves a
@@ -35,9 +36,13 @@ export default new Action({
     if (authTeamId instanceof Response)
       return authTeamId
 
-    const monitorId = Number(request.get('monitorId'))
-    if (!monitorId)
-      return response.json({ error: 'monitorId is required' }, { status: 422 })
+    const target = await checkInput<{ monitorId: number }>(
+      { monitorId: request.get('monitorId') },
+      { monitorId: { validator: 'PositiveId', message: 'monitorId is required' } },
+    )
+    if (!target.ok)
+      return response.json({ error: target.message }, { status: 422 })
+    const { monitorId } = target.value
 
     const monitor = await Monitor.where('id', monitorId).where('team_id', authTeamId).first()
     if (!monitor)

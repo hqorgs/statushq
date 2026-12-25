@@ -1,7 +1,7 @@
 import { Action } from '@stacksjs/actions'
 import Monitor from '../../Models/Monitor'
-import Server from '../../Models/Server'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
 
 /**
  * `POST /server-forms/monitors/{monitorId}/server` — attach one monitor to
@@ -37,11 +37,11 @@ export default new Action({
       return back('?server=1')
     }
 
-    const server = await Server.where('id', Number(raw)).where('team_id', authTeamId).first()
-    if (!server)
+    const server = await checkInput<{ server_id: number }>({ server_id: raw }, { server_id: `TeamServer:${authTeamId}` })
+    if (!server.ok)
       return back('?error=server_not_found')
 
-    await monitor.update({ server_id: Number(server.id) })
+    await monitor.update({ server_id: server.value.server_id })
     return back('?server=1')
   },
 })

@@ -336,4 +336,14 @@ describe('Per-severity notification routing (stacksjs/status#1)', () => {
     expect(res.status).toBe(403)
     await monitor.delete()
   })
+
+  // The monitorId check moved into app/Validators (PositiveId). This pins the
+  // answer the routing form gave before the move.
+  test('a missing or malformed monitorId answers 422', async () => {
+    for (const monitorId of [undefined, '', '0', 'abc']) {
+      const res: any = await DashboardSaveRoutingAction.handle(fakeRequest({ monitorId }, token))
+      expect(res.status).toBe(422)
+      expect(await res.json()).toEqual({ error: 'monitorId is required' })
+    }
+  })
 })
