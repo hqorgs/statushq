@@ -148,4 +148,48 @@ describe('Team invite email delivery (stacksjs/status#1 Phase 9 follow-up)', () 
     expect((await TeamMember.where('team_id', realTeamId).where('invited_email', 'form-invitee@example.com').get()).length).toBe(1)
     expect(CaptureEmailDriver.all()).toHaveLength(1)
   })
+
+  // The address and role checks moved into app/Validators (ContactEmail,
+  // TeamRole). These pin what callers saw before the move: the same status,
+  // the same `{ error }` wording, and the caller's own check still first.
+  describe('refusals keep their answers after the move to app/Validators', () => {
+    const invite = (fields: Record<string, string>, token: string | undefined = ownerToken) => ({
+      get: (key: string) => ({ id: String(realTeamId), ...fields } as Record<string, string>)[key],
+      bearerToken: () => token,
+      cookies: { get: () => undefined },
+    })
+
+    test('a malformed address answers 422 with the old wording and stores nothing', async () => {
+      const response = await InviteTeamMemberAction.handle(invite({ email: 'not-an-address', role: 'member' }) as any)
+      expect(response.status).toBe(422)
+      expect(await response.json()).toEqual({ error: 'a valid email is required' })
+      expect(await TeamMember.where('team_id', realTeamId).where('invited_email', 'not-an-address').first()).toBeFalsy()
+      expect(CaptureEmailDriver.all()).toHaveLength(0)
+    })
+
+    test('an unknown role answers 422 naming the role', async () => {
+      const response = await InviteTeamMemberAction.handle(invite({ email: 'role-check@example.com', role: 'king' }) as any)
+      expect(response.status).toBe(422)
+      expect(await response.json()).toEqual({ error: 'invalid role \'king\'' })
+    })
+
+    test('the address is still checked before the role', async () => {
+      const response = await InviteTeamMemberAction.handle(invite({ email: 'x', role: 'king' }) as any)
+      expect(await response.json()).toEqual({ error: 'a valid email is required' })
+    })
+
+    test('a caller who is not signed in still gets 401, not a validation error', async () => {
+      const response = await InviteTeamMemberAction.handle(invite({ email: 'x', role: 'king' }, 'not-a-token') as any)
+      expect(response.status).toBe(401)
+    })
+
+    test('the dashboard form redirects back with invalid_invite', async () => {
+      for (const fields of [{ email: 'nope', role: 'member' }, { email: 'ok@example.com', role: 'king' }]) {
+        const response = await DashboardInviteTeamMemberAction.handle(invite(fields) as any)
+        expect(response.status).toBe(302)
+        expect(response.headers.get('Location')).toBe(`/dashboard/settings/team?team_id=${realTeamId}&error=invalid_invite`)
+      }
+      expect(await TeamMember.where('team_id', realTeamId).where('invited_email', 'ok@example.com').first()).toBeFalsy()
+    })
+  })
 })

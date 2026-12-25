@@ -2,9 +2,8 @@ import { Action } from '@stacksjs/actions'
 import { response } from '@stacksjs/router'
 import TeamMember from '../../Models/TeamMember'
 import { requireTeamRole } from '../../lib/teamGuard'
-
-/** The roles the invite form already offers, and the only ones accepted here. */
-const ROLES = new Set(['owner', 'admin', 'member'])
+import { checkInput } from '../../Support/actionInput'
+import type { TeamRoleName } from '../../Validators/TeamRole'
 
 export default new Action({
   name: 'DashboardUpdateTeamMemberRoleAction',
@@ -16,15 +15,19 @@ export default new Action({
       return actor
     const authTeamId = actor.teamId
 
-    const id = Number(request.get('id'))
-    const role = String(request.get('role') ?? '')
     const back = (error?: string) => new Response(null, {
       status: 302,
       headers: { Location: `/dashboard/settings/team?team_id=${authTeamId}${error ? `&error=${error}` : '&saved=1'}` },
     })
 
-    if (!id || !ROLES.has(role))
+    // The roles the invite form offers are the only ones accepted here.
+    const input = await checkInput<{ id: number, role: TeamRoleName }>(
+      { id: request.get('id'), role: String(request.get('role') ?? '') },
+      { id: 'PositiveId', role: 'TeamRole' },
+    )
+    if (!input.ok)
       return back('bad_role')
+    const { id, role } = input.value
 
     const member = await TeamMember.where('id', id).where('team_id', authTeamId).first()
     if (!member)
@@ -43,7 +46,7 @@ export default new Action({
         return back('last_owner')
     }
 
-    await member.update({ role: role as 'member' | 'admin' | 'owner' | null | undefined })
+    await member.update({ role })
 
     return back()
   },

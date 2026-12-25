@@ -3,6 +3,8 @@ import { response } from '@stacksjs/router'
 import SendTeamInviteEmail from '../../Jobs/SendTeamInviteEmail'
 import TeamMember from '../../Models/TeamMember'
 import { requireTeamRole } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
+import type { TeamRoleName } from '../../Validators/TeamRole'
 
 /**
  * `POST /teams/:id/invite` - creates a pending TeamMember row by email and
@@ -26,13 +28,17 @@ export default new Action({
       return response.forbidden('You do not have access to this team')
 
     const teamId = actor.teamId
-    const email = String(request.get('email') ?? '').trim().toLowerCase()
-    const role = String(request.get('role') ?? 'member')
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      return response.json({ error: 'a valid email is required' }, { status: 422 })
-    if (!['owner', 'admin', 'member'].includes(role))
-      return response.json({ error: `invalid role '${role}'` }, { status: 422 })
+    const requestedRole = String(request.get('role') ?? 'member')
+    const input = await checkInput<{ email: string, role: TeamRoleName }>(
+      { email: request.get('email'), role: requestedRole },
+      {
+        email: { validator: 'ContactEmail', message: 'a valid email is required' },
+        role: { validator: 'TeamRole', message: `invalid role '${requestedRole}'` },
+      },
+    )
+    if (!input.ok)
+      return response.json({ error: input.message }, { status: 422 })
+    const { email, role } = input.value
     if (role === 'owner' && actor.role !== 'owner')
       return response.forbidden('Only a team owner can invite another owner')
 
@@ -51,7 +57,7 @@ export default new Action({
     const member = await TeamMember.create({
       teamId,
       invitedEmail: email,
-      role: role as 'member' | 'admin' | 'owner' | null | undefined,
+      role,
       status: 'pending',
       invitedAt: new Date().toISOString(),
     })
