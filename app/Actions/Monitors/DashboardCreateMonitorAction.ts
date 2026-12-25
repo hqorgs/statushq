@@ -4,8 +4,8 @@ import { planForTeam } from '../../../config/plans'
 import { parseMonitorForm } from '../../lib/monitorForm'
 import HeartbeatMonitor from '../../Models/HeartbeatMonitor'
 import Monitor from '../../Models/Monitor'
-import Server from '../../Models/Server'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
 
 /**
  * Create a monitor from the dashboard form (the no-JS counterpart to the
@@ -65,10 +65,10 @@ export default new Action({
     let serverId: number | null = null
     const rawServerId = String(request.get('server_id') ?? '').trim()
     if (rawServerId !== '') {
-      const server = await Server.where('id', Number(rawServerId)).where('team_id', authTeamId).first()
-      if (!server)
+      const server = await checkInput<{ server_id: number }>({ server_id: rawServerId }, { server_id: `TeamServer:${authTeamId}` })
+      if (!server.ok)
         return back('?error=server_not_found')
-      serverId = Number(server.id)
+      serverId = server.value.server_id
     }
 
     if (parsed.error)

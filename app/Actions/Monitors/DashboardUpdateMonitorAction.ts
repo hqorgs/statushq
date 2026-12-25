@@ -5,8 +5,8 @@ import { planForTeam } from '../../../config/plans'
 import { parseMonitorForm } from '../../lib/monitorForm'
 import HeartbeatMonitor from '../../Models/HeartbeatMonitor'
 import Monitor from '../../Models/Monitor'
-import Server from '../../Models/Server'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
 
 /**
  * Edit a monitor from the dashboard form. Same validation as create; the
@@ -22,9 +22,13 @@ export default new Action({
     if (authTeamId instanceof Response)
       return authTeamId
 
-    const monitorId = Number(request.get('monitorId'))
-    if (!Number.isInteger(monitorId) || monitorId <= 0)
-      return response.json({ error: 'A monitor id is required' }, { status: 422 })
+    const target = await checkInput<{ monitorId: number }>(
+      { monitorId: request.get('monitorId') },
+      { monitorId: { validator: 'PositiveId', message: 'A monitor id is required' } },
+    )
+    if (!target.ok)
+      return response.json({ error: target.message }, { status: 422 })
+    const { monitorId } = target.value
 
     const monitor = await Monitor.where('id', monitorId).where('team_id', authTeamId).first()
     if (!monitor)
@@ -70,10 +74,10 @@ export default new Action({
     let serverId: number | null = null
     const rawServerId = String(request.get('server_id') ?? '').trim()
     if (rawServerId !== '') {
-      const server = await Server.where('id', Number(rawServerId)).where('team_id', authTeamId).first()
-      if (!server)
+      const server = await checkInput<{ server_id: number }>({ server_id: rawServerId }, { server_id: `TeamServer:${authTeamId}` })
+      if (!server.ok)
         return back('?error=server_not_found')
-      serverId = Number(server.id)
+      serverId = server.value.server_id
     }
 
     if (parsed.error)

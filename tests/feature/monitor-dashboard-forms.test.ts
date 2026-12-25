@@ -224,6 +224,50 @@ describe('Monitor dashboard forms (create / update / delete)', () => {
     expect(survivor.name).toBe('Mine')
   })
 
+  // The monitorId and server checks moved into app/Validators (PositiveId,
+  // TeamServer). These pin the answers the forms gave before the move.
+  test('a missing or malformed monitorId answers 422 on edit and delete', async () => {
+    for (const monitorId of [undefined, '0', 'abc']) {
+      const edit = await DashboardUpdateMonitorAction.handle(fakeRequest({ monitorId, name: 'X', url: 'https://example.com', type: 'uptime', check_interval_seconds: '300' }, token))
+      expect(edit.status).toBe(422)
+      expect(await edit.json()).toEqual({ error: 'A monitor id is required' })
+
+      const remove = await DashboardDeleteMonitorAction.handle(fakeRequest({ monitorId }, token))
+      expect(remove.status).toBe(422)
+      expect(await remove.json()).toEqual({ error: 'A monitor id is required' })
+    }
+  })
+
+  test('another team\'s server is refused on create and on edit', async () => {
+    await db.insertInto('servers').values({
+      team_id: otherTeamId,
+      name: 'their-box',
+      metrics_token: `monitor-forms-foreign-${SEED}`,
+      cpu_threshold: 90,
+      ram_threshold: 90,
+      disk_threshold: 85,
+      metrics_window_seconds: 300,
+      status: 'unknown',
+    } as never).execute()
+    const foreign = await db.selectFrom('servers').where('metrics_token', '=', `monitor-forms-foreign-${SEED}`).select(['id']).executeTakeFirst()
+    try {
+      const fields = { name: 'Borrowed', url: 'https://example.com', type: 'uptime', check_interval_seconds: '300', server_id: String(foreign!.id) }
+      const created = await DashboardCreateMonitorAction.handle(fakeRequest(fields, token))
+      expect(created.status).toBe(302)
+      expect(created.headers.get('Location')).toContain('error=server_not_found')
+      expect(await Monitor.where('team_id', teamId).where('name', 'Borrowed').first()).toBeFalsy()
+
+      const monitor = await Monitor.create({ teamId: teamId, name: 'Keeps its server', url: 'https://example.com', type: 'uptime', checkIntervalSeconds: 300, status: 'unknown' })
+      const edited = await DashboardUpdateMonitorAction.handle(fakeRequest({ ...fields, monitorId: String(monitor.id) }, token))
+      expect(edited.status).toBe(302)
+      expect(edited.headers.get('Location')).toContain('error=server_not_found')
+      expect((await Monitor.find(monitor.id))!.server_id ?? null).toBeNull()
+    }
+    finally {
+      await db.deleteFrom('servers').where('metrics_token', '=', `monitor-forms-foreign-${SEED}`).execute()
+    }
+  })
+
   test('unauthenticated form posts are rejected', async () => {
     const res = await DashboardCreateMonitorAction.handle(fakeRequest({
       name: 'Anon', url: 'https://example.com', type: 'uptime', check_interval_seconds: '300',

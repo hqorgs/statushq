@@ -4,6 +4,7 @@ import { db } from '@stacksjs/database'
 import HeartbeatMonitor from '../../Models/HeartbeatMonitor'
 import Monitor from '../../Models/Monitor'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
 
 /**
  * Delete a monitor from the dashboard form, with the rows that only exist
@@ -40,9 +41,13 @@ export default new Action({
     if (authTeamId instanceof Response)
       return authTeamId
 
-    const monitorId = Number(request.get('monitorId'))
-    if (!Number.isInteger(monitorId) || monitorId <= 0)
-      return response.json({ error: 'A monitor id is required' }, { status: 422 })
+    const target = await checkInput<{ monitorId: number }>(
+      { monitorId: request.get('monitorId') },
+      { monitorId: { validator: 'PositiveId', message: 'A monitor id is required' } },
+    )
+    if (!target.ok)
+      return response.json({ error: target.message }, { status: 422 })
+    const { monitorId } = target.value
 
     const monitor = await Monitor.where('id', monitorId).where('team_id', authTeamId).first()
     if (!monitor)
