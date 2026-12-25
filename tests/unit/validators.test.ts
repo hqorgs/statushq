@@ -1,0 +1,124 @@
+import { describe, expect, test } from 'bun:test'
+import { defineValidator } from '@stacksjs/validation'
+import { validateActionPayload } from '@stacksjs/router/action-validation'
+import { checkInput } from '../../app/Support/actionInput'
+import { isContactEmail, normalizeContactEmail } from '../../app/Validators/ContactEmail'
+import { isPositiveId, toPositiveId } from '../../app/Validators/PositiveId'
+import { isTeamRole } from '../../app/Validators/TeamRole'
+
+// These run through the same resolver the router uses, so they prove the
+// `app/Validators/*` files are found by name, not only that their functions work.
+async function check(validations: Record<string, unknown>, data: Record<string, unknown>) {
+  return validateActionPayload(data, validations as never)
+}
+
+describe('ContactEmail', () => {
+  test('trims and lowercases a valid address', async () => {
+    const result = await check({ email: 'ContactEmail' }, { email: '  Ada@Example.COM ' })
+    expect(result.valid).toBe(true)
+    expect(result.validated.email).toBe('ada@example.com')
+  })
+
+  test('refuses an address without a host or dot', async () => {
+    for (const email of ['nope', 'a@b', '@example.com', 'a b@example.com', 42]) {
+      const result = await check({ email: 'ContactEmail' }, { email })
+      expect(result.valid).toBe(false)
+      expect(result.errors.email).toEqual(['Enter a valid email address.'])
+    }
+  })
+
+  test('refuses a blank or omitted address, since an action that asks for one needs it', async () => {
+    expect((await check({ email: 'ContactEmail' }, { email: '' })).valid).toBe(false)
+    expect((await check({ email: 'ContactEmail' }, {})).valid).toBe(false)
+  })
+
+  test('an action can keep its own wording', async () => {
+    const result = await check({ email: { validator: 'ContactEmail', message: 'a valid email is required' } }, { email: 'x' })
+    expect(result.errors.email).toEqual(['a valid email is required'])
+  })
+
+  test('the helpers match the validator', () => {
+    expect(normalizeContactEmail(' A@B.CO ')).toBe('a@b.co')
+    expect(normalizeContactEmail(undefined)).toBe('')
+    expect(isContactEmail('a@b.co')).toBe(true)
+    expect(isContactEmail('a@b')).toBe(false)
+  })
+})
+
+describe('PositiveId', () => {
+  test('turns a route or form string into a number', async () => {
+    const result = await check({ id: 'PositiveId' }, { id: '42' })
+    expect(result.valid).toBe(true)
+    expect(result.validated.id).toBe(42)
+    expect((await check({ id: 'PositiveId' }, { id: 7 })).validated.id).toBe(7)
+  })
+
+  test('refuses zero, negatives, fractions, words and blanks', async () => {
+    for (const id of ['0', 0, '-1', -1, '1.5', 1.5, 'abc', '', ' ', '9007199254740993', null]) {
+      const result = await check({ id: 'PositiveId' }, { id })
+      expect(result.valid).toBe(false)
+      expect(result.errors.id).toEqual(['A valid id is required.'])
+    }
+  })
+
+  test('refuses an omitted id', async () => {
+    expect((await check({ id: 'PositiveId' }, {})).valid).toBe(false)
+  })
+
+  test('the helpers match the validator', () => {
+    expect(toPositiveId(' 12 ')).toBe(12)
+    expect(Number.isNaN(toPositiveId('1e3'))).toBe(true)
+    expect(isPositiveId(12)).toBe(true)
+    expect(isPositiveId(0)).toBe(false)
+  })
+})
+
+describe('TeamRole', () => {
+  test('accepts owner, admin and member', async () => {
+    for (const role of ['owner', 'admin', 'member'])
+      expect((await check({ role: 'TeamRole' }, { role })).valid).toBe(true)
+  })
+
+  test('refuses anything else, including a different case', async () => {
+    for (const role of ['king', 'Owner', '', 1]) {
+      const result = await check({ role: 'TeamRole' }, { role })
+      expect(result.valid).toBe(false)
+      expect(result.errors.role).toEqual(['Choose owner, admin or member.'])
+    }
+  })
+
+  test('an omitted role is left to the action, which defaults it', async () => {
+    expect((await check({ role: 'TeamRole' }, {})).valid).toBe(true)
+  })
+
+  test('the helper matches the validator', () => {
+    expect(isTeamRole('admin')).toBe(true)
+    expect(isTeamRole('root')).toBe(false)
+  })
+})
+
+describe('checkInput', () => {
+  test('returns the transformed values when everything passes', async () => {
+    const input = await checkInput<{ email: string, id: number }>(
+      { email: ' X@Y.CO', id: '5' },
+      { email: 'ContactEmail', id: 'PositiveId' },
+    )
+    expect(input).toEqual({ ok: true, value: { email: 'x@y.co', id: 5 } })
+  })
+
+  test('reports the first failing field in the order the action lists them', async () => {
+    const input = await checkInput(
+      { id: '0', email: 'bad' },
+      { email: { validator: 'ContactEmail', message: 'email first' }, id: 'PositiveId' },
+    )
+    expect(input).toEqual({ ok: false, field: 'email', message: 'email first' })
+  })
+
+  test('a validator that throws propagates, so the router answers 500 rather than 422', async () => {
+    const broken = defineValidator({
+      name: 'Broken',
+      validate: () => { throw new Error('database unavailable') },
+    })
+    await expect(checkInput({ x: 'y' }, { x: broken } as never)).rejects.toThrow('database unavailable')
+  })
+})
