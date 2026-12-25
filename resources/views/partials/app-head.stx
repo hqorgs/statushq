@@ -37,6 +37,11 @@
      them; the style block shields them now). --}}
 {{-- csrf-forms.js is loaded once by layouts/default.stx. --}}
 {{-- The pre-paint theme script is app.colorMode in config/ui.ts now. --}}
+{{-- The Rex theme the visitor picked (#78): token overrides for the
+     dashboard, built server-side from their cookies by the including page
+     (app/lib/webTheme.ts) and lifted into the head by stx, so the first
+     paint already has the right colors. --}}
+{!! typeof THEME_STYLE !== 'undefined' ? THEME_STYLE : '' !!}
 
 <script>
   // Chart tooltips: every .chart-hit rect carries data-tip; a single

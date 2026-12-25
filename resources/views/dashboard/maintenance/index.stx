@@ -17,6 +17,12 @@ import { resolveHealedTeamContext } from '~/app/lib/teamContext'
 import { db } from '@stacksjs/database'
 import type { FluentChain } from '@stacksjs/database'
 import { authRequest } from '~/app/lib/authRequest'
+import { themeHead, themeStyleTag } from '~/app/lib/webTheme'
+// The Rex theme (#78). Its useHead comes before any other on the page: stx
+// merges head metas by name, and a later merge drops the second theme-color
+// (stx#2364). partials/app-head.stx prints THEME_STYLE.
+useHead(themeHead(typeof cookies !== 'undefined' ? cookies : null))
+const THEME_STYLE = themeStyleTag(typeof cookies !== 'undefined' ? cookies : null)
 
 // Auth + active-team resolution via @stacksjs/auth's resolveTeamContext,
 // which honors the workspace-switcher cookie (see dashboard/index.stx for
