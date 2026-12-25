@@ -6,8 +6,8 @@ import { generateSecretToken } from '../../lib/modelOwnership'
 import { heartbeatAttributesFor, isMonitorType } from '../../lib/monitorForm'
 import HeartbeatMonitor from '../../Models/HeartbeatMonitor'
 import Monitor from '../../Models/Monitor'
-import Server from '../../Models/Server'
 import { requireTeamId } from '../../lib/teamGuard'
+import { checkInput } from '../../Support/actionInput'
 
 export default new Action({
   name: 'CreateMonitorAction',
@@ -38,10 +38,13 @@ export default new Action({
       )
     }
 
-    const checkIntervalSeconds = Number(request.get('check_interval_seconds') ?? 60)
-    if (!Number.isInteger(checkIntervalSeconds) || checkIntervalSeconds <= 0) {
-      return response.json({ error: 'check_interval_seconds must be a positive integer' }, { status: 422 })
-    }
+    const interval = await checkInput<{ check_interval_seconds: number }>(
+      { check_interval_seconds: request.get('check_interval_seconds') ?? 60 },
+      { check_interval_seconds: { validator: 'positive-integer', message: 'check_interval_seconds must be a positive integer' } },
+    )
+    if (!interval.ok)
+      return response.json({ error: interval.message }, { status: 422 })
+    const checkIntervalSeconds = interval.value.check_interval_seconds
     if (checkIntervalSeconds < limits.checkIntervalFloorSeconds) {
       return response.json(
         { error: `Check interval must be at least ${limits.checkIntervalFloorSeconds}s on the ${plan} plan. Upgrade to check more frequently.` },
@@ -66,10 +69,10 @@ export default new Action({
     let serverId: number | null = null
     const rawServerId = String(request.get('server_id') ?? '').trim()
     if (rawServerId !== '') {
-      const server = await Server.where('id', Number(rawServerId)).where('team_id', teamId).first()
-      if (!server)
-        return response.json({ error: 'server_id must name a server in your team' }, { status: 422 })
-      serverId = Number(server.id)
+      const server = await checkInput<{ server_id: number }>({ server_id: rawServerId }, { server_id: `TeamServer:${teamId}` })
+      if (!server.ok)
+        return response.json({ error: server.message }, { status: 422 })
+      serverId = server.value.server_id
     }
 
     const monitor = await Monitor.create({

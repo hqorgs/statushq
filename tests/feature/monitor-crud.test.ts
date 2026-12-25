@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { Auth } from '@stacksjs/auth'
 import { db } from '@stacksjs/database'
 import CreateMonitorAction from '../../app/Actions/Monitors/CreateMonitorAction'
+import UpdateMonitorAction from '../../app/Actions/Monitors/UpdateMonitorAction'
 import HeartbeatMonitor from '../../app/Models/HeartbeatMonitor'
 import Monitor from '../../app/Models/Monitor'
 
@@ -247,5 +248,72 @@ describe('Monitor CRUD (stacksjs/status#1 Phase 1)', () => {
     // here would be stranded, with no server to receive its pushes.
     const monitor = await Monitor.find(created.id)
     expect(monitor!.metrics_token ?? null).toBeNull()
+  })
+
+  // The interval, id and server checks moved into app/Validators
+  // (positive-integer, PositiveId, TeamServer). These pin the answers callers
+  // saw before the move; they pass on the old inline checks too.
+  describe('refusals keep their answers after the move to app/Validators', () => {
+    const base = { name: 'Refusal test', url: 'https://example.com', type: 'uptime' }
+    let foreignServerId: number
+
+    beforeAll(async () => {
+      await db.insertInto('servers').values({
+        team_id: 999_999_001,
+        name: 'someone-elses-box',
+        metrics_token: `monitor-crud-foreign-${SEED}`,
+        cpu_threshold: 90,
+        ram_threshold: 90,
+        disk_threshold: 85,
+        metrics_window_seconds: 300,
+        status: 'unknown',
+      } as never).execute()
+      const row = await db.selectFrom('servers').where('metrics_token', '=', `monitor-crud-foreign-${SEED}`).select(['id']).executeTakeFirst()
+      foreignServerId = Number(row!.id)
+    })
+
+    afterAll(async () => {
+      await db.deleteFrom('servers').where('id', '=', foreignServerId).execute()
+    })
+
+    test('create refuses a zero or non-numeric interval with 422', async () => {
+      for (const check_interval_seconds of ['0', '-5', 'often']) {
+        const response = await CreateMonitorAction.handle(fakeRequest({ ...base, check_interval_seconds }, ownerToken))
+        expect(response.status).toBe(422)
+        expect(await response.json()).toEqual({ error: 'check_interval_seconds must be a positive integer' })
+      }
+    })
+
+    test('create refuses a server from another team with 422', async () => {
+      const response = await CreateMonitorAction.handle(fakeRequest({ ...base, check_interval_seconds: '300', server_id: String(foreignServerId) }, ownerToken))
+      expect(response.status).toBe(422)
+      expect(await response.json()).toEqual({ error: 'server_id must name a server in your team' })
+      expect(await Monitor.where('team_id', realTeamId).where('name', 'Refusal test').first()).toBeFalsy()
+    })
+
+    test('update refuses a bad id with 400, then a bad interval or foreign server with 422', async () => {
+      const monitor = await Monitor.create({ teamId: realTeamId, name: 'Update refusal', url: 'https://example.com', type: 'uptime', status: 'unknown' })
+      createdIds.push(monitor.id)
+
+      for (const id of ['0', 'abc']) {
+        const response = await UpdateMonitorAction.handle(fakeRequest({ id, name: 'x' }, ownerToken))
+        expect(response.status).toBe(400)
+        expect(await response.json()).toEqual({ error: 'Invalid monitor id' })
+      }
+
+      const interval = await UpdateMonitorAction.handle(fakeRequest({ id: String(monitor.id), check_interval_seconds: '0' }, ownerToken))
+      expect(interval.status).toBe(422)
+      expect(await interval.json()).toEqual({ error: 'check_interval_seconds must be a positive integer' })
+
+      const server = await UpdateMonitorAction.handle(fakeRequest({ id: String(monitor.id), server_id: String(foreignServerId) }, ownerToken))
+      expect(server.status).toBe(422)
+      expect(await server.json()).toEqual({ error: 'server_id must name a server in your team' })
+      expect((await Monitor.find(monitor.id))!.server_id ?? null).toBeNull()
+    })
+
+    test('a signed-out update still gets 401 before any input check', async () => {
+      const response = await UpdateMonitorAction.handle(fakeRequest({ id: 'abc' }))
+      expect(response.status).toBe(401)
+    })
   })
 })

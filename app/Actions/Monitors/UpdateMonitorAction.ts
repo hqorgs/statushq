@@ -4,7 +4,7 @@ import { planForTeam } from '../../../config/plans'
 import { PAYMENT_REQUIRED } from '../../lib/http'
 import { requireTeamId } from '../../lib/teamGuard'
 import Monitor from '../../Models/Monitor'
-import Server from '../../Models/Server'
+import { checkInput } from '../../Support/actionInput'
 
 /**
  * Overrides the auto-CRUD `PUT/PATCH /api/monitors/{id}` route so callers
@@ -20,9 +20,13 @@ export default new Action({
     if (authTeamId instanceof Response)
       return authTeamId
 
-    const id = Number(request.get('id'))
-    if (!Number.isSafeInteger(id) || id <= 0)
-      return response.json({ error: 'Invalid monitor id' }, { status: 400 })
+    const target = await checkInput<{ id: number }>(
+      { id: request.get('id') },
+      { id: { validator: 'PositiveId', message: 'Invalid monitor id' } },
+    )
+    if (!target.ok)
+      return response.json({ error: target.message }, { status: 400 })
+    const { id } = target.value
 
     const monitor = await Monitor.where('id', id).where('team_id', authTeamId).first()
     if (!monitor)
@@ -56,9 +60,13 @@ export default new Action({
 
     const rawInterval = request.get('check_interval_seconds')
     if (rawInterval !== undefined && rawInterval !== null) {
-      const interval = Number(rawInterval)
-      if (!Number.isInteger(interval) || interval <= 0)
-        return response.json({ error: 'check_interval_seconds must be a positive integer' }, { status: 422 })
+      const checked = await checkInput<{ check_interval_seconds: number }>(
+        { check_interval_seconds: rawInterval },
+        { check_interval_seconds: { validator: 'positive-integer', message: 'check_interval_seconds must be a positive integer' } },
+      )
+      if (!checked.ok)
+        return response.json({ error: checked.message }, { status: 422 })
+      const interval = checked.value.check_interval_seconds
       const { plan, limits } = await planForTeam(authTeamId)
       if (interval < limits.checkIntervalFloorSeconds) {
         return response.json(
@@ -75,13 +83,10 @@ export default new Action({
         updates.server_id = null
       }
       else {
-        const sid = Number(rawServerId)
-        const server = Number.isSafeInteger(sid)
-          ? await Server.where('id', sid).where('team_id', authTeamId).first()
-          : null
-        if (!server)
-          return response.json({ error: 'server_id must name a server in your team' }, { status: 422 })
-        updates.server_id = Number(server.id)
+        const server = await checkInput<{ server_id: number }>({ server_id: rawServerId }, { server_id: `TeamServer:${authTeamId}` })
+        if (!server.ok)
+          return response.json({ error: server.message }, { status: 422 })
+        updates.server_id = server.value.server_id
       }
     }
 
