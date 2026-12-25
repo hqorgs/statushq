@@ -2,13 +2,11 @@ import { Action } from '@stacksjs/actions'
 import { resolveAuthenticatedMembership } from '@stacksjs/auth'
 import { response } from '@stacksjs/router'
 import Team from '../../../storage/framework/defaults/app/Models/Team'
+import { checkInput } from '../../Support/actionInput'
 
-const VALID_FREQUENCIES = ['none', 'weekly', 'monthly']
-const MAX_RECIPIENTS = 10
-// Deliberately loose: local part, an @, a domain with at least one dot.
-// Real validation is the mail transport's job; this only keeps garbage
-// out of the column.
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// The frequency and the recipient list (at most 10, each a loose
+// local@domain.tld shape, kept in the case typed) are checked by the
+// ReportFrequency and ReportRecipients validators in app/Validators.
 
 /**
  * `POST /team-forms/{id}/report-settings` updates the team's periodic
@@ -45,19 +43,17 @@ export default new Action({
     if (membership.role !== 'owner' && membership.role !== 'admin')
       return response.forbidden('Only team owners and admins can change report settings')
 
-    const frequency = String(request.get('report_frequency') ?? 'none').trim().toLowerCase()
-    const recipientsRaw = String(request.get('report_recipients') ?? '').trim()
-    const recipients = recipientsRaw
-      ? recipientsRaw.split(',').map(entry => entry.trim()).filter(entry => entry.length > 0)
-      : []
-
-    const valid = VALID_FREQUENCIES.includes(frequency)
-      && recipients.length <= MAX_RECIPIENTS
-      && recipients.every(entry => EMAIL_RE.test(entry))
-
-    if (!valid) {
+    const input = await checkInput<{ report_frequency: string, report_recipients: string[] }>(
+      {
+        report_frequency: request.get('report_frequency') ?? 'none',
+        report_recipients: request.get('report_recipients') ?? '',
+      },
+      { report_frequency: 'ReportFrequency', report_recipients: 'ReportRecipients' },
+    )
+    if (!input.ok) {
       return new Response(null, { status: 302, headers: { Location: `/dashboard/settings/team?team_id=${authTeamId}&error=invalid_report_settings` } })
     }
+    const { report_frequency: frequency, report_recipients: recipients } = input.value
 
     await Team.forceUpdate(authTeamId, {
       report_frequency: frequency,

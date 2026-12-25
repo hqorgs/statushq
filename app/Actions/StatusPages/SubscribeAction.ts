@@ -4,6 +4,7 @@ import { response } from '@stacksjs/router'
 import { generateSecretToken } from '../../lib/modelOwnership'
 import StatusPage from '../../Models/StatusPage'
 import StatusPageSubscriber from '../../Models/StatusPageSubscriber'
+import { checkInput } from '../../Support/actionInput'
 import { escapeHtml, statusPageUnsubscribeUrl } from '../../Support/html'
 import { isStatusPageAccessGranted } from '../../Support/statusPageAccess'
 
@@ -30,11 +31,13 @@ export default new Action({
 
   async handle(request) {
     const slug = String(request.get('slug') ?? '').trim()
-    const rawEmail = request.get('email')
-    const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : ''
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      return response.json({ success: false, message: 'A valid email address is required' }, { status: 422 })
+    const input = await checkInput<{ email: string }>(
+      { email: request.get('email') },
+      { email: { validator: 'ContactEmail', message: 'A valid email address is required' } },
+    )
+    if (!input.ok)
+      return response.json({ success: false, message: input.message }, { status: 422 })
+    const { email } = input.value
 
     const statusPage = await StatusPage.where('slug', slug).where('is_public', true).first()
     if (!statusPage)
