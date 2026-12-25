@@ -4,13 +4,19 @@
 // `ValidatorTypeMap` preserves each validator's inferred type without loading
 // validator modules eagerly at runtime.
 export const validators = {
+  'ContactEmail': '../../../app/Validators/ContactEmail.ts',
   'Exists': '@stacksjs/defaults/app/Validators/Exists.ts',
+  'PositiveId': '../../../app/Validators/PositiveId.ts',
+  'TeamRole': '../../../app/Validators/TeamRole.ts',
   'Unique': '@stacksjs/defaults/app/Validators/Unique.ts',
   'UniqueEmail': '@stacksjs/defaults/app/Validators/UniqueEmail.ts',
 } as const
 
 export interface ValidatorTypeMap {
+  'ContactEmail': typeof import('../../../app/Validators/ContactEmail.ts')['default']
   'Exists': typeof import('@stacksjs/defaults/app/Validators/Exists.ts')['default']
+  'PositiveId': typeof import('../../../app/Validators/PositiveId.ts')['default']
+  'TeamRole': typeof import('../../../app/Validators/TeamRole.ts')['default']
   'Unique': typeof import('@stacksjs/defaults/app/Validators/Unique.ts')['default']
   'UniqueEmail': typeof import('@stacksjs/defaults/app/Validators/UniqueEmail.ts')['default']
 }
