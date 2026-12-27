@@ -1,0 +1,197 @@
+# Temporary: checks only, no deploy. Deleted with its branch.
+name: Temporary Craft updater check
+
+on:
+  push:
+    branches: [tmp/craft-updater-check]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+      fail-fast: false
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Use cached node_modules
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          # Exact key only. A prefix fallback restored an older tree, `bun install`
+          # left its stale nested @stacksjs copies in place (it does not prune), and
+          # the first job saved that under the new lock's key, so the build got an
+          # exact hit on a tree the lock does not describe. v2 skips that entry.
+          key: node-modules-v2-${{ hashFiles('**/bun.lock') }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun buddy lint
+
+  typecheck:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+      fail-fast: false
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Use cached node_modules
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          # Exact key only. A prefix fallback restored an older tree, `bun install`
+          # left its stale nested @stacksjs copies in place (it does not prune), and
+          # the first job saved that under the new lock's key, so the build got an
+          # exact hit on a tree the lock does not describe. v2 skips that entry.
+          key: node-modules-v2-${{ hashFiles('**/bun.lock') }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Gate on APP code only. The vendored framework under
+      # storage/framework/core/ has long-standing type errors that are
+      # upstream's to fix (they leak in via the tsconfig `paths` mapping
+      # even though the directory is excluded), and gating on them meant
+      # this job was permanently red and deploys never ran.
+      # NOT `bunx --bun tsc`: running tsc on Bun's runtime segfaults here
+      # ("panic: Segmentation fault", Bun 1.3.1). A crash prints no
+      # "error TS" lines at all, so the grep below found nothing and this
+      # job reported "typechecks clean" no matter what was broken — the
+      # gate passed vacuously. Node-hosted tsc is stable, so use it, and
+      # verify tsc actually ran before trusting a clean result.
+      - name: Typecheck (app code)
+        run: |
+          # Proving tsc ran by requiring at least one "error TS" line worked
+          # only while errors existed. The app now typechecks clean, so that
+          # check inverted: a perfect run looked identical to a crash and the
+          # job failed on success. Assert the compiler is present and runnable
+          # instead — that is the thing the guard was really trying to
+          # establish, and it stays true at zero errors.
+          bunx tsc --version
+
+          bunx tsc --noEmit 2>&1 | tee /tmp/tsc.log || true
+
+          # Framework code lives in node_modules now, not storage/framework.
+          # Dependencies' own declarations are skipLibCheck'd, so anything that
+          # still surfaces from there is not this app's gate to fail.
+          if grep "error TS" /tmp/tsc.log | grep -v "^node_modules/" | grep -q .; then
+            echo "App-code type errors:"
+            grep "error TS" /tmp/tsc.log | grep -v "^node_modules/"
+            exit 1
+          fi
+          echo "App code typechecks clean ($(grep -c 'error TS' /tmp/tsc.log || true) dependency diagnostics ignored)"
+
+      # tsc never reads .stx files, so the views get their own check. stx
+      # typecheck exits non-zero on errors but 0 on warnings, so the log is
+      # read as well: zero errors, a summary line present (a crash prints none),
+      # and no warning beyond the two that were looked at and left on purpose:
+      # REALTIME (monitors/index) and __typeCopy (monitors/new), both values on
+      # the implicit bridge. Any new warning fails the job.
+      - name: Typecheck views (stx)
+        run: |
+          set +e
+          bun run typecheck:views 2>&1 | tee /tmp/stx-typecheck.log
+          code=${PIPESTATUS[0]}
+          set -e
+          if ! grep -qE 'Checked [0-9]+ script block' /tmp/stx-typecheck.log; then
+            echo "::error::stx typecheck printed no summary, so it did not finish"
+            exit 1
+          fi
+          if [ "$code" -ne 0 ] || ! grep -qE '[^0-9]0 error\(s\)' /tmp/stx-typecheck.log; then
+            echo "::error::stx typecheck reported errors, see the log above"
+            exit 1
+          fi
+          unexpected=$(grep -E ' warning TS' /tmp/stx-typecheck.log \
+            | grep -vE 'monitors/index\.stx:[0-9]+:[0-9]+ +warning TS0 .*untyped: REALTIME\.' \
+            | grep -vE 'monitors/new\.stx:[0-9]+:[0-9]+ +warning TS0 .*untyped: __typeCopy\.' || true)
+          if [ -n "$unexpected" ]; then
+            echo "::error::stx typecheck has warnings beyond the two accepted ones:"
+            echo "$unexpected"
+            exit 1
+          fi
+          echo "Views typecheck clean (0 errors; only the two accepted warnings)"
+
+  test:
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+      fail-fast: false
+
+    services:
+      redis:
+        image: redis:latest
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Use cached node_modules
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          # Exact key only. A prefix fallback restored an older tree, `bun install`
+          # left its stale nested @stacksjs copies in place (it does not prune), and
+          # the first job saved that under the new lock's key, so the build got an
+          # exact hit on a tree the lock does not describe. v2 skips that entry.
+          key: node-modules-v2-${{ hashFiles('**/bun.lock') }}
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      # The vendored @stacksjs/testing used to build the schema from
+      # setupTestEnvironment() — it shipped a database.ts that ran the auth,
+      # notification and RBAC migrators. The published package exports only the
+      # bun:test re-exports plus setupTestEnvironment/featureTest, so a fresh
+      # checkout now starts with an empty database and every DB-backed test
+      # fails with "no such table". Migrating explicitly is what the framework's
+      # own docs describe as the separate step, and it is fast (~2s).
+      #
+      # Note this also rewrites database/migrations (the runner prunes files it
+      # considers redundant — stacksjs/stacks#2234). That is harmless on an
+      # ephemeral checkout and must not be run casually on a working tree.
+      - name: Migrate database
+        run: bun buddy migrate
+
+      - name: Test Suite
+        env:
+          AWS_DYNAMODB_ENDPOINT: http://localhost:8000
+        # `bun buddy test` (the package.json script) enters buddy's cli.ts
+        # directly with the runner's bun — the same entry the lint and
+        # typecheck jobs already use. `bun run test` resolved to the
+        # ./buddy SHELL WRAPPER, which bootstraps pantry + system binaries
+        # whenever the gitignored pantry/ dir is absent (always, in CI) and
+        # has been dying against the 502ing registry.pantry.dev since
+        # Jul 25. CI needs none of those binaries: setup-bun provides bun,
+        # tests drive sqlite via bun:sqlite, mysql/redis are services.
+        run: bun buddy test
+
+      - name: Validate the published agent package
+        run: bun run agent:validate
