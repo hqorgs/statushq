@@ -87,7 +87,7 @@
     "@ts-charts/shape": "^0.2.7",
     "bun-plugin-stx": "0.2.1077",
     "bun-query-builder": "^0.6.8",
-    "craft-native": "^0.0.592",
+    "craft-native": "^0.0.614",
     "stacks": "^0.76.10",
     "stripe": "^23.0.0"
   },
