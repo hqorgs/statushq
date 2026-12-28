@@ -74,7 +74,7 @@ hero:
     <h2 class="dx-title">Is it up?</h2>
   </div>
   <div class="dx-grid">
-    <a class="dx-card" href="/monitors/uptime"><h3>Uptime</h3><p>HTTP(S) checks with status code, latency, and keyword assertions - from multiple regions.</p><span class="dx-more">Reference →</span></a>
+    <a class="dx-card" href="/monitors/uptime"><h3>Uptime</h3><p>HTTP(S) checks with status code, latency, and keyword assertions - confirmed before alerting.</p><span class="dx-more">Reference →</span></a>
     <a class="dx-card" href="/monitors/ping"><h3>Ping</h3><p>ICMP reachability for hosts that don't speak HTTP.</p><span class="dx-more">Reference →</span></a>
     <a class="dx-card" href="/monitors/tcp-port"><h3>TCP port</h3><p>Confirm a port accepts connections - databases, SMTP, custom services.</p><span class="dx-more">Reference →</span></a>
     <a class="dx-card" href="/monitors/cron-heartbeats"><h3>Cron &amp; heartbeats</h3><p>Watch scheduled jobs by expecting a ping on a cadence, and alert when one is overdue.</p><span class="dx-more">Reference →</span></a>

@@ -1,11 +1,11 @@
 ---
 title: Uptime Monitoring
-description: HTTP(S) uptime checks with status-code, latency, and keyword assertions, run from multiple regions as often as every 30 seconds.
+description: HTTP(S) uptime checks with status-code, latency, and keyword assertions, run as often as every 30 seconds.
 ---
 
 # Uptime Monitoring
 
-Uptime monitoring is the core availability check: StatusHQ fetches a URL on a schedule from multiple regions and tells you the moment it stops responding the way it should. It is the check most people mean when they say "is my site down?"
+Uptime monitoring is the core availability check: StatusHQ fetches a URL on a schedule from each check region and tells you the moment it stops responding the way it should. It is the check most people mean when they say "is my site down?"
 
 ## How it works
 
@@ -41,7 +41,7 @@ Add a body assertion (`valid` equals `false`) to check the JSON as well as the s
 - The request times out, the connection is refused, or DNS/TLS fails.
 - The status code falls outside your expected set.
 - A required keyword is missing, or a forbidden keyword appears.
-- Multiple regions agree the target is unhealthy (consensus), which resolves automatically once healthy runs return.
+- The failure is confirmed: by a second region where you run one, otherwise by an immediate re-check from the same place (consensus). It resolves automatically once healthy runs return.
 
 Latency-threshold breaches raise a **warning** rather than a hard down, so you can catch slowness before it becomes an outage.
 

@@ -1,6 +1,6 @@
 ---
 title: Ping Monitoring
-description: ICMP reachability checks for hosts that don't speak HTTP, run from multiple regions as often as every 30 seconds.
+description: ICMP reachability checks for hosts that don't speak HTTP, run as often as every 30 seconds.
 ---
 
 # Ping Monitoring
