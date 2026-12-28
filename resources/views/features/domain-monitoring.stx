@@ -37,7 +37,7 @@ const faqs = [
 const related = [
   { title: 'SSL monitoring', text: 'Certificate expiry countdowns, fingerprint change detection, and incidents when a handshake fails.', href: '/features/ssl-monitoring' },
   { title: 'DNS monitoring', text: 'Snapshots A, AAAA, MX, TXT, NS, and CAA records on every check and opens an incident when they change.', href: '/features/dns-monitoring' },
-  { title: 'Uptime monitoring', text: 'Checks as often as every 30 seconds from six regions, with full diagnostics on every failure.', href: '/features/uptime-monitoring' },
+  { title: 'Uptime monitoring', text: 'Checks as often as every 30 seconds, with full diagnostics on every failure.', href: '/features/uptime-monitoring' },
 ]
 
 // SEO tags via the framework head (stx-standards 04): og:title,

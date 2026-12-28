@@ -37,7 +37,7 @@ const faqs = [
 const related = [
   { title: 'Performance monitoring', text: 'Lighthouse audits your page loads. p95 baseline comparison watches your response times between audits.', href: '/features/performance-monitoring' },
   { title: 'Broken links', text: 'A daily crawl for 404s, mixed content, and dead sitemap URLs. The other kind of quiet decay.', href: '/features/broken-links' },
-  { title: 'Uptime monitoring', text: '30-second checks from six regions, with full diagnostics on every result.', href: '/features/uptime-monitoring' },
+  { title: 'Uptime monitoring', text: '30-second checks with full diagnostics on every result.', href: '/features/uptime-monitoring' },
 ]
 
 // SEO tags via the framework head (stx-standards 04): og:title,

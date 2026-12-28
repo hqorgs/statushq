@@ -39,7 +39,7 @@ const faqs = [
 ]
 
 const related = [
-  { title: 'Uptime monitoring', text: 'Outside-in checks from six regions for the plain "does it respond" question, as often as every 30 seconds.', href: '/features/uptime-monitoring' },
+  { title: 'Uptime monitoring', text: 'Outside-in checks for the plain "does it respond" question, as often as every 30 seconds.', href: '/features/uptime-monitoring' },
   { title: 'Cron monitoring', text: 'For work with no URL to call: your scheduled jobs ping us, and silence past the grace period is the alert.', href: '/features/cron-monitoring' },
   { title: 'Incident management', text: 'Every failure becomes a timeline incident with a cause, updates, and a resolution, not a line in a log.', href: '/features/incident-management' },
 ]
