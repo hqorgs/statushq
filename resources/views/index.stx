@@ -269,7 +269,7 @@ const comingSoonBypassToken = process.env.APP_COMING_SOON_SECRET || ''
 const monitorTypes = [
   {
     title: 'Uptime monitoring',
-    text: 'HTTP, TCP, and ping checks as often as every 30 seconds, from multiple regions, so you know the second something goes down.',
+    text: 'HTTP, TCP, and ping checks as often as every 30 seconds, with each failure confirmed by a second check before anyone is paged.',
     icon: 'pulse',
     href: '/features/uptime-monitoring',
   },
@@ -307,7 +307,7 @@ const monitorTypes = [
 
 const howItWorks = [
   { label: '01', title: 'Add a monitor', text: 'Point it at a URL, TCP port, or domain. It takes about ten seconds to set up.' },
-  { label: '02', title: 'We keep watch', text: 'Checks run from multiple regions on the schedule you choose, day and night.' },
+  { label: '02', title: 'We keep watch', text: 'Checks run on the schedule you choose, day and night, and a failure is re-checked before we alert you.' },
   { label: '03', title: 'Get notified, share status', text: 'Email, Slack, webhooks, and a public status page your users can check for themselves.' },
 ]
 
@@ -328,7 +328,7 @@ const pricingTiers = [
     price: '$9',
     period: '/month',
     description: 'We host and manage it for you. Automatic backups and priority checks.',
-    features: ['Fully hosted & managed', 'Up to 100 monitors, 10 status pages', 'Checks from 6 global regions', 'Automatic daily backups', 'Priority email support'],
+    features: ['Fully hosted & managed', 'Up to 100 monitors, 10 status pages', '30-second check intervals', 'Automatic daily backups', 'Priority email support'],
     cta: 'Start for free',
     href: '/register',
     highlighted: true,
@@ -338,7 +338,7 @@ const pricingTiers = [
 
 const faqs = [
   { q: 'Is it really free to self-host?', a: 'Yes, the entire codebase is MIT licensed. Clone it, deploy it on your own server, and use every feature with no limits.' },
-  { q: 'What is the difference between Self-hosted and Pro?', a: 'Self-hosted runs on your own infrastructure and you manage upgrades yourself. Pro is the same software, fully hosted and managed by us, with checks from more regions.' },
+  { q: 'What is the difference between Self-hosted and Pro?', a: 'Self-hosted runs on your own infrastructure and you manage upgrades yourself. Pro is the same software, fully hosted and managed by us.' },
   { q: 'Can I move from Pro to Self-hosted later?', a: 'Yes. Your data is yours, so export it any time and run the open-source version on your own infrastructure.' },
   { q: 'What happens when I hit the 100-monitor limit on Pro?', a: 'Self-host. StatusHQ is MIT licensed, and your own install has no plan limits, so a large client roster costs you a server instead of a tier. If you would rather stay on hosted, talk to us and we will raise your limit.' },
   { q: 'What can I monitor?', a: 'HTTP(S) endpoints, TCP ports, SSL certificates, domain expiration, DNS records, and broken links, all from one dashboard.' },
@@ -583,7 +583,7 @@ if (!statusPageForHost && faqs && faqs.length)
             </div>
             <div class="hero-stats" aria-label="At a glance">
               <div class="hero-stat"><strong>30s</strong><span>Check interval</span></div>
-              <div class="hero-stat"><strong>6</strong><span>Global regions</span></div>
+              <div class="hero-stat"><strong>14</strong><span>Check types</span></div>
               <div class="hero-stat"><strong>100%</strong><span>Open source</span></div>
             </div>
           </div>

@@ -126,11 +126,11 @@ const concessions = [
 const faqs = [
   {
     q: 'Is open-source monitoring not free anyway?',
-    a: 'Ours genuinely is: the full codebase is MIT licensed, and the self-hosted version has every feature with no limits. The $9 a month is for not running it: we patch, scale, back up daily, and check from six regions, so your monitoring does not go down with your infrastructure.',
+    a: 'Ours genuinely is: the full codebase is MIT licensed, and the self-hosted version has every feature with no limits. The $9 a month is for not running it: we patch, scale, back up daily, and run the checks from our own servers, so your monitoring does not go down with your infrastructure.',
   },
   {
     q: 'If I self-host, which features do I lose?',
-    a: 'None. There is no open-core split, no enterprise edition, and no license key. The hosted plan differs only in who operates it and in the multi-region probes our infrastructure provides.',
+    a: 'None. There is no open-core split, no enterprise edition, and no license key. The hosted plan differs only in who operates it.',
   },
   {
     q: 'How is this different from Uptime Kuma?',
@@ -221,7 +221,7 @@ useHead({ script: [{ type: 'application/ld+json', content: JSON.stringify({
               </div>
               <div class="panel-list">
                 <div class="panel-row">
-                  <div class="panel-row-main"><span class="dot"></span><div><div class="panel-row-name">Uptime</div><div class="panel-row-sub">200 in 132ms, 6 regions</div></div></div>
+                  <div class="panel-row-main"><span class="dot"></span><div><div class="panel-row-name">Uptime</div><div class="panel-row-sub">200 in 132ms, every 30s</div></div></div>
                   <div class="panel-row-meta"><span class="spark" aria-hidden="true"><span class="h-[60%]"></span><span class="h-[80%]"></span><span class="h-[70%]"></span><span class="h-[90%]"></span><span class="h-[75%]"></span><span class="h-[100%]"></span><span class="h-[85%]"></span></span></div>
                 </div>
                 <div class="panel-row">

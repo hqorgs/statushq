@@ -5,7 +5,7 @@ const appName = process.env.APP_NAME || 'StatusHQ'
 const modules = [
   {
     title: 'Uptime checks, from outside',
-    text: 'HTTP checks from 6 regions at intervals down to 30 seconds, with incident history you can query over the same API the dashboard uses.',
+    text: 'HTTP checks at intervals down to 30 seconds, with incident history you can query over the same API the dashboard uses.',
     href: '/features/uptime-monitoring',
   },
   {
