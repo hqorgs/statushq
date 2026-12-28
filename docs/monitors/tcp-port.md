@@ -1,6 +1,6 @@
 ---
 title: TCP Port Monitoring
-description: Confirm that a TCP port accepts connections for databases, SMTP, and custom services, checked from multiple regions as often as every 30 seconds.
+description: Confirm that a TCP port accepts connections for databases, SMTP, and custom services, checked as often as every 30 seconds.
 ---
 
 # TCP Port Monitoring

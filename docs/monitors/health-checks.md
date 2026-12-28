@@ -30,7 +30,7 @@ Assertions use dot-paths into the body:
 - `checks.database.latency_ms` **less than** `100`
 - `checks.queue.pending` **less than** `5000`
 
-Each assertion can require equality, a numeric comparison, presence, or a substring match. The run is healthy only when **every** assertion passes. Intervals run from every **30 seconds** up to hourly, across multiple regions with consensus.
+Each assertion can require equality, a numeric comparison, presence, or a substring match. The run is healthy only when **every** assertion passes. Intervals run from every **30 seconds** up to hourly, from every check region you run, with consensus.
 
 ## What triggers an alert
 

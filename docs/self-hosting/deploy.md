@@ -49,4 +49,4 @@ This single-box layout comfortably handles a real monitoring workload. When you 
 
 ## Fully-managed alternative
 
-If you'd rather not operate the box yourself, the StatusHQ team offers **fully-managed hosting** at [statushq.org](https://statushq.org) - the same open-source application, run and updated for you, with multi-region checks already provisioned. Self-hosting and managed hosting run identical code, so you can move between them without changing how you use the product.
+If you'd rather not operate the box yourself, the StatusHQ team offers **fully-managed hosting** at [statushq.org](https://statushq.org) - the same open-source application, run and updated for you. Self-hosting and managed hosting run identical code, so you can move between them without changing how you use the product.
