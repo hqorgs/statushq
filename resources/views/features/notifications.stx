@@ -36,7 +36,7 @@ const faqs = [
 
 const related = [
   { title: 'Incident management', text: 'The alert is step one. Acknowledge it, post updates, and resolve it on a timeline your whole team can see.', href: '/features/incident-management' },
-  { title: 'Uptime monitoring', text: '30-second Pro checks from six regions decide when these channels fire. Full diagnostics ride along.', href: '/features/uptime-monitoring' },
+  { title: 'Uptime monitoring', text: '30-second Pro checks, each failure confirmed by a re-check, decide when these channels fire. Full diagnostics ride along.', href: '/features/uptime-monitoring' },
   { title: 'Status pages', text: 'While channels page your team, a branded page on your own domain answers your users.', href: '/features/status-pages' },
 ]
 

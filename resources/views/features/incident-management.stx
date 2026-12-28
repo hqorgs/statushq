@@ -39,7 +39,7 @@ const faqs = [
 ]
 
 const related = [
-  { title: 'Uptime monitoring', text: 'The checks that open these incidents: 30-second Pro intervals from six regions, with the evidence attached.', href: '/features/uptime-monitoring' },
+  { title: 'Uptime monitoring', text: 'The checks that open these incidents: 30-second Pro intervals, confirmed by a re-check, with the evidence attached.', href: '/features/uptime-monitoring' },
   { title: 'Status pages', text: 'Every incident and maintenance window lands on a branded page your users can check themselves.', href: '/features/status-pages' },
   { title: 'Notifications', text: 'Ten channels page the right people when an incident opens, and again when it resolves.', href: '/features/notifications' },
 ]

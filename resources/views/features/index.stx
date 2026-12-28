@@ -8,7 +8,7 @@ const groups = [
     items: [
       {
         title: 'Uptime monitoring',
-        text: 'HTTP checks as often as every 30 seconds on Pro, from six regions, with status code, latency, and error stored for every result.',
+        text: 'HTTP checks as often as every 30 seconds on Pro, with status code, latency, and error stored for every result.',
         href: '/features/uptime-monitoring',
       },
       {

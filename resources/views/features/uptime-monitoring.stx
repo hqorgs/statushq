@@ -3,7 +3,7 @@ import { highlightCode } from '~/app/lib/highlight'
 const appName = process.env.APP_NAME || 'StatusHQ'
 
 const included = [
-  { title: 'Checks every 30 seconds', text: 'on the Pro plan, from six global regions. Self-hosted installs choose their own interval and worker regions.' },
+  { title: 'Checks every 30 seconds', text: 'on the Pro plan, with every failure re-checked before you are alerted. Self-hosted installs choose their own interval and worker regions.' },
   { title: 'HTTP, TCP, and ping', text: 'monitor a URL, a raw port, or a host. Each check type gets its own page under Features.' },
   { title: 'Full result history', text: 'status code, response time, error message, and probe region stored for every single check.' },
   { title: 'Automatic incidents', text: 'a failing monitor opens a timeline incident, notifies your channels, and updates your status page.' },
@@ -46,8 +46,8 @@ const related = [
 // ignores its canonical key in this build).
 useSeoMeta({
   title: "Website uptime monitoring | " + appName,
-  description: "Open-source uptime monitoring with 30-second checks from six regions, full diagnostic history, automatic incidents, and a status page your users can check.",
-  ogDescription: "30-second checks from six regions, full diagnostics, automatic incidents. Open source and self-hostable.",
+  description: "Open-source uptime monitoring with 30-second checks, full diagnostic history, automatic incidents, and a status page your users can check.",
+  ogDescription: "30-second checks, full diagnostics, automatic incidents. Open source and self-hostable.",
   ogType: 'website',
 })
 useHead({
@@ -80,7 +80,7 @@ const snippet1Html = await highlightCode(`curl -X POST https://statushq.org/api/
         <div class="page-hero">
           <h1 class="page-title">Know it's down <span class="accent-word">before your customers do.</span></h1>
           <p class="page-lead">
-            Most teams learn about downtime from an angry email. {{ appName }} checks your endpoints every 30 seconds from six regions and tells you first.
+            Most teams learn about downtime from an angry email. {{ appName }} checks your endpoints every 30 seconds, confirms a failure with a second check, and tells you first.
           </p>
           <div class="page-actions">
             <StxLink class="button primary" to="/register">Start monitoring free</StxLink>
