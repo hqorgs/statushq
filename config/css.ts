@@ -198,6 +198,7 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
     }
     .brand {
       display: inline-flex;
+      flex-shrink: 0;
       gap: 0.6rem;
       align-items: center;
       min-width: 0;
@@ -219,13 +220,16 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
       font-weight: 600;
       letter-spacing: -0.01em;
       line-height: 1;
+      white-space: nowrap;
     }
     .app-links {
       display: flex;
+      flex-shrink: 0;
       gap: 0.35rem;
       align-items: center;
     }
     .app-links a {
+      white-space: nowrap;
       padding: 0.45rem 0.9rem;
       border-radius: 999px;
       color: var(--muted);
@@ -855,8 +859,16 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
       color: var(--muted);
       font-size: 0.8rem;
     }
-  @media (max-width: 860px) {
-      .app-shell { width: min(100% - 32px, 720px); }
+  /* The logo, seven tabs and the account controls need about 1150px in one
+     row, and the app shell stops growing at 1180px. Below that the email
+     goes (the avatar still names the account) and the tabs tighten; below
+     1000px they move to their own scrolling row, as on a phone. */
+  @media (max-width: 1180px) {
+      .app-user { display: none; }
+      .app-links { gap: 0.15rem; }
+      .app-links a { padding-inline: 0.6rem; }
+  }
+  @media (max-width: 1000px) {
       .app-nav-inner { flex-wrap: wrap; padding: 0.5rem 0; }
       .app-links {
         order: 3;
@@ -869,6 +881,9 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
         scrollbar-width: none;
       }
       .app-links::-webkit-scrollbar { display: none; }
+  }
+  @media (max-width: 860px) {
+      .app-shell { width: min(100% - 32px, 720px); }
       .app-links a {
         display: inline-flex;
         align-items: center;
