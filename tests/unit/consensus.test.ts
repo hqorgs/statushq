@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { consensusStatus } from '../../config/regions'
+import { confirmationsFromEnv, consensusStatus, needsAnotherFailingCheck } from '../../config/regions'
 
 /**
  * Consensus is what makes a second region *reduce* false alerts instead of
@@ -48,5 +48,54 @@ describe('consensusStatus', () => {
 
   test('minRegionsToConfirm below 1 is floored to 1', () => {
     expect(consensusStatus(['down'], 0)).toBe('down')
+  })
+})
+
+/**
+ * Production runs with one working region, so without this a single lost
+ * packet opened an incident and paged. A first single-location failure now
+ * waits for a second failing check in a row.
+ */
+describe('needsAnotherFailingCheck', () => {
+  test('a first failure from one location is held', () => {
+    expect(needsAnotherFailingCheck('down', 'up', 1, ['down', 'up', 'up'], 2)).toBe(true)
+  })
+
+  test('a second failure in a row confirms it', () => {
+    expect(needsAnotherFailingCheck('down', 'up', 1, ['down', 'down', 'up'], 2)).toBe(false)
+  })
+
+  test('a failure, a pass, then a failure is still only one in a row', () => {
+    expect(needsAnotherFailingCheck('down', 'up', 1, ['down', 'up', 'down'], 2)).toBe(true)
+  })
+
+  test('two regions reporting are already a confirmation', () => {
+    expect(needsAnotherFailingCheck('down', 'up', 2, ['down'], 2)).toBe(false)
+  })
+
+  test('a monitor already down stays down without waiting', () => {
+    expect(needsAnotherFailingCheck('down', 'down', 1, ['down'], 2)).toBe(false)
+  })
+
+  test('only a down verdict is held, never up or degraded', () => {
+    expect(needsAnotherFailingCheck('up', 'down', 1, ['up'], 2)).toBe(false)
+    expect(needsAnotherFailingCheck('degraded', 'up', 1, ['degraded'], 2)).toBe(false)
+  })
+
+  test('a monitor that has never been checked is held too', () => {
+    expect(needsAnotherFailingCheck('down', null, 1, ['down'], 2)).toBe(true)
+  })
+
+  test('one confirmation turns the hold off', () => {
+    expect(needsAnotherFailingCheck('down', 'up', 1, ['down'], 1)).toBe(false)
+  })
+
+  test('the setting reads 1 to 5 and falls back to 2', () => {
+    expect(confirmationsFromEnv(undefined)).toBe(2)
+    expect(confirmationsFromEnv('1')).toBe(1)
+    expect(confirmationsFromEnv('3')).toBe(3)
+    expect(confirmationsFromEnv('0')).toBe(2)
+    expect(confirmationsFromEnv('9')).toBe(2)
+    expect(confirmationsFromEnv('two')).toBe(2)
   })
 })

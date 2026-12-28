@@ -42,6 +42,14 @@ export interface RegionsConfig {
      * silent doesn't get to veto (or force) a verdict with a stale result.
      */
     freshnessSeconds: number
+    /**
+     * How many failing checks in a row confirm a monitor down when fewer
+     * than two regions have fresh data. One region cannot tell an outage
+     * from its own lost packet, so the first failure is held and re-checked
+     * at once instead of paging; the next failing check confirms it. 1 turns
+     * this off (the newest check wins, as before).
+     */
+    singleLocationConfirmations: number
   }
 }
 
@@ -50,7 +58,41 @@ export const regionsConfig: RegionsConfig = {
   consensus: {
     minRegionsToConfirm: Number(process.env.CONSENSUS_MIN_REGIONS) || 2,
     freshnessSeconds: Number(process.env.CONSENSUS_FRESHNESS_SECONDS) || 600,
+    singleLocationConfirmations: confirmationsFromEnv(process.env.CONSENSUS_SINGLE_LOCATION_CONFIRMATIONS),
   },
+}
+
+/** A whole number from 1 to 5; anything else falls back to 2. */
+export function confirmationsFromEnv(raw: string | undefined): number {
+  const n = Number(raw)
+  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 2
+}
+
+/**
+ * Whether a down verdict still needs another failing check before it counts.
+ *
+ * Applies only to a monitor going down (not one already down), and only when
+ * fewer than two regions have fresh data: with two or more, consensus has
+ * already confirmed it. `newestFirst` is the deciding region's fresh results,
+ * newest first; the leading run of `down` results is how many failing checks
+ * in a row that location has seen.
+ */
+export function needsAnotherFailingCheck(
+  next: CheckStatus,
+  prev: string | null | undefined,
+  regionsWithFreshData: number,
+  newestFirst: string[],
+  confirmations: number,
+): boolean {
+  if (next !== 'down' || prev === 'down' || regionsWithFreshData >= 2)
+    return false
+  let failingInARow = 0
+  for (const status of newestFirst) {
+    if (status !== 'down')
+      break
+    failingInARow++
+  }
+  return failingInARow < confirmations
 }
 
 /**
