@@ -10,7 +10,7 @@
   app-nav.stx, so the app reads as the same product as the site.
 -->
 <script server>
-import { resolveHealedTeamContext } from '~/app/lib/teamContext'
+import { resolveHealedTeamContext, scopeToTeam } from '~/app/lib/teamContext'
 import { authRequest } from '~/app/lib/authRequest'
 import { db } from '@stacksjs/database'
 import type { FluentChain } from '@stacksjs/database'
@@ -42,7 +42,7 @@ const IS_SUPER = !!(AUTH_USER && AUTH_USER.is_super_admin)
 const SWITCHABLE_TEAMS = TEAM_CTX.teams
 const SEE_ALL = IS_SUPER && !TEAM_CTX.activeTeamId
 const ACTIVE_TEAM_NAME = (TEAM_CTX.teams.find(t => t.id === TEAM_ID) || {}).name || ''
-const teamScope = <TRow>(qb: FluentChain<TRow>): FluentChain<TRow> => SEE_ALL ? qb : qb.where('team_id', '=', TEAM_ID)
+const teamScope = <TRow>(qb: FluentChain<TRow>): FluentChain<TRow> => scopeToTeam(qb, TEAM_ID, SEE_ALL)
 const NAV_ACTIVE = 'settings'
 
 const query = (typeof __stxServeSearch !== 'undefined' && __stxServeSearch) ? new URLSearchParams(__stxServeSearch) : new URLSearchParams()
