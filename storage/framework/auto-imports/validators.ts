@@ -5,28 +5,52 @@
 // validator modules eagerly at runtime.
 export const validators = {
   'ContactEmail': '../../../app/Validators/ContactEmail.ts',
+  'CurrencyCode': '@stacksjs/defaults/app/Validators/CurrencyCode.ts',
+  'Domain': '@stacksjs/defaults/app/Validators/Domain.ts',
+  'E164Phone': '@stacksjs/defaults/app/Validators/E164Phone.ts',
   'Exists': '@stacksjs/defaults/app/Validators/Exists.ts',
+  'Handle': '@stacksjs/defaults/app/Validators/Handle.ts',
+  'HexColor': '@stacksjs/defaults/app/Validators/HexColor.ts',
   'IncidentStatus': '../../../app/Validators/IncidentStatus.ts',
+  'IpAddress': '@stacksjs/defaults/app/Validators/IpAddress.ts',
+  'IsoDate': '@stacksjs/defaults/app/Validators/IsoDate.ts',
+  'MinorUnits': '@stacksjs/defaults/app/Validators/MinorUnits.ts',
   'PositiveId': '../../../app/Validators/PositiveId.ts',
   'ReportFrequency': '../../../app/Validators/ReportFrequency.ts',
   'ReportRecipients': '../../../app/Validators/ReportRecipients.ts',
+  'SafeUrl': '@stacksjs/defaults/app/Validators/SafeUrl.ts',
+  'Slug': '@stacksjs/defaults/app/Validators/Slug.ts',
   'TeamRole': '../../../app/Validators/TeamRole.ts',
   'TeamServer': '../../../app/Validators/TeamServer.ts',
+  'Timezone': '@stacksjs/defaults/app/Validators/Timezone.ts',
   'Unique': '@stacksjs/defaults/app/Validators/Unique.ts',
   'UniqueEmail': '@stacksjs/defaults/app/Validators/UniqueEmail.ts',
+  'Uuid': '@stacksjs/defaults/app/Validators/Uuid.ts',
 } as const
 
 export interface ValidatorTypeMap {
   'ContactEmail': typeof import('../../../app/Validators/ContactEmail.ts')['default']
+  'CurrencyCode': typeof import('@stacksjs/defaults/app/Validators/CurrencyCode.ts')['default']
+  'Domain': typeof import('@stacksjs/defaults/app/Validators/Domain.ts')['default']
+  'E164Phone': typeof import('@stacksjs/defaults/app/Validators/E164Phone.ts')['default']
   'Exists': typeof import('@stacksjs/defaults/app/Validators/Exists.ts')['default']
+  'Handle': typeof import('@stacksjs/defaults/app/Validators/Handle.ts')['default']
+  'HexColor': typeof import('@stacksjs/defaults/app/Validators/HexColor.ts')['default']
   'IncidentStatus': typeof import('../../../app/Validators/IncidentStatus.ts')['default']
+  'IpAddress': typeof import('@stacksjs/defaults/app/Validators/IpAddress.ts')['default']
+  'IsoDate': typeof import('@stacksjs/defaults/app/Validators/IsoDate.ts')['default']
+  'MinorUnits': typeof import('@stacksjs/defaults/app/Validators/MinorUnits.ts')['default']
   'PositiveId': typeof import('../../../app/Validators/PositiveId.ts')['default']
   'ReportFrequency': typeof import('../../../app/Validators/ReportFrequency.ts')['default']
   'ReportRecipients': typeof import('../../../app/Validators/ReportRecipients.ts')['default']
+  'SafeUrl': typeof import('@stacksjs/defaults/app/Validators/SafeUrl.ts')['default']
+  'Slug': typeof import('@stacksjs/defaults/app/Validators/Slug.ts')['default']
   'TeamRole': typeof import('../../../app/Validators/TeamRole.ts')['default']
   'TeamServer': typeof import('../../../app/Validators/TeamServer.ts')['default']
+  'Timezone': typeof import('@stacksjs/defaults/app/Validators/Timezone.ts')['default']
   'Unique': typeof import('@stacksjs/defaults/app/Validators/Unique.ts')['default']
   'UniqueEmail': typeof import('@stacksjs/defaults/app/Validators/UniqueEmail.ts')['default']
+  'Uuid': typeof import('@stacksjs/defaults/app/Validators/Uuid.ts')['default']
 }
 
 export type DefaultValidatorAliases = typeof import('@stacksjs/defaults/app/Validators.ts')['default']
