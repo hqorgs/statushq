@@ -11,7 +11,10 @@ import { openIncident } from '../lib/maintenance'
 import Monitor from '../Models/Monitor'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
 
-const RESOLVERS: Record<string, (host: string) => Promise<unknown>> = {
+type RecordType = 'A' | 'AAAA' | 'MX' | 'TXT' | 'NS' | 'CAA' | 'CNAME'
+type Resolver = (host: string) => Promise<unknown>
+
+const RESOLVERS: Partial<Record<RecordType, Resolver>> = {
   A: host => resolve4(host),
   AAAA: host => resolve6(host),
   MX: host => resolveMx(host),
@@ -63,7 +66,7 @@ export default new Job({
     let recordTypesResolved = 0
     const changedTypes: string[] = []
 
-    for (const [recordType, resolver] of Object.entries(RESOLVERS)) {
+    for (const [recordType, resolver] of Object.entries(RESOLVERS) as [RecordType, Resolver][]) {
       let values: unknown[] | null = []
       try {
         const result = await resolver(hostname)
@@ -127,7 +130,7 @@ export default new Job({
       if (changed) {
         await DnsSnapshot.create({
           monitor_id: monitor.id,
-          recordType: recordType as 'A' | 'AAAA' | 'MX' | 'TXT' | 'NS' | 'CAA' | 'CNAME' | undefined,
+          recordType,
           recordValues: serialized,
           checkedAt: checkedAt,
         })
