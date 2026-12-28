@@ -12,6 +12,13 @@ import { generateKeyPairSync } from 'node:crypto'
 if (!Bun.env.STRIPE_SECRET_KEY)
   Bun.env.STRIPE_SECRET_KEY = 'sk_test_fake_key_for_testing'
 
+// Production holds a single-location failure for a second failing check
+// (config/regions.ts). The lifecycle suites drive one check then one consensus
+// pass and mean "this check failed", so they run with confirmation off;
+// tests/feature/single-location-confirmation.test.ts turns it back on.
+if (!Bun.env.CONSENSUS_SINGLE_LOCATION_CONFIRMATIONS)
+  Bun.env.CONSENSUS_SINGLE_LOCATION_CONFIRMATIONS = '1'
+
 // SSO signs its flow cookie with an HMAC keyed on APP_KEY and throws without
 // one (app/Actions/Auth/oidc.ts hmacKey). A developer machine has APP_KEY in
 // .env, but .env is gitignored, so CI had none and every SSO test 500'd while

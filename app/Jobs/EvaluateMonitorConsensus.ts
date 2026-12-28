@@ -1,12 +1,16 @@
 import { log } from '@stacksjs/logging'
 import { Job } from '@stacksjs/queue'
-import { consensusStatus, CONSENSUS_TYPES, regionsConfig } from '../../config/regions'
+import { consensusStatus, CONSENSUS_TYPES, needsAnotherFailingCheck, regionsConfig } from '../../config/regions'
 import CheckResult from '../Models/CheckResult'
 import { broadcastMonitorUpdate } from '../Realtime/broadcastMonitorUpdate'
 import Incident from '../Models/Incident'
 import { isMonitorInMaintenance } from '../lib/maintenance'
 import IncidentUpdate from '../Models/IncidentUpdate'
 import Monitor from '../Models/Monitor'
+import RunHealthCheck from './RunHealthCheck'
+import RunPingCheck from './RunPingCheck'
+import RunTcpPortCheck from './RunTcpPortCheck'
+import RunUptimeCheck from './RunUptimeCheck'
 
 type Status = 'up' | 'down' | 'degraded' | 'unknown'
 
@@ -45,6 +49,16 @@ async function openConsensusIncidents(monitorId: number): Promise<any[]> {
 // failing check on a 5-minute monitor does not accumulate 5-10 consecutive
 // failures across every 1-minute consensus tick.
 const lastEvaluatedVoteMs = new Map<number, number>()
+
+// The check each consensus type runs, for the immediate re-check that
+// confirms a single-location failure ('performance' is the uptime check).
+const RECHECK: Record<string, { dispatch: (payload: { monitorId: number }) => Promise<unknown> }> = {
+  uptime: RunUptimeCheck,
+  performance: RunUptimeCheck,
+  ping: RunPingCheck,
+  tcp_port: RunTcpPortCheck,
+  health: RunHealthCheck,
+}
 
 /**
  * Runs every minute on the primary scheduler only (see app/Scheduler.ts).
@@ -147,6 +161,22 @@ export default new Job({
       const hasNewVote = newestVoteMs > prevVoteMs
       if (newestVoteMs > 0)
         lastEvaluatedVoteMs.set(monitor.id, newestVoteMs)
+
+      // One location cannot tell an outage from its own lost packet. With
+      // fewer than two regions reporting, a first failure is held (status,
+      // failure count and incidents untouched) and the monitor is re-checked
+      // at once; the next failing check confirms it. Only a new vote
+      // dispatches, so a slow re-check is not queued again every tick.
+      const deciding = votes[0]?.region || 'default'
+      const fromDeciding = recent.filter(r => (r.region || 'default') === deciding).map(r => String(r.status))
+      if (needsAnotherFailingCheck(next, prev, votes.length, fromDeciding, consensus.singleLocationConfirmations)) {
+        const recheck = RECHECK[monitor.type]
+        if (hasNewVote && recheck) {
+          await recheck.dispatch({ monitorId: monitor.id })
+          log.info(`[job] EvaluateMonitorConsensus: ${monitor.name} failed from ${deciding} only, re-checking before alerting`)
+        }
+        continue
+      }
 
       const currentFailures = monitor.consecutive_failures || 0
       const nextFailures = next === 'up'
