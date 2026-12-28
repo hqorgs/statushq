@@ -12,7 +12,7 @@
 -->
 <script server>
 import { formatDateTime } from '~/app/lib/display'
-import { resolveHealedTeamContext } from '~/app/lib/teamContext'
+import { resolveHealedTeamContext, scopeToTeam } from '~/app/lib/teamContext'
 import { authRequest } from '~/app/lib/authRequest'
 import { db } from '@stacksjs/database'
 import type { FluentChain } from '@stacksjs/database'
@@ -47,12 +47,16 @@ const IS_SUPER = !!(AUTH_USER && AUTH_USER.is_super_admin)
 const SWITCHABLE_TEAMS = TEAM_CTX.teams
 const SEE_ALL = IS_SUPER && !TEAM_CTX.activeTeamId
 const ACTIVE_TEAM_NAME = (TEAM_CTX.teams.find(t => t.id === TEAM_ID) || {}).name || ''
-const teamScope = <TRow>(qb: FluentChain<TRow>): FluentChain<TRow> => SEE_ALL ? qb : qb.where('team_id', '=', TEAM_ID)
+const teamScope = <TRow>(qb: FluentChain<TRow>): FluentChain<TRow> => scopeToTeam(qb, TEAM_ID, SEE_ALL)
 // Super-admins see incidents across every team's monitors.
 const NAV_ACTIVE = 'incidents'
 
 const query = (typeof __stxServeSearch !== 'undefined' && __stxServeSearch) ? new URLSearchParams(__stxServeSearch) : new URLSearchParams()
-const filterStatus = query.get('status') || ''
+// Only the four incident states filter; anything else in the URL shows all.
+const INCIDENT_STATES = ['investigating', 'identified', 'monitoring', 'resolved'] as const
+type IncidentState = typeof INCIDENT_STATES[number]
+const requestedStatus = query.get('status') || ''
+const filterStatus: IncidentState | '' = (INCIDENT_STATES as readonly string[]).includes(requestedStatus) ? requestedStatus as IncidentState : ''
 
 // Team scoping is done by first resolving this team's monitor ids, then
 // filtering incidents to them — the old cross-table JOIN is split into
