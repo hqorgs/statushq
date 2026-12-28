@@ -57,6 +57,65 @@ export function resolveThemeIds(cookies: Cookies): Record<DesktopScheme, string>
 
 const tint = (color: string, percent: number): string => `color-mix(in srgb, ${color} ${percent}%, transparent)`
 
+type Rgba = [number, number, number, number]
+
+/** A palette colour as channels: Display P3 or hex, as stx writes them. */
+function channels(color: string): Rgba {
+  const p3 = color.match(/^color\(display-p3 ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/)
+  if (p3)
+    return [Number(p3[1]), Number(p3[2]), Number(p3[3]), p3[4] ? Number(p3[4]) : 1]
+  const hex = color.match(/^#([0-9a-f]{6})([0-9a-f]{2})?$/i)
+  if (!hex)
+    throw new Error(`unreadable palette colour: ${color}`)
+  const at = (i: number) => Number.parseInt(hex[1]!.slice(i, i + 2), 16) / 255
+  return [at(0), at(2), at(4), hex[2] ? Number.parseInt(hex[2], 16) / 255 : 1]
+}
+
+/** `top` laid over the opaque `under`, at `alpha` times its own opacity. */
+function over(top: Rgba, under: Rgba, alpha = 1): Rgba {
+  const a = top[3] * alpha
+  return [top[0] * a + under[0] * (1 - a), top[1] * a + under[1] * (1 - a), top[2] * a + under[2] * (1 - a), 1]
+}
+
+function luminance([r, g, b]: Rgba): number {
+  const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  // The luminance row of the Display P3 (D65) to XYZ matrix.
+  return 0.2289746 * linear(r) + 0.6917385 * linear(g) + 0.0792869 * linear(b)
+}
+
+/** WCAG 2 contrast ratio of two opaque colours. */
+function contrastRatio(a: Rgba, b: Rgba): number {
+  const [x, y] = [luminance(a), luminance(b)]
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+
+/**
+ * Status text sits on its own soft tint: the up, degraded and down pills and
+ * the error flash, at 0.78rem. With the tint under it, Rex's status colour
+ * fell to 3.7:1 in some palettes, and in a few dark ones the bare red is only
+ * just 4.5:1 on a card. So the tint keeps its designed strength, and where the
+ * colour would not read on it, the colour is mixed toward the palette's own
+ * body text, two percent at a time, until it does, on the page and on a card.
+ * A little margin covers the browser mixing in sRGB where this mixes in P3.
+ */
+const PILL_CONTRAST = 4.6
+
+function mix(a: Rgba, b: Rgba, towardB: number): Rgba {
+  return [0, 1, 2].map(i => a[i]! * (1 - towardB) + b[i]! * towardB).concat(1) as Rgba
+}
+
+function legible(color: string, ink: string, bases: Rgba[], tintPercent: number): string {
+  const own = channels(color)
+  const body = channels(ink)
+  for (let percent = 0; percent <= 60; percent += 2) {
+    const fg = mix(own, body, percent / 100)
+    const reads = bases.every(base => contrastRatio(fg, base) >= PILL_CONTRAST && contrastRatio(fg, over(own, base, tintPercent / 100)) >= PILL_CONTRAST)
+    if (reads)
+      return percent === 0 ? color : `color-mix(in srgb, ${color} ${100 - percent}%, ${ink})`
+  }
+  return ink
+}
+
 /**
  * A palette mapped onto statushq's color tokens (config/css.ts `paletteCss()`).
  * Every dashboard rule reads its colors through these.
@@ -67,6 +126,8 @@ const tint = (color: string, percent: number): string => `color-mix(in srgb, ${c
  */
 export function themeTokens(p: RexDesktopPalette): Record<string, string> {
   const dark = p.appearance === 'dark'
+  const page = channels(p.terminalBackground)
+  const card = over(channels(p.surfaceRaised), page)
   return {
     'color-scheme': p.appearance,
     '--bg': p.terminalBackground,
@@ -81,11 +142,11 @@ export function themeTokens(p: RexDesktopPalette): Record<string, string> {
     '--accent-fg': p.accentOnSolid,
     '--accent-soft': tint(p.accentSolid, dark ? 14 : 9),
     // Up, degraded and down: the status colors every monitor, badge and chart uses.
-    '--success': p.success,
+    '--success': legible(p.success, p.content, [page, card], dark ? 14 : 12),
     '--success-soft': tint(p.success, dark ? 14 : 12),
-    '--amber': p.warning,
+    '--amber': legible(p.warning, p.content, [page, card], dark ? 13 : 12),
     '--amber-soft': tint(p.warning, dark ? 13 : 12),
-    '--danger': p.danger,
+    '--danger': legible(p.danger, p.content, [page, card], dark ? 12 : 9),
     '--danger-soft': tint(p.danger, dark ? 12 : 9),
   }
 }

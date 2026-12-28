@@ -109,3 +109,74 @@ describe('Rex theme catalog on the web dashboard (#78)', () => {
     expect(wrong).toEqual([])
   })
 })
+
+/**
+ * Up, degraded and down pills, and the error flash, are 0.78rem status text on
+ * the status colour's own soft tint. Checked here with its own colour maths,
+ * not webTheme's: P3 channels, `color-mix(in srgb, a N%, b)` mixed per channel,
+ * WCAG 2 luminance from the P3 matrix.
+ */
+type Rgba = [number, number, number, number]
+function color(value: string): Rgba {
+  const mixed = value.match(/^color-mix\(in srgb, (color\([^)]+\)) (\d+)%, (transparent|color\([^)]+\))\)$/)
+  if (mixed) {
+    const a = color(mixed[1]!)
+    const w = Number(mixed[2]) / 100
+    if (mixed[3] === 'transparent')
+      return [a[0], a[1], a[2], a[3] * w]
+    const b = color(mixed[3]!)
+    return [0, 1, 2].map(i => a[i]! * w + b[i]! * (1 - w)).concat(1) as Rgba
+  }
+  const p3 = value.match(/^color\(display-p3 ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/)
+  if (!p3)
+    throw new Error(`unreadable colour ${value}`)
+  return [Number(p3[1]), Number(p3[2]), Number(p3[3]), p3[4] ? Number(p3[4]) : 1]
+}
+const flat = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i]! * top[3] + under[i]! * (1 - top[3])).concat(1) as Rgba
+const lum = ([r, g, b]: Rgba) => [r, g, b].map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2289746, 0.6917385, 0.0792869][i]!, 0)
+const ratio = (a: Rgba, b: Rgba) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
+
+describe('status pills stay legible in every theme (#78)', () => {
+  test('up, degraded and down text reaches 4.5:1 on its pill, on the page and on a card', () => {
+    const misses: string[] = []
+    for (const scheme of ['light', 'dark'] as const) {
+      for (const { value } of themeOptions(scheme)) {
+        const t = themeTokens(paletteFor(scheme, value))
+        const page = color(t['--bg']!)
+        const card = flat(color(t['--surface']!), page)
+        for (const [ink, soft] of [['--success', '--success-soft'], ['--amber', '--amber-soft'], ['--danger', '--danger-soft']] as const) {
+          for (const [where, base] of [['page', page], ['card', card]] as const) {
+            const pill = flat(color(t[soft]!), base)
+            const r = ratio(flat(color(t[ink]!), pill), pill)
+            if (r < 4.5)
+              misses.push(`${value} ${ink} on its pill on the ${where}: ${r.toFixed(2)}`)
+          }
+        }
+      }
+    }
+    expect(misses).toEqual([])
+  })
+
+  test('a palette whose colours already read keeps them exactly', () => {
+    const p = paletteFor('dark', 'abyssal-trench')
+    const t = themeTokens(p)
+    expect(t['--success']).toBe(p.success)
+    expect(t['--amber']).toBe(p.warning)
+    expect(t['--success-soft']).toBe(`color-mix(in srgb, ${p.success} 14%, transparent)`)
+  })
+
+  test('a colour that would not read moves toward the body text, never past 40%', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      for (const { value } of themeOptions(scheme)) {
+        const t = themeTokens(paletteFor(scheme, value))
+        for (const ink of ['--success', '--amber', '--danger']) {
+          const nudge = t[ink]!.match(/^color-mix\(in srgb, .+ (\d+)%, (.+)\)$/)
+          if (!nudge)
+            continue
+          expect(Number(nudge[1])).toBeGreaterThanOrEqual(60)
+          expect(nudge[2]).toBe(paletteFor(scheme, value).content)
+        }
+      }
+    }
+  })
+})
