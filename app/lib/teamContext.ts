@@ -1,4 +1,5 @@
 import { resolveAuthenticatedTeamId, resolveAuthenticatedUser, resolveTeamContext } from '@stacksjs/auth'
+import type { FluentChain } from '@stacksjs/database'
 import { db } from '@stacksjs/database'
 import { log } from '@stacksjs/logging'
 
@@ -225,4 +226,18 @@ async function insertTeam(teamName: string, userId: number, email: string): Prom
     log.error(`[teamContext] failed to create team "${teamName}" for user#${userId}: ${err instanceof Error ? err.message : String(err)}`)
     return null
   }
+}
+
+/**
+ * Narrow a dashboard query to one team's rows, or leave it whole for the
+ * super-admin cross-team view. Every table a dashboard page scopes this way
+ * has a `team_id` column, but a generic row type hides its columns from the
+ * typed `where()`, so the query is checked against that one column here
+ * instead of each page casting on its own.
+ */
+export function scopeToTeam<TRow>(qb: FluentChain<TRow>, teamId: number, seeAll: boolean): FluentChain<TRow> {
+  if (seeAll)
+    return qb
+  const scoped = qb as unknown as FluentChain<{ team_id: number }>
+  return scoped.where('team_id', '=', teamId) as unknown as FluentChain<TRow>
 }
