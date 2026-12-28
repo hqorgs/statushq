@@ -38,7 +38,7 @@ const faqs = [
 ]
 
 const related = [
-  { title: 'Uptime monitoring', text: 'The crawl finds slow rot. 30-second uptime checks from six regions catch the sudden failures.', href: '/features/uptime-monitoring' },
+  { title: 'Uptime monitoring', text: 'The crawl finds slow rot. 30-second uptime checks catch the sudden failures.', href: '/features/uptime-monitoring' },
   { title: 'SSL monitoring', text: 'Mixed content is half the HTTPS story. Certificate expiry and chain problems are the other half.', href: '/features/ssl-monitoring' },
   { title: 'Incident management', text: 'Crawl findings become timeline incidents you can investigate, annotate, and resolve.', href: '/features/incident-management' },
 ]

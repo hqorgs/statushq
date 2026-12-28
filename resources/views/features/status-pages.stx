@@ -35,7 +35,7 @@ const faqs = [
 ]
 
 const related = [
-  { title: 'Uptime monitoring', text: 'The checks behind the page: 30-second Pro intervals from six regions, with full diagnostics on every failure.', href: '/features/uptime-monitoring' },
+  { title: 'Uptime monitoring', text: 'The checks behind the page: 30-second Pro intervals, with full diagnostics on every failure.', href: '/features/uptime-monitoring' },
   { title: 'Incident management', text: 'Failed checks open incidents automatically, and the timeline you build lands on this page.', href: '/features/incident-management' },
   { title: 'Notifications', text: 'Email, Slack, PagerDuty, and seven more channels tell your team before the status page tells your users.', href: '/features/notifications' },
 ]

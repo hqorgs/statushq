@@ -40,7 +40,7 @@ const faqs = [
 
 const related = [
   { title: 'Health checks', text: 'Your app exposes a health route that says ok, degraded, or down. We call it on a schedule and keep the history.', href: '/features/health-checks' },
-  { title: 'Uptime monitoring', text: 'Outside-in checks for everything that does have a URL, as often as every 30 seconds from six regions.', href: '/features/uptime-monitoring' },
+  { title: 'Uptime monitoring', text: 'Outside-in checks for everything that does have a URL, as often as every 30 seconds.', href: '/features/uptime-monitoring' },
   { title: 'Notifications', text: 'Missed check-ins route through email, Slack, PagerDuty, SMS, and six more channels.', href: '/features/notifications' },
 ]
 

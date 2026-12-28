@@ -35,7 +35,7 @@ const faqs = [
 ]
 
 const related = [
-  { title: 'Uptime monitoring', text: 'The fast outer loop: is the page responding at all, checked as often as every 30 seconds from six regions.', href: '/features/uptime-monitoring' },
+  { title: 'Uptime monitoring', text: 'The fast outer loop: is the page responding at all, checked as often as every 30 seconds.', href: '/features/uptime-monitoring' },
   { title: 'Broken link monitoring', text: 'Crawls your pages for links that lead nowhere, another failure a homepage status code never shows.', href: '/features/broken-links' },
   { title: 'Lighthouse monitoring', text: 'Scheduled Lighthouse audits for the visual and performance side of "the page is technically up".', href: '/features/lighthouse-monitoring' },
 ]
