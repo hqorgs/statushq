@@ -32,42 +32,41 @@ import {
   setNativeAppMenus,
   sourceLabel,
 } from '../desktop-sync'
-import { desktopTheme, selectedSidebarIconMode, selectedTheme, sidebarIconPath, sidebarIconStroke, sidebarIconFrameStyle, sidebarIconScreenStyle } from './appearance'
+import {
+  dressedDesktopTheme,
+  lookFromMessage,
+  onAppearanceChange,
+  resolveScheme,
+  selectedLook,
+  selectedSidebarPosition,
+  settleAppearanceMode,
+  sidebarIconFrameStyle,
+  sidebarIconPath,
+  sidebarIconScreenStyle,
+  sidebarIconStroke,
+} from './appearance'
 
-const scheme = state(desktopScheme())
+const systemScheme = state(desktopScheme())
 const commandHeld = state(false)
-const lightThemeId = state(selectedTheme('light'))
-const darkThemeId = state(selectedTheme('dark'))
-const iconMode = state(selectedSidebarIconMode())
-const theme = derived(() => {
-  const s = scheme()
-  return desktopTheme(s, s === 'dark' ? darkThemeId() : lightThemeId())
+const look = state(selectedLook())
+const sidebarPosition = state(selectedSidebarPosition())
+const scheme = derived(() => resolveScheme(look().appearanceMode, systemScheme()))
+const activeThemeId = derived(() => look()[scheme()])
+const iconMode = derived(() => look().iconMode)
+const showShortcutHints = derived(() => {
+  const mode = look().shortcutHintMode
+  if (mode === 'always')
+    return true
+  if (mode === 'never')
+    return false
+  return commandHeld()
 })
+const sidebarItemClass = derived(() => (look().compactSidebar ? 'h-[28px]' : 'h-[34px]'))
+const theme = derived(() => dressedDesktopTheme(scheme(), activeThemeId(), look().tintWindow))
 
 type Section = 'overview' | 'monitors' | 'incidents' | 'quotas' | 'settings'
 
-interface SectionTheme {
-  canvasFrom: string
-  canvasVia: string
-  canvasTo: string
-  accent: string
-  badgeText: string
-}
-
-const SECTION_THEMES: Record<Section, SectionTheme> = {
-  overview: { canvasFrom: '#047857', canvasVia: '#064e3b', canvasTo: '#02261d', accent: '#059669', badgeText: '#064e3b' },
-  monitors: { canvasFrom: '#0e7490', canvasVia: '#155e75', canvasTo: '#082f49', accent: '#0891b2', badgeText: '#155e75' },
-  incidents: { canvasFrom: '#be123c', canvasVia: '#881337', canvasTo: '#3b0718', accent: '#e11d48', badgeText: '#881337' },
-  quotas: { canvasFrom: '#4338ca', canvasVia: '#312e81', canvasTo: '#171447', accent: '#4f46e5', badgeText: '#312e81' },
-  settings: { canvasFrom: '#b45309', canvasVia: '#78350f', canvasTo: '#381706', accent: '#d97706', badgeText: '#78350f' },
-}
-
 const activeSection = state<Section>('overview')
-const activeTheme = derived(() => SECTION_THEMES[activeSection()])
-const rootCanvasStyle = derived(() => {
-  const t = activeTheme()
-  return `gradient-direction: to-br; gradient-from: ${t.canvasFrom}; gradient-via: ${t.canvasVia}; gradient-to: ${t.canvasTo}`
-})
 const profile = state<StatusProfile | null>(activeProfile())
 const profiles = state<StatusProfile[]>(loadProfiles().profiles)
 const loading = state(false)
@@ -88,6 +87,7 @@ const summary = state<StatusSummary>({
 
 const monitorFilter = state<'all' | 'up' | 'degraded' | 'down'>('all')
 const monitorSearch = state('')
+const monitorSearchFocused = state(false)
 const selectedMonitorId = state<string | null>(null)
 const selectedMonitor = derived<StatusMonitor | null>(() => {
   const id = selectedMonitorId()
@@ -96,6 +96,36 @@ const selectedMonitor = derived<StatusMonitor | null>(() => {
   return monitors().find(m => m.id === id) ?? null
 })
 const incidentFilter = state<'all' | 'open' | 'resolved'>('all')
+const selectedIncidentId = state<string | null>(null)
+const selectedIncident = derived<StatusIncident | null>(() => {
+  const id = selectedIncidentId()
+  if (!id)
+    return null
+  return incidents().find(inc => inc.id === id) ?? null
+})
+
+function isIncidentResolved(status: string): boolean {
+  const st = String(status || '').toLowerCase()
+  return st === 'resolved' || st === 'closed'
+}
+
+function monitorStatusBadgeBg(status: string): Record<string, unknown> {
+  const st = String(status || '').toLowerCase()
+  if (st === 'down')
+    return theme().dangerTint
+  if (st === 'degraded')
+    return theme().warnTint
+  return theme().goodTint
+}
+
+function monitorStatusText(status: string): Record<string, unknown> {
+  const st = String(status || '').toLowerCase()
+  if (st === 'down')
+    return theme().alert
+  if (st === 'degraded')
+    return theme().warn
+  return theme().good
+}
 
 const formUrl = state(profile()?.url || DEFAULT_STATUS_URL)
 const formKey = state('')
@@ -287,6 +317,7 @@ function clearWorkspaceData(): void {
   fetchedAt.set('')
   errorText.set('')
   selectedMonitorId.set(null)
+  selectedIncidentId.set(null)
   summary.set({
     total: 0,
     up: 0,
@@ -373,8 +404,10 @@ async function syncAndRefresh(forceRescan = false): Promise<void> {
   const nextActive = activeProfile()
   const changed = nextActive?.id !== profile()?.id
   profile.set(nextActive)
-  if (changed)
+  if (changed) {
     selectedMonitorId.set(null)
+    selectedIncidentId.set(null)
+  }
   resetAutoRefreshTimer()
   if (nextActive)
     await refresh()
@@ -400,6 +433,7 @@ function chooseProfile(id: string): void {
   profile.set(picked)
   profiles.set(loadProfiles().profiles)
   selectedMonitorId.set(null)
+  selectedIncidentId.set(null)
   switcherOpen.set(false)
   projectSearch.set('')
   void refresh()
@@ -479,6 +513,10 @@ onMount(() => {
       ],
     },
   ])
+  void settleAppearanceMode().then((appearanceMode) => {
+    if (appearanceMode)
+      look.set({ ...look(), appearanceMode })
+  })
   void getDesktopUpdateStatus().then((st) => {
     hasPendingUpdate.set(Boolean(st.selfUpdating && (st.state === 'available' || st.state === 'installed')))
   })
@@ -494,6 +532,27 @@ onMount(() => {
       toggleSwitcher()
     else if (id === 'open-web')
       openExternalUrl(profileDashboardUrl())
+    else if (id === 'find' || id === 'search') {
+      switcherOpen.set(false)
+      activeSection.set('monitors')
+      monitorSearchFocused.set(false)
+      nextTick(() => monitorSearchFocused.set(true))
+    }
+    else if (id === 'escape') {
+      if (switcherOpen()) {
+        switcherOpen.set(false)
+        projectSearch.set('')
+      }
+      else if (selectedMonitorId()) {
+        selectedMonitorId.set(null)
+      }
+      else if (selectedIncidentId()) {
+        selectedIncidentId.set(null)
+      }
+      else if (monitorSearch()) {
+        monitorSearch.set('')
+      }
+    }
     else if (id === 'nav-overview') {
       switcherOpen.set(false)
       activeSection.set('overview')
@@ -512,25 +571,29 @@ onMount(() => {
     }
   })
   const stopModifiers = onDesktopCommandKey(held => commandHeld.set(held))
-  const stopScheme = onDesktopScheme((next) => {
-    scheme.set(next)
-    lightThemeId.set(selectedTheme('light'))
-    darkThemeId.set(selectedTheme('dark'))
+  const stopScheme = onDesktopScheme(next => systemScheme.set(next))
+  const stopAppearance = onAppearanceChange(() => {
+    look.set(selectedLook())
+    sidebarPosition.set(selectedSidebarPosition())
   })
   const stopMessages = onDesktopMessage((msg) => {
-    if (msg.type === 'statushq:theme') {
-      lightThemeId.set(selectedTheme('light'))
-      darkThemeId.set(selectedTheme('dark'))
-      iconMode.set(selectedSidebarIconMode())
-    }
+    const lookChange = lookFromMessage(msg)
+    if (lookChange)
+      look.set({ ...look(), ...lookChange })
+    else if (msg.type === 'statushq:theme')
+      look.set(selectedLook())
+    if (msg.type === 'statushq:theme')
+      sidebarPosition.set(selectedSidebarPosition())
     if (msg.type === 'hq:sync') {
       const store = loadProfiles()
       profiles.set(store.profiles)
       const nextActive = activeProfile()
       const changed = nextActive?.id !== profile()?.id
       profile.set(nextActive)
-      if (changed)
+      if (changed) {
         selectedMonitorId.set(null)
+        selectedIncidentId.set(null)
+      }
       resetAutoRefreshTimer()
       if (nextActive)
         void refresh()
@@ -543,6 +606,7 @@ onMount(() => {
     stopPolling()
     stopModifiers()
     stopScheme()
+    stopAppearance()
     stopUpdates()
     stopCommands()
     stopMessages()
@@ -554,13 +618,15 @@ onMount(() => {
 </script>
 
 <DesktopWindow testID="statushq-main">
-  <DesktopLayout :style="dashboardShellStyle()">
-    <DesktopSidebar class="w-[220px] justify-between pt-[46px] pb-[14px] px-[12px]">
+  <DesktopLayout :class="sidebarPosition() === 'right' ? 'flex-row-reverse' : 'flex-row'" :style="dashboardShellStyle()">
+    <DesktopSidebar testID="sidebar" class="w-[220px] justify-between pt-[46px] pb-[14px] px-[12px]">
       <View class="flex-col">
         <!-- Top-Left Switcher -->
         <View class="flex-col mb-[10px]">
           <Pressable
             testID="project-switcher"
+            accessibilityRole="button"
+            :accessibilityLabel="profile() ? ('Switch project, current ' + profileName()) : 'Connect Project'"
             class="flex-row items-center gap-[8px] h-[36px] px-[10px] rounded-[10px] border"
             :style="theme().card"
             @click="toggleSwitcher()"
@@ -569,7 +635,7 @@ onMount(() => {
               <Icon symbol="folder.fill" class="w-[11px] h-[11px]" :style="theme().link" />
             </View>
             <Text class="flex-1 text-[12px] font-semibold" :style="theme().text" :numberOfLines="1" :text="profile() ? profileName() : 'Connect Project'" />
-            <Text :if="commandHeld()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘K'" />
+            <Text :if="showShortcutHints()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘K'" />
             <Icon :symbol="switcherOpen() ? 'chevron.up' : 'chevron.up.chevron.down'" class="w-[10px] h-[10px]" :style="theme().caption" />
           </Pressable>
 
@@ -627,19 +693,22 @@ onMount(() => {
         </View>
         <DesktopSidebarItem
           testID="nav-overview"
-          class="h-[34px]"
+          accessibilityRole="button"
+          accessibilityLabel="Overview"
+          :accessibilityState="{ selected: activeSection() === 'overview' }"
+          :class="sidebarItemClass()"
           :style="activeSection() === 'overview' ? theme().selection : theme().plain"
           @click="switcherOpen.set(false); activeSection.set('overview')"
         >
-          <View class="items-center justify-center shrink-0 h-[18px] w-[22px] rounded-[5px]" :style="sidebarIconFrameStyle(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'overview')">
-  <View class="items-center justify-center h-[14px] w-[18px] rounded-[3px]" :style="sidebarIconScreenStyle(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'overview')">
+          <View class="items-center justify-center shrink-0 h-[18px] w-[22px] rounded-[5px]" :style="sidebarIconFrameStyle(scheme(), activeThemeId(), iconMode(), activeSection() === 'overview')">
+  <View class="items-center justify-center h-[14px] w-[18px] rounded-[3px]" :style="sidebarIconScreenStyle(scheme(), activeThemeId(), iconMode(), activeSection() === 'overview')">
     <svg testID="sidebar-icon-overview" viewBox="8 5 24 24" class="h-[11px] w-[11px]">
-      <path :d="sidebarIconPath('overview')" fill="none" :stroke="sidebarIconStroke(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'overview')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path :d="sidebarIconPath('overview')" fill="none" :stroke="sidebarIconStroke(scheme(), activeThemeId(), iconMode(), activeSection() === 'overview')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   </View>
 </View>
           <DesktopSidebarLabel :style="activeSection() === 'overview' ? theme().text : theme().sidebarText" :text="'Overview'" />
-          <Text :if="commandHeld()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘1'" />
+          <Text :if="showShortcutHints()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘1'" />
         </DesktopSidebarItem>
 
         <View class="h-[1px] my-[10px] mx-[4px]" :style="theme().track" />
@@ -647,59 +716,68 @@ onMount(() => {
         <DesktopSidebarList>
           <DesktopSidebarItem
             testID="nav-monitors"
-            class="h-[34px]"
+            accessibilityRole="button"
+            :accessibilityLabel="summary().total > 0 ? ('Monitors, ' + summary().total) : 'Monitors'"
+            :accessibilityState="{ selected: activeSection() === 'monitors' }"
+            :class="sidebarItemClass()"
             :style="activeSection() === 'monitors' ? theme().selection : theme().plain"
             @click="switcherOpen.set(false); activeSection.set('monitors')"
           >
-            <View class="items-center justify-center shrink-0 h-[18px] w-[22px] rounded-[5px]" :style="sidebarIconFrameStyle(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'monitors')">
-  <View class="items-center justify-center h-[14px] w-[18px] rounded-[3px]" :style="sidebarIconScreenStyle(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'monitors')">
+            <View class="items-center justify-center shrink-0 h-[18px] w-[22px] rounded-[5px]" :style="sidebarIconFrameStyle(scheme(), activeThemeId(), iconMode(), activeSection() === 'monitors')">
+  <View class="items-center justify-center h-[14px] w-[18px] rounded-[3px]" :style="sidebarIconScreenStyle(scheme(), activeThemeId(), iconMode(), activeSection() === 'monitors')">
     <svg testID="sidebar-icon-monitors" viewBox="8 5 24 24" class="h-[11px] w-[11px]">
-      <path :d="sidebarIconPath('monitors')" fill="none" :stroke="sidebarIconStroke(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'monitors')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path :d="sidebarIconPath('monitors')" fill="none" :stroke="sidebarIconStroke(scheme(), activeThemeId(), iconMode(), activeSection() === 'monitors')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   </View>
 </View>
             <DesktopSidebarLabel :style="activeSection() === 'monitors' ? theme().text : theme().sidebarText" :text="'Monitors'" />
-            <View :if="summary().total > 0" class="min-w-[20px] h-[18px] px-[6px] rounded-full items-center justify-center" :style="theme().primary">
+            <View :if="summary().total > 0 && !showShortcutHints()" class="min-w-[20px] h-[18px] px-[6px] rounded-full items-center justify-center" :style="theme().primary">
               <Text class="text-[10px] font-bold text-center" :style="theme().onPrimary" :text="formatCount(summary().total)" />
             </View>
-            <Text :if="commandHeld() && (summary().total === 0)" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘2'" />
+            <Text :if="showShortcutHints()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘2'" />
           </DesktopSidebarItem>
 
           <DesktopSidebarItem
             testID="nav-incidents"
-            class="h-[34px]"
+            accessibilityRole="button"
+            :accessibilityLabel="summary().openIncidents > 0 ? ('Incidents, ' + summary().openIncidents + ' open') : 'Incidents'"
+            :accessibilityState="{ selected: activeSection() === 'incidents' }"
+            :class="sidebarItemClass()"
             :style="activeSection() === 'incidents' ? theme().selection : theme().plain"
             @click="switcherOpen.set(false); activeSection.set('incidents')"
           >
-            <View class="items-center justify-center shrink-0 h-[18px] w-[22px] rounded-[5px]" :style="sidebarIconFrameStyle(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'incidents')">
-  <View class="items-center justify-center h-[14px] w-[18px] rounded-[3px]" :style="sidebarIconScreenStyle(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'incidents')">
+            <View class="items-center justify-center shrink-0 h-[18px] w-[22px] rounded-[5px]" :style="sidebarIconFrameStyle(scheme(), activeThemeId(), iconMode(), activeSection() === 'incidents')">
+  <View class="items-center justify-center h-[14px] w-[18px] rounded-[3px]" :style="sidebarIconScreenStyle(scheme(), activeThemeId(), iconMode(), activeSection() === 'incidents')">
     <svg testID="sidebar-icon-incidents" viewBox="8 5 24 24" class="h-[11px] w-[11px]">
-      <path :d="sidebarIconPath('incidents')" fill="none" :stroke="sidebarIconStroke(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'incidents')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path :d="sidebarIconPath('incidents')" fill="none" :stroke="sidebarIconStroke(scheme(), activeThemeId(), iconMode(), activeSection() === 'incidents')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   </View>
 </View>
             <DesktopSidebarLabel :style="activeSection() === 'incidents' ? theme().text : theme().sidebarText" :text="'Incidents'" />
-            <View :if="summary().openIncidents > 0" class="min-w-[20px] h-[18px] px-[6px] rounded-full items-center justify-center" :style="theme().primary">
+            <View :if="summary().openIncidents > 0 && !showShortcutHints()" class="min-w-[20px] h-[18px] px-[6px] rounded-full items-center justify-center" :style="theme().primary">
               <Text class="text-[10px] font-bold text-center" :style="theme().onPrimary" :text="formatCount(summary().openIncidents)" />
             </View>
-            <Text :if="commandHeld() && (summary().openIncidents === 0)" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘3'" />
+            <Text :if="showShortcutHints()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘3'" />
           </DesktopSidebarItem>
 
           <DesktopSidebarItem
             testID="nav-quotas"
-            class="h-[34px]"
+            accessibilityRole="button"
+            accessibilityLabel="Quotas"
+            :accessibilityState="{ selected: activeSection() === 'quotas' }"
+            :class="sidebarItemClass()"
             :style="activeSection() === 'quotas' ? theme().selection : theme().plain"
             @click="switcherOpen.set(false); activeSection.set('quotas')"
           >
-            <View class="items-center justify-center shrink-0 h-[18px] w-[22px] rounded-[5px]" :style="sidebarIconFrameStyle(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'quotas')">
-  <View class="items-center justify-center h-[14px] w-[18px] rounded-[3px]" :style="sidebarIconScreenStyle(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'quotas')">
+            <View class="items-center justify-center shrink-0 h-[18px] w-[22px] rounded-[5px]" :style="sidebarIconFrameStyle(scheme(), activeThemeId(), iconMode(), activeSection() === 'quotas')">
+  <View class="items-center justify-center h-[14px] w-[18px] rounded-[3px]" :style="sidebarIconScreenStyle(scheme(), activeThemeId(), iconMode(), activeSection() === 'quotas')">
     <svg testID="sidebar-icon-quotas" viewBox="8 5 24 24" class="h-[11px] w-[11px]">
-      <path :d="sidebarIconPath('quotas')" fill="none" :stroke="sidebarIconStroke(scheme(), (scheme() === 'dark' ? darkThemeId() : lightThemeId()), iconMode(), activeSection() === 'quotas')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path :d="sidebarIconPath('quotas')" fill="none" :stroke="sidebarIconStroke(scheme(), activeThemeId(), iconMode(), activeSection() === 'quotas')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   </View>
 </View>
             <DesktopSidebarLabel :style="activeSection() === 'quotas' ? theme().text : theme().sidebarText" :text="'Quotas'" />
-            <Text :if="commandHeld()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘4'" />
+            <Text :if="showShortcutHints()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘4'" />
           </DesktopSidebarItem>
         </DesktopSidebarList>
       </View>
@@ -707,6 +785,10 @@ onMount(() => {
       <!-- Sidebar Footer -->
       <View class="flex-col gap-[8px]">
         <DesktopSidebarItem
+          testID="nav-settings"
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+          :accessibilityState="{ selected: activeSection() === 'settings' }"
           class="h-[32px]"
           :style="activeSection() === 'settings' ? theme().selection : theme().plain"
           @click="openSettings(hasPendingUpdate() ? 'general' : 'workspaces')"
@@ -716,7 +798,7 @@ onMount(() => {
           </View>
           <DesktopSidebarLabel :style="theme().sidebarText" :text="'Settings'" />
           <View :if="hasPendingUpdate()" class="w-[7px] h-[7px] rounded-full" :style="theme().dotWarning" />
-          <Text :if="commandHeld()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘,'" />
+          <Text :if="showShortcutHints()" class="text-[10px] font-medium" :style="theme().caption" :text="'⌘,'" />
         </DesktopSidebarItem>
 
         <View class="h-[1px] mx-[4px]" :style="theme().track" />
@@ -1017,88 +1099,92 @@ onMount(() => {
       </View>
       <View class="flex-row items-center gap-[8px]">
         <Text :if="fetchedAt()" class="text-[11px]" :style="theme().secondary" :text="'Synced ' + fetchedAt()" />
-        <Pressable :if="profile()" class="flex-row items-center justify-center gap-[6px] h-[28px] px-[12px] rounded-[8px] border" :style="theme().line" @click="refresh()">
-          <Icon symbol="arrow.clockwise" class="w-[12px] h-[12px]" :style="'color: ' + activeTheme().accent" />
+        <Pressable :if="profile()" accessibilityRole="button" accessibilityLabel="Refresh telemetry" class="flex-row items-center justify-center gap-[6px] h-[28px] px-[12px] rounded-[8px] border" :style="theme().button" @click="refresh()">
+          <Icon symbol="arrow.clockwise" class="w-[12px] h-[12px]" :style="theme().link" />
           <Text class="text-[12px] font-medium text-center" :style="theme().text" :text="loading() ? 'Syncing...' : 'Refresh'" />
         </Pressable>
       </View>
     </View>
 
-    <!-- MONITORS SECTION (Ocean Cyan Accent — Master-Detail) -->
+    <!-- MONITORS SECTION (Master-Detail) -->
     <View :if="activeSection() === 'monitors'" class="flex-1 flex-col min-h-0">
       <View class="px-[20px] py-[12px] flex-row items-center justify-between gap-[12px] border-b shrink-0" :style="theme().line">
         <View class="flex-row items-center gap-[6px]">
-          <Pressable class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="monitorFilter() === 'all' ? theme().primary : theme().button" @click="monitorFilter.set('all')">
+          <Pressable testID="monitor-filter-all" accessibilityRole="button" :accessibilityState="{ selected: monitorFilter() === 'all' }" class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="monitorFilter() === 'all' ? theme().primary : theme().button" @click="monitorFilter.set('all')">
             <Text class="text-[12px] font-semibold text-center" :style="monitorFilter() === 'all' ? theme().onPrimary : theme().text" :text="'All (' + summary().total + ')'" />
           </Pressable>
-          <Pressable class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="monitorFilter() === 'up' ? theme().primary : theme().button" @click="monitorFilter.set('up')">
+          <Pressable testID="monitor-filter-up" accessibilityRole="button" :accessibilityState="{ selected: monitorFilter() === 'up' }" class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="monitorFilter() === 'up' ? theme().primary : theme().button" @click="monitorFilter.set('up')">
             <Text class="text-[12px] font-semibold text-center" :style="monitorFilter() === 'up' ? theme().onPrimary : theme().text" :text="'Up (' + summary().up + ')'" />
           </Pressable>
-          <Pressable class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="monitorFilter() === 'degraded' ? theme().primary : theme().button" @click="monitorFilter.set('degraded')">
+          <Pressable testID="monitor-filter-degraded" accessibilityRole="button" :accessibilityState="{ selected: monitorFilter() === 'degraded' }" class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="monitorFilter() === 'degraded' ? theme().primary : theme().button" @click="monitorFilter.set('degraded')">
             <Text class="text-[12px] font-semibold text-center" :style="monitorFilter() === 'degraded' ? theme().onPrimary : theme().text" :text="'Degraded'" />
           </Pressable>
-          <Pressable class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="monitorFilter() === 'down' ? theme().primary : theme().button" @click="monitorFilter.set('down')">
+          <Pressable testID="monitor-filter-down" accessibilityRole="button" :accessibilityState="{ selected: monitorFilter() === 'down' }" class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="monitorFilter() === 'down' ? theme().primary : theme().button" @click="monitorFilter.set('down')">
             <Text class="text-[12px] font-semibold text-center" :style="monitorFilter() === 'down' ? theme().onPrimary : theme().text" :text="'Down (' + summary().down + ')'" />
           </Pressable>
         </View>
-        <View class="flex-row items-center gap-[6px] w-[256px] h-[30px] px-[10px] rounded-[8px] border" :style="theme().card">
+        <View class="flex-row items-center gap-[6px] w-[256px] h-[30px] px-[10px] rounded-[8px] border" :style="theme().field">
           <Icon symbol="magnifyingglass" class="w-[12px] h-[12px]" :style="theme().secondary" />
-          <TextInput class="flex-1 h-[20px] text-[12px]" :bordered="false" placeholder="Search monitor or URL..." :value="monitorSearch()" @input="monitorSearch.set(readEventText($event))" />
-          <Pressable :if="monitorSearch().length > 0" class="w-[16px] h-[16px] rounded-full items-center justify-center" style="background-color: #80808028" @click="monitorSearch.set('')">
+          <TextInput testID="monitor-search-input" accessibilityLabel="Search monitors or hostnames" class="flex-1 h-[20px] text-[12px]" :style="theme().text" :bordered="false" :autoFocus="monitorSearchFocused()" placeholder="Search monitor or URL..." :value="monitorSearch()" @input="monitorSearch.set(readEventText($event))" />
+          <Pressable :if="monitorSearch().length > 0" testID="monitor-search-clear" accessibilityRole="button" accessibilityLabel="Clear monitor search" class="w-[16px] h-[16px] rounded-full items-center justify-center" :style="theme().button" @click="monitorSearch.set('')">
             <Icon symbol="xmark" class="w-[8px] h-[8px]" :style="theme().secondary" />
           </Pressable>
         </View>
       </View>
 
       <View class="flex-1 flex-row min-h-0">
-        <ScrollView class="flex-1">
+        <ScrollView class="flex-1 min-w-0">
           <View class="flex-col p-[12px] gap-[4px]">
             <View :if="filteredMonitors().length === 0" class="items-center justify-center py-[48px] gap-[6px]">
-              <Icon symbol="waveform.path.ecg" class="w-[28px] h-[28px]" style="color: #0891b2" />
+              <Icon symbol="waveform.path.ecg" class="w-[28px] h-[28px]" :style="theme().link" />
               <Text class="text-[14px] font-semibold text-center" :style="theme().text" :text="profile() ? 'No matching monitors' : 'Connect StatusHQ in Settings'" />
             </View>
             <Pressable
               :for="m in filteredMonitors()"
               :key="m.id"
+              :testID="'monitor-row-' + m.id"
+              accessibilityRole="button"
+              :accessibilityLabel="m.name + ', ' + m.status + ', ' + m.url"
+              :accessibilityState="{ selected: selectedMonitor()?.id === m.id }"
               class="flex-row items-center justify-between px-[12px] py-[10px] rounded-[10px]"
-              :style="selectedMonitor()?.id === m.id ? 'background-color: #0891b21c' : 'background-color: transparent'"
+              :style="selectedMonitor()?.id === m.id ? theme().selection : theme().plain"
               @click="selectedMonitorId.set(m.id)"
             >
               <View class="flex-row items-center gap-[10px] flex-1 min-w-0 pr-[12px]">
-                <View class="w-[8px] h-[8px] rounded-full shrink-0" :style="m.status === 'up' ? 'background-color: #059669' : (m.status === 'degraded' ? 'background-color: #d97706' : 'background-color: #dc2626')" />
+                <View class="w-[8px] h-[8px] rounded-full shrink-0" :style="m.status === 'up' ? theme().dotSuccess : (m.status === 'degraded' ? theme().dotWarning : theme().dotDanger)" />
                 <View class="flex-col flex-1 min-w-0 gap-[2px]">
                   <Text class="text-[13px] font-semibold" :style="theme().text" :numberOfLines="1" :text="m.name" />
                   <Text class="text-[11px]" :style="theme().secondary" :numberOfLines="1" :text="m.url" />
                 </View>
               </View>
               <View class="flex-col items-end shrink-0 gap-[2px]">
-                <Text class="text-[12px] font-bold" style="color: #0891b2" :text="m.uptimePercent != null ? (m.uptimePercent.toFixed(2) + '%') : m.status" />
+                <Text class="text-[12px] font-bold" :style="monitorStatusText(m.rawStatus || m.status)" :text="m.uptimePercent != null ? (m.uptimePercent.toFixed(2) + '%') : m.status" />
                 <Text class="text-[10px]" :style="theme().secondary" :text="m.lastResponseMs != null ? (Math.round(m.lastResponseMs) + ' ms') : ''" />
               </View>
             </Pressable>
           </View>
         </ScrollView>
 
-        <View class="w-[360px] shrink-0 flex-col border-l p-[18px] gap-[12px]" :style="theme().card">
+        <View class="w-[340px] shrink-0 flex-col border-l p-[18px] gap-[12px]" :style="theme().card">
           <View :if="!selectedMonitor()" class="flex-1 items-center justify-center gap-[8px]">
             <Icon symbol="waveform.path.ecg" class="w-[26px] h-[26px]" :style="theme().secondary" />
             <Text class="text-[13px] font-semibold text-center" :style="theme().text" :text="'Select a monitor to inspect'" />
           </View>
-          <View :if="selectedMonitor()" class="flex-col gap-[12px]">
+          <View :if="selectedMonitor()" testID="monitor-detail-panel" class="flex-col gap-[12px] min-w-0">
             <View class="flex-row items-center justify-between">
-              <View class="h-[22px] px-[9px] rounded-full items-center justify-center" style="background-color: #0891b21e">
-                <Text class="text-[11px] font-bold text-center" style="color: #0891b2" :text="selStatus()" />
+              <View class="h-[22px] px-[9px] rounded-full items-center justify-center border" :style="monitorStatusBadgeBg(selectedMonitor()?.rawStatus || selectedMonitor()?.status || 'up')">
+                <Text class="text-[11px] font-bold text-center" :style="monitorStatusText(selectedMonitor()?.rawStatus || selectedMonitor()?.status || 'up')" :text="selStatus()" />
               </View>
-              <Pressable accessibilityLabel="Close monitor details" tooltip="Close monitor details" @click="selectedMonitorId.set(null)">
+              <Pressable testID="monitor-detail-close" accessibilityRole="button" accessibilityLabel="Close monitor details" tooltip="Close monitor details" @click="selectedMonitorId.set(null)">
                 <Icon symbol="xmark" class="w-[12px] h-[12px]" :style="theme().secondary" />
               </Pressable>
             </View>
-            <Text class="text-[16px] font-bold" :style="theme().text" :text="selName()" />
-            <Text class="text-[12px]" :style="theme().secondary" :text="selUrl()" />
+            <Text class="text-[16px] font-bold" :style="theme().text" :numberOfLines="2" :text="selName()" />
+            <Text class="text-[12px]" :style="theme().secondary" :numberOfLines="2" :text="selUrl()" />
             <View class="flex-row gap-[8px]">
               <View class="flex-1 p-[10px] rounded-[10px] border" :style="theme().card">
                 <Text class="text-[10px]" :style="theme().secondary" :text="'UPTIME'" />
-                <Text class="text-[16px] font-bold pt-[2px]" style="color: #0891b2" :text="selUptime()" />
+                <Text class="text-[16px] font-bold pt-[2px]" :style="theme().link" :text="selUptime()" />
               </View>
               <View class="flex-1 p-[10px] rounded-[10px] border" :style="theme().card">
                 <Text class="text-[10px]" :style="theme().secondary" :text="'AVG LATENCY'" />
@@ -1109,45 +1195,93 @@ onMount(() => {
               <Text class="text-[10px]" :style="theme().secondary" :text="'LAST CHECK'" />
               <Text class="text-[13px] font-semibold pt-[2px]" :style="theme().text" :text="selLastMs()" />
             </View>
-            <Pressable class="h-[34px] rounded-[8px] items-center justify-center" style="background-color: #0891b2" @click="openExternalUrl(selUrl())">
-              <Text class="text-[12px] font-semibold text-center" style="color: #ffffff" :text="'Open Endpoint in Browser'" />
+            <Pressable accessibilityRole="button" accessibilityLabel="Open endpoint in browser" class="h-[34px] rounded-[8px] items-center justify-center" :style="theme().primary" @click="openExternalUrl(selUrl())">
+              <Text class="text-[12px] font-semibold text-center" :style="theme().onPrimary" :text="'Open Endpoint in Browser'" />
             </Pressable>
           </View>
         </View>
       </View>
     </View>
 
-    <!-- INCIDENTS SECTION (Crimson Rose Accent) -->
-    <ScrollView :if="activeSection() === 'incidents'" class="flex-1">
-      <View class="flex-col gap-[14px] p-[24px]">
-        <View class="flex-row items-center gap-[6px]">
-          <Pressable class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="incidentFilter() === 'all' ? theme().primary : theme().button" @click="incidentFilter.set('all')">
-            <Text class="text-[12px] font-semibold text-center" :style="incidentFilter() === 'all' ? theme().onPrimary : theme().text" :text="'All (' + incidents().length + ')'" />
-          </Pressable>
-          <Pressable class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="incidentFilter() === 'open' ? theme().primary : theme().button" @click="incidentFilter.set('open')">
-            <Text class="text-[12px] font-semibold text-center" :style="incidentFilter() === 'open' ? theme().onPrimary : theme().text" :text="'Open (' + summary().openIncidents + ')'" />
-          </Pressable>
-          <Pressable class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="incidentFilter() === 'resolved' ? theme().primary : theme().button" @click="incidentFilter.set('resolved')">
-            <Text class="text-[12px] font-semibold text-center" :style="incidentFilter() === 'resolved' ? theme().onPrimary : theme().text" :text="'Resolved'" />
-          </Pressable>
-        </View>
+    <!-- INCIDENTS SECTION (Master-Detail) -->
+    <View :if="activeSection() === 'incidents'" class="flex-1 flex-col min-h-0">
+      <View class="px-[20px] py-[12px] flex-row items-center gap-[6px] border-b shrink-0" :style="theme().line">
+        <Pressable testID="incident-filter-all" accessibilityRole="button" :accessibilityState="{ selected: incidentFilter() === 'all' }" class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="incidentFilter() === 'all' ? theme().primary : theme().button" @click="incidentFilter.set('all')">
+          <Text class="text-[12px] font-semibold text-center" :style="incidentFilter() === 'all' ? theme().onPrimary : theme().text" :text="'All (' + incidents().length + ')'" />
+        </Pressable>
+        <Pressable testID="incident-filter-open" accessibilityRole="button" :accessibilityState="{ selected: incidentFilter() === 'open' }" class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="incidentFilter() === 'open' ? theme().primary : theme().button" @click="incidentFilter.set('open')">
+          <Text class="text-[12px] font-semibold text-center" :style="incidentFilter() === 'open' ? theme().onPrimary : theme().text" :text="'Open (' + summary().openIncidents + ')'" />
+        </Pressable>
+        <Pressable testID="incident-filter-resolved" accessibilityRole="button" :accessibilityState="{ selected: incidentFilter() === 'resolved' }" class="px-[12px] h-[28px] rounded-full items-center justify-center border" :style="incidentFilter() === 'resolved' ? theme().primary : theme().button" @click="incidentFilter.set('resolved')">
+          <Text class="text-[12px] font-semibold text-center" :style="incidentFilter() === 'resolved' ? theme().onPrimary : theme().text" :text="'Resolved'" />
+        </Pressable>
+      </View>
 
-        <View class="flex-col gap-[8px] p-[18px] rounded-[12px] border" :style="theme().card">
-          <Text :if="filteredIncidents().length === 0" class="text-[13px]" :style="theme().secondary" :text="'No incidents match this filter.'" />
-          <View :for="inc in filteredIncidents()" :key="inc.id" class="flex-row items-center justify-between py-[10px] border-t" :style="theme().line">
-            <View class="flex-col flex-1 pr-[12px] gap-[2px]">
-              <Text class="text-[13px] font-semibold" :style="theme().text" :text="inc.monitorName" />
-              <Text class="text-[11px]" :style="theme().secondary" :text="(inc.cause || 'Investigating') + (inc.startedAt ? (' · ' + inc.startedAt) : '')" />
+      <View class="flex-1 flex-row min-h-0">
+        <ScrollView class="flex-1 min-w-0">
+          <View class="flex-col p-[12px] gap-[4px]">
+            <View :if="filteredIncidents().length === 0" class="items-center justify-center py-[48px] gap-[6px]">
+              <Icon symbol="checkmark.shield.fill" class="w-[28px] h-[28px]" :style="theme().good" />
+              <Text class="text-[14px] font-semibold text-center" :style="theme().text" :text="'No incidents match this filter.'" />
             </View>
-            <View class="h-[22px] px-[9px] rounded-full items-center justify-center" style="background-color: #e11d481e">
-              <Text class="text-[11px] font-semibold text-center" style="color: #e11d48" :text="inc.status" />
+            <Pressable
+              :for="inc in filteredIncidents()"
+              :key="inc.id"
+              :testID="'incident-row-' + inc.id"
+              accessibilityRole="button"
+              :accessibilityLabel="inc.monitorName + ', ' + inc.status"
+              :accessibilityState="{ selected: selectedIncident()?.id === inc.id }"
+              class="flex-row items-center justify-between px-[12px] py-[10px] rounded-[10px]"
+              :style="selectedIncident()?.id === inc.id ? theme().selection : theme().plain"
+              @click="selectedIncidentId.set(inc.id)"
+            >
+              <View class="flex-col flex-1 min-w-0 pr-[12px] gap-[2px]">
+                <Text class="text-[13px] font-semibold" :style="theme().text" :numberOfLines="1" :text="inc.monitorName" />
+                <Text class="text-[11px]" :style="theme().secondary" :numberOfLines="1" :text="(inc.cause || 'Investigating') + (inc.startedAt ? (' · ' + inc.startedAt) : '')" />
+              </View>
+              <View class="h-[22px] px-[9px] rounded-full items-center justify-center border shrink-0" :style="isIncidentResolved(inc.status) ? theme().goodTint : theme().dangerTint">
+                <Text class="text-[11px] font-semibold text-center" :style="isIncidentResolved(inc.status) ? theme().good : theme().alert" :text="inc.status" />
+              </View>
+            </Pressable>
+          </View>
+        </ScrollView>
+
+        <View class="w-[340px] shrink-0 flex-col border-l p-[18px] gap-[12px]" :style="theme().card">
+          <View :if="!selectedIncident()" class="flex-1 items-center justify-center gap-[8px]">
+            <Icon symbol="bell.badge.fill" class="w-[26px] h-[26px]" :style="theme().secondary" />
+            <Text class="text-[13px] font-semibold text-center" :style="theme().text" :text="'Select an incident to inspect'" />
+          </View>
+          <View :if="selectedIncident()" testID="incident-detail-panel" class="flex-col gap-[12px] min-w-0">
+            <View class="flex-row items-center justify-between">
+              <View class="h-[22px] px-[9px] rounded-full items-center justify-center border" :style="isIncidentResolved(selectedIncident()?.status || '') ? theme().goodTint : theme().dangerTint">
+                <Text class="text-[11px] font-bold text-center" :style="isIncidentResolved(selectedIncident()?.status || '') ? theme().good : theme().alert" :text="(selectedIncident()?.status || '').toUpperCase()" />
+              </View>
+              <Pressable testID="incident-detail-close" accessibilityRole="button" accessibilityLabel="Close incident details" tooltip="Close incident details" @click="selectedIncidentId.set(null)">
+                <Icon symbol="xmark" class="w-[12px] h-[12px]" :style="theme().secondary" />
+              </Pressable>
             </View>
+            <Text class="text-[16px] font-bold" :style="theme().text" :numberOfLines="2" :text="selectedIncident()?.monitorName || ''" />
+            <View class="p-[10px] rounded-[10px] border" :style="theme().card">
+              <Text class="text-[10px]" :style="theme().secondary" :text="'CAUSE'" />
+              <Text class="text-[13px] pt-[2px]" :style="theme().text" :text="selectedIncident()?.cause || 'Investigating root cause'" />
+            </View>
+            <View class="p-[10px] rounded-[10px] border" :style="theme().card">
+              <Text class="text-[10px]" :style="theme().secondary" :text="'STARTED'" />
+              <Text class="text-[12px] font-medium pt-[2px]" :style="theme().text" :text="selectedIncident()?.startedAt || 'Recently'" />
+            </View>
+            <View :if="selectedIncident()?.resolvedAt" class="p-[10px] rounded-[10px] border" :style="theme().card">
+              <Text class="text-[10px]" :style="theme().secondary" :text="'RESOLVED'" />
+              <Text class="text-[12px] font-medium pt-[2px]" :style="theme().good" :text="selectedIncident()?.resolvedAt || ''" />
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Open incidents in browser" class="h-[34px] rounded-[8px] items-center justify-center" :style="theme().primary" @click="openExternalUrl(profileDashboardUrl())">
+              <Text class="text-[12px] font-semibold text-center" :style="theme().onPrimary" :text="'Open Web Dashboard'" />
+            </Pressable>
           </View>
         </View>
       </View>
-    </ScrollView>
+    </View>
 
-    <!-- QUOTAS SECTION (Indigo Accent) -->
+    <!-- QUOTAS SECTION -->
     <ScrollView :if="activeSection() === 'quotas'" class="flex-1">
       <View class="flex-col gap-[16px] p-[24px]">
         <!-- Workspace Telemetry Summary Strip -->
@@ -1159,14 +1293,14 @@ onMount(() => {
           </View>
           <View class="flex-1 flex-col gap-[4px] p-[16px] rounded-[12px] border" :style="theme().card">
             <Text class="text-[10px] font-bold tracking-wider" :style="theme().secondary" :text="'MONITORED HEALTH'" />
-            <Text class="text-[16px] font-bold" style="color: #4f46e5" :text="uptimeQuotaLabel()" />
+            <Text class="text-[16px] font-bold" :style="theme().link" :text="uptimeQuotaLabel()" />
             <Text class="text-[11px]" :style="theme().secondary" :text="formatCount(summary().up) + ' of ' + formatCount(summary().total) + ' monitors up · ' + formatCount(summary().openIncidents) + ' open'" />
           </View>
           <View class="flex-1 flex-col gap-[4px] p-[16px] rounded-[12px] border" :style="theme().card">
             <View class="flex-row items-center justify-between">
               <Text class="text-[10px] font-bold tracking-wider" :style="theme().secondary" :text="'SYNC SCHEDULE'" />
-              <Pressable @click="openSettings('general')">
-                <Text class="text-[11px] font-semibold" style="color: #4f46e5" :text="'Configure'" />
+              <Pressable accessibilityRole="button" accessibilityLabel="Configure sync schedule" @click="openSettings('general')">
+                <Text class="text-[11px] font-semibold" :style="theme().link" :text="'Configure'" />
               </Pressable>
             </View>
             <Text class="text-[16px] font-bold" :style="theme().text" :text="refreshIntervalLabel()" />
@@ -1180,10 +1314,10 @@ onMount(() => {
           <View :for="m in usage()" :key="m.label" class="flex-col gap-[6px] py-[8px] border-t" :style="theme().line">
             <View class="flex-row items-center justify-between">
               <Text class="text-[13px] font-semibold" :style="theme().text" :text="m.label" />
-              <Text class="text-[12px] font-semibold" style="color: #4f46e5" :text="m.limit !== null ? (formatCount(m.used) + ' / ' + formatCount(m.limit)) : formatCount(m.used)" />
+              <Text class="text-[12px] font-semibold" :style="theme().link" :text="m.limit !== null ? (formatCount(m.used) + ' / ' + formatCount(m.limit)) : formatCount(m.used)" />
             </View>
-            <View class="h-[7px] rounded-full overflow-hidden" :style="{ backgroundColor: theme().terminalBackground }">
-              <View class="h-[7px] rounded-full" :style="'background-color: #4f46e5; width: ' + (m.limit ? Math.min(100, Math.max(4, Math.round((m.used / m.limit) * 100))) : 20) + '%'" />
+            <View class="h-[7px] rounded-full overflow-hidden" :style="theme().track">
+              <View class="h-[7px] rounded-full" :style="{ backgroundColor: theme().accentSolid, width: (m.limit ? Math.min(100, Math.max(4, Math.round((m.used / m.limit) * 100))) : 20) + '%' }" />
             </View>
           </View>
         </View>
@@ -1198,9 +1332,9 @@ onMount(() => {
             <Text class="text-[14px] font-semibold" :style="theme().text" :text="'Browser Sign-In'" />
             <Text class="text-[12px]" :style="theme().secondary" :text="'Approve StatusHQ Desktop in your browser with one click, no keys to copy.'" />
           </View>
-          <Pressable class="flex-row items-center gap-[6px] h-[34px] px-[16px] rounded-full" style="background-color: #059669" @click="beginConnect()">
-            <Icon symbol="safari.fill" class="w-[13px] h-[13px]" style="color: #ffffff" />
-            <Text class="text-[12px] font-semibold" style="color: #ffffff" :text="connectCode() ? ('Code: ' + connectCode()) : 'Sign In with Browser'" />
+          <Pressable class="flex-row items-center gap-[6px] h-[34px] px-[16px] rounded-full" :style="theme().primary" @click="beginConnect()">
+            <Icon symbol="safari.fill" class="w-[13px] h-[13px]" :style="theme().onPrimary" />
+            <Text class="text-[12px] font-semibold" :style="theme().onPrimary" :text="connectCode() ? ('Code: ' + connectCode()) : 'Sign In with Browser'" />
           </Pressable>
         </View>
 
@@ -1209,21 +1343,21 @@ onMount(() => {
           <View class="flex-row gap-[12px]">
             <View class="flex-1 flex-col gap-[4px]">
               <Text class="text-[11px] font-medium" :style="theme().secondary" :text="'Host URL'" />
-              <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" placeholder="https://statushq.org" :value="formUrl()" @input="formUrl.set(readEventText($event))" />
+              <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" :style="theme().field" placeholder="https://statushq.org" :value="formUrl()" @input="formUrl.set(readEventText($event))" />
             </View>
             <View class="flex-1 flex-col gap-[4px]">
               <Text class="text-[11px] font-medium" :style="theme().secondary" :text="'Display Label (optional)'" />
-              <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" placeholder="Core Infrastructure" :value="formName()" @input="formName.set(readEventText($event))" />
+              <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" :style="theme().field" placeholder="Core Infrastructure" :value="formName()" @input="formName.set(readEventText($event))" />
             </View>
           </View>
           <View class="flex-col gap-[4px]">
             <Text class="text-[11px] font-medium" :style="theme().secondary" :text="'Read Key'" />
-            <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" placeholder="shq_read_..." :secure="true" :value="formKey()" @input="formKey.set(readEventText($event))" />
+            <TextInput class="h-[34px] px-[10px] rounded-[8px] text-[13px]" :style="theme().field" placeholder="shq_read_..." :secure="true" :value="formKey()" @input="formKey.set(readEventText($event))" />
           </View>
           <View class="flex-row items-center justify-between pt-[6px]">
-            <Text class="text-[12px]" style="color: #059669" :text="formNotice()" />
-            <Pressable class="h-[34px] px-[18px] rounded-full items-center justify-center" style="background-color: #059669" @click="saveManualKey()">
-              <Text class="text-[12px] font-semibold" style="color: #ffffff" :text="'Save & Connect'" />
+            <Text class="text-[12px]" :style="theme().good" :text="formNotice()" />
+            <Pressable class="h-[34px] px-[18px] rounded-full items-center justify-center" :style="theme().primary" @click="saveManualKey()">
+              <Text class="text-[12px] font-semibold" :style="theme().onPrimary" :text="'Save & Connect'" />
             </Pressable>
           </View>
         </View>
@@ -1231,21 +1365,21 @@ onMount(() => {
         <View :if="profiles().length > 0" class="flex-col gap-[8px] p-[18px] rounded-[12px] border" :style="theme().card">
           <Text class="text-[14px] font-semibold" :style="theme().text" :text="'Saved Workspaces'" />
           <View :for="item in profiles()" :key="item.id" class="flex-row items-center justify-between py-[10px] border-t" :style="theme().line">
-            <View class="flex-col gap-[2px]">
+            <View class="flex-col gap-[2px] flex-1 min-w-0 pr-[12px]">
               <View class="flex-row items-center gap-[8px]">
-                <Text class="text-[13px] font-semibold" :style="theme().text" :text="item.name" />
-                <View :if="profile()?.id === item.id" class="px-[7px] py-[2px] rounded-full" style="background-color: #0596691e">
-                  <Text class="text-[10px] font-bold" style="color: #059669" :text="'ACTIVE'" />
+                <Text class="text-[13px] font-semibold" :style="theme().text" :numberOfLines="1" :text="item.name" />
+                <View :if="profile()?.id === item.id" class="px-[7px] py-[2px] rounded-full border" :style="theme().goodTint">
+                  <Text class="text-[10px] font-bold" :style="theme().good" :text="'ACTIVE'" />
                 </View>
               </View>
-              <Text class="text-[11px]" :style="theme().secondary" :text="item.url + ' · ' + maskStatusKey(item.readKey)" />
+              <Text class="text-[11px]" :style="theme().secondary" :numberOfLines="1" :text="item.url + ' · ' + maskStatusKey(item.readKey)" />
             </View>
-            <View class="flex-row gap-[8px]">
-              <Pressable :if="profile()?.id !== item.id" class="px-[12px] h-[28px] rounded-[7px] border items-center justify-center" :style="theme().line" @click="chooseProfile(item.id)">
+            <View class="flex-row gap-[8px] shrink-0">
+              <Pressable :if="profile()?.id !== item.id" class="px-[12px] h-[28px] rounded-[7px] border items-center justify-center" :style="theme().button" @click="chooseProfile(item.id)">
                 <Text class="text-[12px] font-medium" :style="theme().text" :text="'Switch'" />
               </Pressable>
-              <Pressable class="px-[12px] h-[28px] rounded-[7px] items-center justify-center" style="background-color: #05966918" @click="disconnectProfile(item.id)">
-                <Text class="text-[12px] font-medium" style="color: #059669" :text="'Remove'" />
+              <Pressable class="px-[12px] h-[28px] rounded-[7px] border items-center justify-center" :style="theme().dangerTint" @click="disconnectProfile(item.id)">
+                <Text class="text-[12px] font-medium" :style="theme().alert" :text="'Remove'" />
               </Pressable>
             </View>
           </View>

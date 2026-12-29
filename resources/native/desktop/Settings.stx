@@ -36,47 +36,53 @@ import {
   sourceLabel,
 } from '../desktop-sync'
 import {
-  desktopTheme,
+  dressedDesktopTheme,
   interfaceOptions,
-  selectedAppearanceMode,
-  selectedCompactSidebar,
-  selectedExtendedPalette,
-  selectedShortcutHintMode,
-  selectedSidebarIconMode,
-  selectedSidebarPosition,
-  selectedTheme,
-  selectedTintWindow,
+  lookFromMessage,
+  resolveScheme,
   selectAppearanceMode,
   selectCompactSidebar,
+  selectedExtendedPalette,
+  selectedLook,
+  selectedSidebarPosition,
   selectExtendedPalette,
   selectShortcutHintMode,
   selectSidebarIconMode,
   selectSidebarPosition,
   selectTheme,
   selectTintWindow,
+  settleAppearanceMode,
   sidebarIconModeOptions,
   themeOptions,
   themeSwatches,
 } from './appearance'
 
-const scheme = state(desktopScheme())
-const lightThemeId = state(selectedTheme('light'))
-const darkThemeId = state(selectedTheme('dark'))
+const systemScheme = state(desktopScheme())
+const look = state(selectedLook())
+const scheme = derived(() => resolveScheme(look().appearanceMode, systemScheme()))
+const lightThemeId = derived(() => look().light)
+const darkThemeId = derived(() => look().dark)
 const lightThemes = themeOptions('light')
 const darkThemes = themeOptions('dark')
-const iconMode = state(selectedSidebarIconMode())
+const iconMode = derived(() => look().iconMode)
 const iconModeOptions = sidebarIconModeOptions
 const lightSwatches = themeSwatches('light')
 const darkSwatches = themeSwatches('dark')
-const appearanceMode = state(selectedAppearanceMode())
+const appearanceMode = derived(() => look().appearanceMode)
 const extendedPalette = state(selectedExtendedPalette())
-const shortcutHintMode = state(selectedShortcutHintMode())
-const tintWindow = state(selectedTintWindow())
-const compactSidebar = state(selectedCompactSidebar())
+const shortcutHintMode = derived(() => look().shortcutHintMode)
+const tintWindow = derived(() => look().tintWindow)
+const compactSidebar = derived(() => look().compactSidebar)
 const sidebarPosition = state(selectedSidebarPosition())
-const theme = derived(() => {
-  const s = scheme()
-  return desktopTheme(s, s === 'dark' ? darkThemeId() : lightThemeId())
+const theme = derived(() => dressedDesktopTheme(scheme(), look()[scheme()], look().tintWindow))
+const activeThemeLabel = derived(() => {
+  const list = scheme() === 'dark' ? darkThemes : lightThemes
+  const currentId = look()[scheme()]
+  return list.find(t => t.value === currentId)?.label || currentId
+})
+const activeAppearanceLabel = derived(() => {
+  const mode = look().appearanceMode
+  return interfaceOptions.appearanceModes.find(opt => opt.value === mode)?.label || mode
 })
 
 function pickTheme(mode: 'light' | 'dark', event: unknown): void {
@@ -85,11 +91,8 @@ function pickTheme(mode: 'light' | 'dark', event: unknown): void {
     : String(event ?? '')
   if (!raw)
     return
-  selectTheme(mode, raw)
-  if (mode === 'dark')
-    darkThemeId.set(selectedTheme('dark'))
-  else
-    lightThemeId.set(selectedTheme('light'))
+  const saved = selectTheme(mode, raw)
+  look.set({ ...look(), [mode]: saved })
 }
 
 function pickIconMode(event: unknown): void {
@@ -97,7 +100,7 @@ function pickIconMode(event: unknown): void {
     ? String((event as { value?: unknown }).value ?? '')
     : String(event ?? '')
   if (raw)
-    iconMode.set(selectSidebarIconMode(raw))
+    look.set({ ...look(), iconMode: selectSidebarIconMode(raw) })
 }
 
 const initialPaneParam = getInitialWindowParam('pane') || 'workspaces'
@@ -370,18 +373,23 @@ onMount(() => {
   void refreshDiscovery(false)
   void getLaunchAtLogin().then(val => launchAtLogin.set(val))
   void getDesktopUpdateStatus().then(val => updateStatus.set(val))
-  const stopScheme = onDesktopScheme((next) => {
-    scheme.set(next)
-    lightThemeId.set(selectedTheme('light'))
-    darkThemeId.set(selectedTheme('dark'))
+  void settleAppearanceMode().then((mode) => {
+    if (mode)
+      look.set({ ...look(), appearanceMode: mode })
   })
+  const stopScheme = onDesktopScheme(next => systemScheme.set(next))
   const stopUpdates = onDesktopUpdateChange(next => updateStatus.set(next))
   const stopMessages = onDesktopMessage((msg) => {
     if (msg.type === 'hq:settings-pane' && typeof msg.pane === 'string' && msg.pane)
       currentPane.set(msg.pane)
+    const lookChange = lookFromMessage(msg)
+    if (lookChange)
+      look.set({ ...look(), ...lookChange })
+    else if (msg.type === 'statushq:theme')
+      look.set(selectedLook())
     if (msg.type === 'statushq:theme') {
-      lightThemeId.set(selectedTheme('light'))
-      darkThemeId.set(selectedTheme('dark'))
+      sidebarPosition.set(selectedSidebarPosition())
+      extendedPalette.set(selectedExtendedPalette())
     }
     if (msg.type === 'hq:sync') {
       profiles.set(loadProfiles().profiles)
@@ -495,6 +503,12 @@ onMount(() => {
   </SettingsPane>
 
   <SettingsPane id="connect" title="Connect" keywords="browser sign in read key token host">
+    <SettingsPaneHeader
+      symbol="key.fill"
+      tone="blue"
+      title="Connect Workspace"
+      description="Sign in via your browser or connect with a StatusHQ read key."
+    />
     <SettingsGroup header="Sign In with Browser" footer="Opens your browser to approve this Mac without pasting a read key.">
       <SettingsRow
         label="Browser Sign-In"
@@ -548,6 +562,12 @@ onMount(() => {
   </SettingsPane>
 
   <SettingsPane id="discovery" title="Local Projects" keywords="dotenv env folders scan stacks">
+    <SettingsPaneHeader
+      symbol="magnifyingglass.circle.fill"
+      tone="indigo"
+      title="Local Projects"
+      description="Auto-discover local Stacks apps and .env read keys on this Mac."
+    />
     <SettingsGroup header="Automatic Discovery" footer="Reads STATUSHQ_READ_KEY from .env, .env.local, and decrypted .env.production files.">
       <SettingsRow
         label="Auto-discover local Stacks projects"
@@ -615,15 +635,8 @@ onMount(() => {
     />
 
     <SettingsGroup header="Appearance" footer="Applies immediately across all StatusHQ windows and follows macOS Light and Dark Mode.">
-      <SettingsRow label="Light theme" description="Used when macOS is in Light Mode." symbol="sun.max.fill" tone="orange" setting="light-theme" keywords="theme light appearance rex">
-        <Picker testID="light-theme" :options="lightThemes" :value="lightThemeId()" @change="pickTheme('light', $event)" />
-      </SettingsRow>
-      <SettingsRow label="Dark theme" description="Used when macOS is in Dark Mode." symbol="moon.fill" tone="indigo" setting="dark-theme" keywords="theme dark appearance rex">
-        <Picker testID="dark-theme" :options="darkThemes" :value="darkThemeId()" @change="pickTheme('dark', $event)" />
-      </SettingsRow>
-      <SettingsRow label="Sidebar icons" description="Match the active theme color, Classic Rex Green, or Monochrome." symbol="square.grid.2x2" tone="grey" setting="sidebar-icon-mode" keywords="icons color green monochrome rex theme sidebar">
-        <Picker testID="sidebar-icon-mode" :options="iconModeOptions" :value="iconMode()" @change="pickIconMode($event)" />
-      </SettingsRow>
+      <SettingsRow label="Themes" :value="activeThemeLabel()" symbol="paintpalette.fill" tone="pink" to="themes" setting="goto-themes" keywords="theme light dark appearance rex" />
+      <SettingsRow label="Interface" :value="activeAppearanceLabel()" symbol="sidebar.left" tone="blue" to="interface" setting="goto-interface" keywords="interface appearance icons sidebar" />
     </SettingsGroup>
 
     <SettingsGroup header="Sync & Startup">
@@ -715,19 +728,22 @@ onMount(() => {
             :for="opt in interfaceOptions.appearanceModes"
             :key="opt.value"
             :testID="'appearance-' + opt.value"
+            accessibilityRole="button"
+            :accessibilityLabel="'Appearance ' + opt.label"
+            :accessibilityState="{ selected: appearanceMode() === opt.value }"
             class="items-center justify-center px-[10px] h-[26px] border rounded-[6px]"
             :style="appearanceMode() === opt.value ? theme().primary : theme().button"
-            @click="appearanceMode.set(selectAppearanceMode(opt.value))"
+            @click="look.set({ ...look(), appearanceMode: selectAppearanceMode(opt.value) })"
           >
             <Text class="h-[14px] font-medium text-[11px] text-center" :style="appearanceMode() === opt.value ? theme().onPrimary : theme().text" :text="opt.label" />
           </Pressable>
         </View>
       </SettingsRow>
       <SettingsRow label="Sidebar icons" description="Match the active theme, use Classic Rex Green, or switch to Monochrome." symbol="square.grid.2x2" tone="grey" setting="sidebar-icon-mode" keywords="icons color green monochrome rex theme sidebar">
-        <Picker testID="sidebar-icon-mode" accessibilityLabel="Sidebar icons" class="h-[26px] w-[180px]" :options="iconModeOptions" :value="iconMode()" @change="iconMode.set(selectSidebarIconMode(readEventText($event)))" />
+        <Picker testID="sidebar-icon-mode" accessibilityLabel="Sidebar icons" class="h-[26px] w-[180px]" :options="iconModeOptions" :value="iconMode()" @change="pickIconMode($event)" />
       </SettingsRow>
       <SettingsRow label="Tint window background" description="Harmonize the sidebar and workspace glass with the active Rex palette." symbol="drop.fill" setting="tint-window" keywords="tint vibrancy glass background">
-        <Switch variant="mac" :checked="tintWindow()" @change="tintWindow.set(selectTintWindow($event))" />
+        <Switch testID="tint-window" variant="mac" accessibilityLabel="Tint window background" :checked="tintWindow()" @change="look.set({ ...look(), tintWindow: selectTintWindow($event) })" />
       </SettingsRow>
     </SettingsGroup>
     <SettingsGroup header="Sidebar & Shortcuts">
@@ -737,6 +753,9 @@ onMount(() => {
             :for="pos in interfaceOptions.sidebarPositions"
             :key="pos.value"
             :testID="'sidebar-pos-' + pos.value"
+            accessibilityRole="button"
+            :accessibilityLabel="'Sidebar position ' + pos.label"
+            :accessibilityState="{ selected: sidebarPosition() === pos.value }"
             class="items-center justify-center px-[10px] h-[26px] border rounded-[6px]"
             :style="sidebarPosition() === pos.value ? theme().primary : theme().button"
             @click="sidebarPosition.set(selectSidebarPosition(pos.value))"
@@ -746,15 +765,21 @@ onMount(() => {
         </View>
       </SettingsRow>
       <SettingsRow label="Compact sidebar rows" description="Tighter row height for fitting more navigation items." symbol="list.bullet" setting="compact-sidebar" keywords="compact density row height">
-        <Switch variant="mac" :checked="compactSidebar()" @change="compactSidebar.set(selectCompactSidebar($event))" />
+        <Switch testID="compact-sidebar" variant="mac" accessibilityLabel="Compact sidebar rows" :checked="compactSidebar()" @change="look.set({ ...look(), compactSidebar: selectCompactSidebar($event) })" />
       </SettingsRow>
       <SettingsRow label="Show shortcut hints" description="Display ⌘ badges beside sidebar items." symbol="command" setting="shortcut-hints" keywords="shortcut hints command key">
-        <Picker testID="shortcut-hint-mode" accessibilityLabel="Show shortcut hints" class="h-[26px] w-[180px]" :options="interfaceOptions.shortcutHintModes" :value="shortcutHintMode()" @change="shortcutHintMode.set(selectShortcutHintMode(readEventText($event)))" />
+        <Picker testID="shortcut-hint-mode" accessibilityLabel="Show shortcut hints" class="h-[26px] w-[180px]" :options="interfaceOptions.shortcutHintModes" :value="shortcutHintMode()" @change="look.set({ ...look(), shortcutHintMode: selectShortcutHintMode(readEventText($event)) })" />
       </SettingsRow>
     </SettingsGroup>
   </SettingsPane>
 
   <SettingsPane id="themes" title="Themes" keywords="themes palette colors light dark swatch rex">
+    <SettingsPaneHeader
+      symbol="paintpalette.fill"
+      tone="pink"
+      title="Themes"
+      description="Pick separate light and dark themes from the shared 41-theme Rex catalog."
+    />
     <SettingsGroup :header="scheme() === 'light' ? 'Light Mode (active)' : 'Light Mode'" footer="Choose any of the 14 Rex light palettes. StatusHQ opens with Orchard Breeze.">
       <View class="flex-col gap-[10px] p-[12px]">
         <ScrollView horizontal class="pb-[4px]">
@@ -763,8 +788,11 @@ onMount(() => {
               :for="sw in lightSwatches"
               :key="sw.id"
               :testID="'swatch-' + sw.id"
+              accessibilityRole="button"
+              :accessibilityLabel="sw.name"
+              :accessibilityState="{ selected: lightThemeId() === sw.id }"
               class="flex-col items-center gap-[5px] w-[108px]"
-              @click="lightThemeId.set(selectTheme('light', sw.id))"
+              @click="pickTheme('light', sw.id)"
             >
               <View
                 class="flex-col justify-between p-[8px] h-[64px] w-[104px] rounded-[11px]"
@@ -798,8 +826,11 @@ onMount(() => {
           </View>
         </ScrollView>
       </View>
+      <SettingsRow label="Light theme" description="Used when StatusHQ is in Light Mode." symbol="sun.max.fill" tone="orange" setting="light-theme" keywords="theme light appearance rex">
+        <Picker testID="light-theme" accessibilityLabel="Light theme" class="h-[26px] w-[180px]" :options="lightThemes" :value="lightThemeId()" @change="pickTheme('light', $event)" />
+      </SettingsRow>
       <SettingsRow label="Use extended theme palette" description="Apply accent and surface tokens across every panel and chart." setting="extended-palette-light" keywords="extended palette tokens">
-        <Switch variant="mac" :checked="extendedPalette()" @change="extendedPalette.set(selectExtendedPalette($event))" />
+        <Switch variant="mac" accessibilityLabel="Use extended theme palette" :checked="extendedPalette()" @change="extendedPalette.set(selectExtendedPalette($event))" />
       </SettingsRow>
     </SettingsGroup>
 
@@ -811,8 +842,11 @@ onMount(() => {
               :for="sw in darkSwatches"
               :key="sw.id"
               :testID="'swatch-' + sw.id"
+              accessibilityRole="button"
+              :accessibilityLabel="sw.name"
+              :accessibilityState="{ selected: darkThemeId() === sw.id }"
               class="flex-col items-center gap-[5px] w-[108px]"
-              @click="darkThemeId.set(selectTheme('dark', sw.id))"
+              @click="pickTheme('dark', sw.id)"
             >
               <View
                 class="flex-col justify-between p-[8px] h-[64px] w-[104px] rounded-[11px]"
@@ -846,8 +880,11 @@ onMount(() => {
           </View>
         </ScrollView>
       </View>
+      <SettingsRow label="Dark theme" description="Used when StatusHQ is in Dark Mode." symbol="moon.fill" tone="indigo" setting="dark-theme" keywords="theme dark appearance rex">
+        <Picker testID="dark-theme" accessibilityLabel="Dark theme" class="h-[26px] w-[180px]" :options="darkThemes" :value="darkThemeId()" @change="pickTheme('dark', $event)" />
+      </SettingsRow>
       <SettingsRow label="Use extended theme palette" description="Apply accent and surface tokens across every panel and chart." setting="extended-palette-dark" keywords="extended palette tokens">
-        <Switch variant="mac" :checked="extendedPalette()" @change="extendedPalette.set(selectExtendedPalette($event))" />
+        <Switch variant="mac" accessibilityLabel="Use extended theme palette" :checked="extendedPalette()" @change="extendedPalette.set(selectExtendedPalette($event))" />
       </SettingsRow>
     </SettingsGroup>
   </SettingsPane>
