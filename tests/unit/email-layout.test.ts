@@ -30,6 +30,7 @@ const REPLACED = [
   // The framework compares `accentBar === true`, but stx passes `"true"`.
   'const accentBar = props.accentBar === true',
   'accentBar?: boolean',
+  'badgeTone?: \'neutral\' | \'info\' | \'success\' | \'warning\' | \'error\'',
 ]
 
 describe('the copy of the framework layout', () => {

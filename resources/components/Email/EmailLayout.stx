@@ -50,7 +50,8 @@ interface EmailLayoutProps {
   // HQ: stx passes interpolated attributes as strings.
   accentBar?: boolean | string
   badge?: string
-  badgeTone?: 'neutral' | 'info' | 'success' | 'warning' | 'error'
+  // HQ: an interpolated attribute arrives as a string, as with accentBar.
+  badgeTone?: 'neutral' | 'info' | 'success' | 'warning' | 'error' | (string & {})
   footer?: string
   lang?: string
 }
