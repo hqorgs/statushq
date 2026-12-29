@@ -91,11 +91,13 @@ try {
     if (!ok) { unreachable.push(`${route} responded ${status}`); continue }
     if (html.includes('/__debugbar/assets/debugbar.js'))
       throw new Error(`The release preview injected the development toolbar on ${route}`)
-    if (route === '/') {
-      const previews = html.match(/<a\b[^>]*href="\/dashboard-preview\.webp"[^>]*>/gi)
-      if (!previews?.length || previews.some(link => !link.includes('target="_blank"') || link.includes('data-stx-link')))
-        throw new Error('The dashboard preview must open the full-size image in a new tab')
-    }
+    // The Rex-style homepage (2026-12-29) replaced the dashboard screenshot
+    // with the animated hero, so the link is optional now. Where a page still
+    // links the full-size image, it must stay a plain new-tab link: the router
+    // would otherwise try to render a .webp as a page.
+    const previews = html.match(/<a\b[^>]*href="\/dashboard-preview\.webp"[^>]*>/gi) ?? []
+    if (previews.some(link => !link.includes('target="_blank"') || link.includes('data-stx-link')))
+      throw new Error(`The dashboard preview on ${route} must open the full-size image in a new tab`)
     checked += 1
     for (const leftover of unresolvedAttributes(html))
       unresolved.push(`${route}  ${leftover}`)
