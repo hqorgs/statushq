@@ -95,7 +95,7 @@ onMount(() => {
 })
 </script>
 
-<div data-native="SafeAreaView" testID="mobile-incidents-root" class="flex-1" :style="mTheme().canvas">
+<View testID="mobile-incidents-root" class="flex-1" :style="mTheme().canvas">
   <scroll-view class="flex-1" :style="mTheme().canvas" :refreshing="loading()" @refresh="refresh">
     <view class="pb-4 pt-4 px-4 border-b" :style="mTheme().header">
       <view class="flex-row items-center justify-between gap-3">
@@ -190,6 +190,7 @@ onMount(() => {
       @endif
 
       @if(profile() && !selectedIncident())
+        <view class="gap-3">
         <view class="flex-row flex-wrap gap-2">
           <a testID="mobile-inc-filter-all" accessibilityRole="button" :accessibilityState="{ selected: filter() === 'all' }" class="items-center justify-center min-h-[38px] px-3.5 border rounded-full" :style="filter() === 'all' ? mTheme().chipActive : mTheme().chip" @click="filter.set('all')">
             <text class="font-semibold text-xs" :style="filter() === 'all' ? mTheme().onPrimary : mTheme().text" :text="'All (' + incidents().length + ')'"></text>
@@ -227,7 +228,8 @@ onMount(() => {
             </a>
           @endforeach
         </view>
+        </view>
       @endif
     </view>
   </scroll-view>
-</div>
+</View>
