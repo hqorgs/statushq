@@ -2387,6 +2387,10 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
       radial-gradient(90% 80% at 82% 8%, rgba(96, 165, 250, 0.5), transparent 62%),
       radial-gradient(75% 70% at 12% 90%, rgba(47, 230, 166, 0.3), transparent 64%),
       linear-gradient(140deg, #2a5fe6 0%, #1c46b8 46%, #0b3a4a 100%);
+    /* A solid base under the gradient: contrast checks (validate-visual,
+       axe) read background-color and ignore images, so without it text on
+       the wallpaper is measured against the light pane behind the card. */
+    background-color: #1c46b8;
   }
   .hero-desktop-card {
     display: flex;

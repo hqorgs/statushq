@@ -156,6 +156,10 @@ describe('first paint stays cheap and readable', () => {
     expect(CSS).toMatch(/\.hero-desktop-card, \.hero-phone-card \{\s*content-visibility: auto;/)
   })
 
+  test('the wallpaper has a solid base color for contrast checks', () => {
+    expect(CSS).toMatch(/\.hero-backdrop \{[^}]*linear-gradient[^}]*background-color: #1c46b8;/)
+  })
+
   test('the muted hero labels keep AA contrast', () => {
     expect(CSS).toContain('.upd-body { color: rgba(214, 228, 221, 0.82); }')
     expect(CSS).toMatch(/\.phone-url \{[^}]*color: rgba\(11, 15, 13, 0\.68\)/)
