@@ -93,6 +93,13 @@ describe('the HQ lockup', () => {
     }
   })
 
+  test('a bare-host app URL still gives an absolute logo and link', async () => {
+    // Several apps fall back to `stacks.localhost`-style URLs with no scheme.
+    const { html } = await template('password-changed', { variables: { appName: 'StatusHQ', appUrl: 'statushq.org' }, inline: true })
+    expect(html).toContain('src="https://statushq.org/email-mark.png"')
+    expect(html).toContain('href="https://statushq.org" style="text-decoration:none')
+  })
+
   test('the chip turns dark with the rest of the card', () => {
     expect(OURS).toContain('\'  .email-brand-chip { background-color: #27272a !important;')
     expect(OURS).toContain('\'[data-ogsc] .email-brand-chip { background-color: #27272a !important;')
