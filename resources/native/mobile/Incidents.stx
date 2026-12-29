@@ -136,7 +136,9 @@ onMount(() => {
             <text class="font-semibold text-sm" :style="mTheme().onPrimary">Open Settings</text>
           </a>
         </view>
-      @elseif(selectedIncident())
+      @endif
+
+      @if(profile() && selectedIncident())
         <view testID="mobile-incident-detail" class="gap-3">
           <a
             testID="mobile-incident-back"
@@ -185,7 +187,9 @@ onMount(() => {
             </a>
           </view>
         </view>
-      @else
+      @endif
+
+      @if(profile() && !selectedIncident())
         <view class="flex-row flex-wrap gap-2">
           <a testID="mobile-inc-filter-all" accessibilityRole="button" :accessibilityState="{ selected: filter() === 'all' }" class="items-center justify-center min-h-[38px] px-3.5 border rounded-full" :style="filter() === 'all' ? mTheme().chipActive : mTheme().chip" @click="filter.set('all')">
             <text class="font-semibold text-xs" :style="filter() === 'all' ? mTheme().onPrimary : mTheme().text" :text="'All (' + incidents().length + ')'"></text>
@@ -203,26 +207,25 @@ onMount(() => {
             <view class="p-4">
               <text class="text-sm" :style="mTheme().secondary" :text="incidents().length === 0 ? 'All systems operational, no incidents.' : 'No incidents match this filter.'"></text>
             </view>
-          @else
-            @foreach(filteredIncidents() as inc)
-              <a
-                :testID="'mobile-incident-row-' + inc.id"
-                accessibilityRole="button"
-                :accessibilityLabel="inc.monitorName + ', ' + inc.status"
-                class="flex-row items-center justify-between min-h-[56px] px-4 py-3 border-b"
-                :style="mTheme().line"
-                @click="selectedId.set(inc.id)"
-              >
-                <view class="flex-1 min-w-0 pr-3">
-                  <text class="font-semibold text-sm" :style="mTheme().text" :numberOfLines="1" :text="inc.monitorName"></text>
-                  <text class="mt-0.5 text-xs" :style="mTheme().secondary" :numberOfLines="1" :text="inc.cause || inc.status"></text>
-                </view>
-                <view class="px-2.5 py-1 border rounded-full shrink-0" :style="isResolved(inc.status) ? mTheme().goodChip : mTheme().dangerChip">
-                  <text class="font-semibold text-xs" :style="isResolved(inc.status) ? mTheme().goodText : mTheme().dangerText" :text="inc.status"></text>
-                </view>
-              </a>
-            @endforeach
           @endif
+          @foreach(filteredIncidents() as inc)
+            <a
+              :testID="'mobile-incident-row-' + inc.id"
+              accessibilityRole="button"
+              :accessibilityLabel="inc.monitorName + ', ' + inc.status"
+              class="flex-row items-center justify-between min-h-[56px] px-4 py-3 border-b"
+              :style="mTheme().line"
+              @click="selectedId.set(inc.id)"
+            >
+              <view class="flex-1 min-w-0 pr-3">
+                <text class="font-semibold text-sm" :style="mTheme().text" :numberOfLines="1" :text="inc.monitorName"></text>
+                <text class="mt-0.5 text-xs" :style="mTheme().secondary" :numberOfLines="1" :text="inc.cause || inc.status"></text>
+              </view>
+              <view class="px-2.5 py-1 border rounded-full shrink-0" :style="isResolved(inc.status) ? mTheme().goodChip : mTheme().dangerChip">
+                <text class="font-semibold text-xs" :style="isResolved(inc.status) ? mTheme().goodText : mTheme().dangerText" :text="inc.status"></text>
+              </view>
+            </a>
+          @endforeach
         </view>
       @endif
     </view>

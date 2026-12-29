@@ -229,7 +229,9 @@ onMount(() => {
               </a>
             </view>
           </view>
-        @elseif(selectedMonitor())
+        @endif
+
+        @if(profile() && selectedMonitor())
           <view testID="mobile-monitor-detail" class="gap-3">
             <a
               testID="mobile-monitor-back"
@@ -277,7 +279,9 @@ onMount(() => {
               </a>
             </view>
           </view>
-        @else
+        @endif
+
+        @if(profile() && !selectedMonitor())
           <view class="flex-row gap-2 items-center">
             <text-input
               testID="mobile-monitor-search"
@@ -323,29 +327,28 @@ onMount(() => {
               <view class="p-4">
                 <text class="text-sm" :style="mTheme().secondary" :text="monitors().length === 0 ? 'No monitors configured yet.' : 'No monitors match your filter.'"></text>
               </view>
-            @else
-              @foreach(filteredMonitors() as m)
-                <a
-                  :testID="'mobile-monitor-row-' + m.id"
-                  accessibilityRole="button"
-                  :accessibilityLabel="m.name + ', ' + m.status + ', ' + m.url"
-                  class="flex-row items-center justify-between min-h-[56px] px-4 py-3 border-b"
-                  :style="mTheme().line"
-                  @click="selectedId.set(m.id)"
-                >
-                  <view class="flex-row items-center gap-3 flex-1 min-w-0 pr-3">
-                    <view class="h-2.5 w-2.5 rounded-full shrink-0" :style="statusDotStyle(m)"></view>
-                    <view class="flex-1 min-w-0">
-                      <text class="font-semibold text-sm" :style="mTheme().text" :numberOfLines="1" :text="m.name"></text>
-                      <text class="mt-0.5 text-xs" :style="mTheme().secondary" :numberOfLines="1" :text="m.url"></text>
-                    </view>
-                  </view>
-                  <view class="px-2.5 py-1 border rounded-full shrink-0" :style="statusPillStyle(m)">
-                    <text class="font-bold text-xs" :style="statusTextStyle(m)" :text="m.uptimePercent != null ? (m.uptimePercent.toFixed(1) + '%') : m.status"></text>
-                  </view>
-                </a>
-              @endforeach
             @endif
+            @foreach(filteredMonitors() as m)
+              <a
+                :testID="'mobile-monitor-row-' + m.id"
+                accessibilityRole="button"
+                :accessibilityLabel="m.name + ', ' + m.status + ', ' + m.url"
+                class="flex-row items-center justify-between min-h-[56px] px-4 py-3 border-b"
+                :style="mTheme().line"
+                @click="selectedId.set(m.id)"
+              >
+                <view class="flex-row items-center gap-3 flex-1 min-w-0 pr-3">
+                  <view class="h-2.5 w-2.5 rounded-full shrink-0" :style="statusDotStyle(m)"></view>
+                  <view class="flex-1 min-w-0">
+                    <text class="font-semibold text-sm" :style="mTheme().text" :numberOfLines="1" :text="m.name"></text>
+                    <text class="mt-0.5 text-xs" :style="mTheme().secondary" :numberOfLines="1" :text="m.url"></text>
+                  </view>
+                </view>
+                <view class="px-2.5 py-1 border rounded-full shrink-0" :style="statusPillStyle(m)">
+                  <text class="font-bold text-xs" :style="statusTextStyle(m)" :text="m.uptimePercent != null ? (m.uptimePercent.toFixed(1) + '%') : m.status"></text>
+                </view>
+              </a>
+            @endforeach
           </view>
         @endif
       </view>
