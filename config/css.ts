@@ -2811,10 +2811,12 @@ ${workflowSelectors()}
   }
 
   /* ── Responsive collapse ──────────────────────────────────────────── */
-  /* Bands below the hero skip rendering until they near the viewport, so the
-     page's many typed lines cost nothing on first paint (Lighthouse mobile
-     measured 350ms of blocking time without this). */
-  .home-bento > :not(.home-hero) {
+  /* The two bands full of typed lines skip rendering until they near the
+     viewport, so they cost nothing on first paint (Lighthouse mobile measured
+     350ms of blocking time without this). Only these two: a skipped subtree
+     also freezes CSS transitions, so a theme switch left the pricing pill's
+     colour mid-transition and failed visual:validate at 1.02:1. */
+  #features, #how {
     content-visibility: auto;
     contain-intrinsic-size: auto 720px;
   }

@@ -152,7 +152,10 @@ describe('first paint stays cheap and readable', () => {
   // Lighthouse mobile scored 90 with every band and the stacked hero panes
   // animating offscreen, and 96 on accessibility for three muted labels.
   test('offscreen bands and the stacked hero panes skip rendering', () => {
-    expect(CSS).toMatch(/\.home-bento > :not\(\.home-hero\) \{\s*content-visibility: auto;\s*contain-intrinsic-size: auto \d+px;/)
+    expect(CSS).toMatch(/#features, #how \{\s*content-visibility: auto;\s*contain-intrinsic-size: auto \d+px;/)
+    // Not the pricing, FAQ or CTA bands: their pills transition colour, and a
+    // skipped subtree freezes transitions mid-way on a theme switch.
+    expect(CSS).not.toContain('.home-bento > :not(.home-hero) {')
     expect(CSS).toMatch(/\.hero-desktop-card, \.hero-phone-card \{\s*content-visibility: auto;/)
   })
 
