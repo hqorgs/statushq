@@ -5,6 +5,7 @@ import { cache } from '@stacksjs/cache'
 import { sessionCookie } from '~/app/lib/authRequest'
 import { inAnyInterval, maintenanceIntervalsByMonitor } from '~/app/lib/maintenance'
 import { computeUptime, roundMsForInterval } from '~/app/lib/uptime'
+import { alertChannels, heroIncident, heroProbes, heroSnippetHtml, monitorTabs, phoneBanner, phoneComponents, phoneUpdates, pillars, todayStates, uptimeBars, uptimeFigure, workflowSteps } from '../data/home'
 // require() destructured these under other names; `import { x as y }`
 // binds undefined in a server block, so the rename happens here.
 const statusDb = db
@@ -15,15 +16,15 @@ const hostCache = cache
 // hostname. `host` is the ambient Host-header variable stx exposes to
 // every `<script server>` block (see ~/Code/Tools/stx
 // packages/bun-plugin/src/serve.ts, activeServeHost/injectServeRequestContext
-// — added for this feature). The root path ('/') is the only entry point
+// added for this feature). The root path ('/') is the only entry point
 // that can intercept an arbitrary custom domain, since the file router
 // resolves purely by path and a custom domain always requests '/'; that's
 // why this lives here instead of a dedicated route (a route.get('/', ...)
-// registration is shadowed by this very file — static views win over
+// registration is shadowed by this very file, static views win over
 // programmatic routes at the same path in this router).
 //
 // The query/markup below intentionally mirrors resources/views/status/[slug].stx
-// rather than sharing a helper — same convention as that file (each view
+// rather than sharing a helper, same convention as that file (each view
 // is self-contained), and the two entry points render independently
 // (this one for a custom domain hit on '/', that one for the app's own
 // /status/{slug} URLs).
@@ -36,13 +37,13 @@ const statusPageForHost = requestHost
   : null
 
 // Access control (stacksjs/status#1 Phase 12) is only fully wired at
-// resources/views/status/[slug].stx — the password/email-domain unlock
+// resources/views/status/[slug].stx, the password/email-domain unlock
 // form lives there, not duplicated into this already very large file.
 // A gated page hit via its custom domain deliberately never falls
 // through to rendering monitor/incident content below; it points the
 // visitor at the direct /status/{slug} URL instead, where the real gate
 // is. This is a coverage gap (no in-place unlock on the custom domain
-// yet), not a security gap — gated content is never leaked here.
+// yet), not a security gap, gated content is never leaked here.
 const hostAccessGated = statusPageForHost && statusPageForHost.access_type && statusPageForHost.access_type !== 'public'
 
 // Localized UI strings for the custom-domain status page (stacksjs/
@@ -100,12 +101,12 @@ const hostMonitorGroups = hostComponentGroups.length > 0 && hostMonitors.some((m
 
 const hostMonitorIds = hostMonitors.map((m) => m.id)
 
-// Uptime history bars for the custom-domain status view — mirrors the
+// Uptime history bars for the custom-domain status view, mirrors the
 // computation in resources/views/status/[slug].stx (each view is
 // self-contained by this app's convention). 90 daily buckets per monitor
 // from check_results, worst-status-wins per day.
 const HOST_UPTIME_DAYS = 90
-// Same short-TTL cache-aside as the /status/{slug} page — the 90-day rollup
+// Same short-TTL cache-aside as the /status/{slug} page, the 90-day rollup
 // is this page's most expensive query and changes slowly (see that file for
 // the full rationale). Shared cache key prefix with it so a monitor shown on
 // both its slug page and a custom domain recomputes once.
@@ -149,30 +150,6 @@ function hostUptimePctLabel(id: number) {
   return u.pct.toFixed(2) + '% ' + t('uptime')
 }
 
-// Illustrative uptime history for the "status.yourcompany.com" marketing
-// mockup further down — purely presentational (the host-uptime showcase above
-// is the one driven by real check_results). Each helper returns SHOWCASE_BARS
-// day-bars, all "up" except the given dips ({ barIndex: status }), so the strip
-// reads like a real 90-day uptime chart: mostly green with the occasional amber
-// blip and rare red. Precomputed as named consts because the @foreach directive
-// takes a bare variable, not an object-literal argument.
-const SHOWCASE_BARS = 56
-function mockUptimeBars(dips: Record<number, string>) {
-  const map = dips || {}
-  const out: string[] = []
-  for (let i = 0; i < SHOWCASE_BARS; i++) out.push(map[i] || 'up')
-  return out
-}
-function mockBarColor(status: string) {
-  if (status === 'degraded') return 'var(--amber)'
-  if (status === 'down') return 'var(--danger)'
-  return 'var(--success)'
-}
-const mockBarsWebsite = mockUptimeBars({ 41: 'degraded' })
-const mockBarsApi = mockUptimeBars({ 12: 'degraded', 37: 'down' })
-const mockBarsDatabase = mockUptimeBars({})
-const mockBarsCdn = mockUptimeBars({ 49: 'degraded' })
-
 let hostActiveIncidents = []
 if (hostMonitorIds.length > 0) {
   const rows = await statusDb.selectFrom('incidents').whereIn('monitor_id', hostMonitorIds).where('status', '!=', 'resolved').execute()
@@ -207,7 +184,7 @@ for (const m of hostMonitors)
 const hostOverallLabel = t(publicPageHealth(hostMonitors).label)
 
 // A custom-domain hit always resolves to a status page (or the marketing
-// page when no custom domain matches) — never a mix, so a single <html>
+// page when no custom domain matches), never a mix, so a single <html>
 // lang/data-theme pair covers both branches correctly.
 const docLang = statusPageForHost ? statusPageForHost.locale : 'en'
 const docTheme = statusPageForHost ? statusPageForHost.force_theme : 'system'
@@ -236,80 +213,24 @@ function hostMonitorLabel(monitor: HostMonitor) {
   return t('unknown')
 }
 
-// Icon paths (24x24, Heroicons-outline-style) keyed by name, so the feature
-// grid below can stay a plain @foreach over `monitorTypes` instead of six
-// hand-duplicated <article> blocks. Interpolating into a `d` attribute value
-// is escaping-safe regardless of the templating engine's HTML-escaping
-// behavior for `{{ }}` — path data never contains `<`, `>`, or `&`.
-function iconPath(name: string) {
-  if (name === 'pulse') return 'M2.25 12h3.4l2.1-5.4 3.2 10.8 2.4-7.2 1.7 4.2h6.7'
-  if (name === 'shield') return 'M12 2.75 4.5 5.5v6c0 5 3.2 8.4 7.5 10.25 4.3-1.85 7.5-5.25 7.5-10.25v-6L12 2.75Zm-2.9 9.35 2.1 2.1 4.6-4.9'
-  if (name === 'globe') return 'M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.7 5.7 3.7 9.25s-1.3 6.75-3.7 9.25m0-18.5c-2.4 2.5-3.7 5.7-3.7 9.25s1.3 6.75 3.7 9.25M2.9 9h18.2M2.9 15h18.2'
-  if (name === 'link') return 'M9.5 14.5 14.5 9.5m-5.9 6.4-2.1 2.1a3.6 3.6 0 0 1-5.1-5.1l3.5-3.5a3.6 3.6 0 0 1 5.1 0m4.9-.3 2.1-2.1a3.6 3.6 0 0 1 5.1 5.1l-3.5 3.5a3.6 3.6 0 0 1-5.1 0'
-  if (name === 'flag') return 'M5 21.25V3.75m0 1.5s1.6-1.5 4-1.5 4 1.5 6 1.5 4-1.5 4-1.5v9s-1.6 1.5-4 1.5-4-1.5-6-1.5-4 1.5-4 1.5'
-  if (name === 'bell') return 'M6 8.5a6 6 0 1 1 12 0c0 4.2 1.5 6 2 6.5H4c.5-.5 2-2.3 2-6.5Zm3.5 9a2.5 2.5 0 0 0 5 0'
-  return ''
-}
-
 const appName = process.env.APP_NAME || 'StatusHQ'
 // This page carries its own footer markup rather than including
 // partials/marketing-footer.stx, so it needs its own copy of the session
-// test the nav and footer partials do — see partials/marketing-nav.stx for
+// test the nav and footer partials do, see partials/marketing-nav.stx for
 // why cookie presence is the whole check. Without it the homepage footer
 // would still offer "Sign in" to someone the nav directly above it has
 // already greeted with "Dashboard".
 const IS_SIGNED_IN = !!sessionCookie(typeof cookies !== 'undefined' ? cookies : null)
 // Previously hardcoded literals ('coming-soon' / 'trailhead') that ignored
-// APP_COMING_SOON / APP_COMING_SOON_SECRET entirely — the env config had no
+// APP_COMING_SOON / APP_COMING_SOON_SECRET entirely, the env config had no
 // effect on what visitors to the bare app domain actually saw.
 const siteMode = process.env.APP_COMING_SOON === 'true' ? 'coming-soon' : 'live'
 const comingSoonBypassEnabled = true
 const comingSoonBypassToken = process.env.APP_COMING_SOON_SECRET || ''
 
-const monitorTypes = [
-  {
-    title: 'Uptime monitoring',
-    text: 'HTTP, TCP, and ping checks as often as every 30 seconds, with each failure confirmed by a second check before anyone is paged.',
-    icon: 'pulse',
-    href: '/features/uptime-monitoring',
-  },
-  {
-    title: 'SSL certificate monitoring',
-    text: 'Get alerted weeks before a certificate expires, not after your visitors start seeing browser warnings.',
-    icon: 'shield',
-    href: '/features/ssl-monitoring',
-  },
-  {
-    title: 'Domain & DNS monitoring',
-    text: 'Track domain expiration and get notified the moment an A, CNAME, or MX record changes unexpectedly.',
-    icon: 'globe',
-    href: '/features/dns-monitoring',
-  },
-  {
-    title: 'Broken link checks',
-    text: 'Crawl your site on a schedule and catch dead links and broken assets before your users do.',
-    icon: 'link',
-    href: '/features/broken-links',
-  },
-  {
-    title: 'Status pages',
-    text: 'A branded, public status page on your own domain, with no "powered by" watermark, ever.',
-    icon: 'flag',
-    href: '/features/status-pages',
-  },
-  {
-    title: 'Incidents & maintenance',
-    text: 'Timeline incidents, schedule maintenance windows, and keep everyone informed automatically.',
-    icon: 'bell',
-    href: '/features/incident-management',
-  },
-]
-
-const howItWorks = [
-  { label: '01', title: 'Add a monitor', text: 'Point it at a URL, TCP port, or domain. It takes about ten seconds to set up.' },
-  { label: '02', title: 'We keep watch', text: 'Checks run on the schedule you choose, day and night, and a failure is re-checked before we alert you.' },
-  { label: '03', title: 'Get notified, share status', text: 'Email, Slack, webhooks, and a public status page your users can check for themselves.' },
-]
+// The homepage's scene data (hero timeline, tabs, workflow, pillars) lives in
+// resources/data/home.ts, highlighted on the server by resources/data/
+// highlight.ts, so this template stays markup.
 
 const pricingTiers = [
   {
@@ -381,12 +302,12 @@ if (!statusPageForHost && faqs && faqs.length)
 </script>
 
 {{-- layouts/home.stx is a bare yield, so the document below is emitted
-     verbatim. Its only job is to give this page a layout group of its
-     own. With no layout the framework reports group 'default' -- the
-     dashboard's group -- and the client router then reads home and
-     dashboard as one shell and swaps only the routed <main>, leaving
-     whichever navbar was already on screen. See the layout file for the
-     full note. --}}
+    verbatim. Its only job is to give this page a layout group of its
+    own. With no layout the framework reports group 'default' -- the
+    dashboard's group -- and the client router then reads home and
+    dashboard as one shell and swaps only the routed <main>, leaving
+    whichever navbar was already on screen. See the layout file for the
+    full note. --}}
 @extends('layouts/home')
 
 @section('content')
@@ -397,17 +318,17 @@ if (!statusPageForHost && faqs && faqs.length)
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {{-- Favicons + fonts come from config/ui.ts app.head (stx-standards 04-head). --}}
     {{-- Title/description/og/twitter/canonical come from the server
-         script's useSeoMeta + useHead calls (stx-standards 04). --}}
+        script's useSeoMeta + useHead calls (stx-standards 04). --}}
     @include('../partials/marketing-head.stx')
     {{-- No <style> block: rule 3 / §11.1. These 99 rules are
-         config/css.ts's `homeCss()` preflight, scoped to the `home`
-         layout group. Nineteen of their selectors are also declared by
-         `marketingCss()`, and this file's old comment asked that they stay
-         AFTER the include for that reason -- they still do, because that
-         entry comes first in the preflights array and `home` is one of the
-         two groups it covers. --}}
+        config/css.ts's `homeCss()` preflight, scoped to the `home`
+        layout group. Nineteen of their selectors are also declared by
+        `marketingCss()`, and this file's old comment asked that they stay
+        AFTER the include for that reason -- they still do, because that
+        entry comes first in the preflights array and `home` is one of the
+        two groups it covers. --}}
   </head>
-  <body data-site-mode="{{ siteMode }}" data-coming-soon-bypass-enabled="{{ comingSoonBypassEnabled }}" data-coming-soon-bypass="{{ comingSoonBypassToken }}">
+  <body data-home-bento="{{ statusPageForHost ? 'false' : 'true' }}" data-site-mode="{{ siteMode }}" data-coming-soon-bypass-enabled="{{ comingSoonBypassEnabled }}" data-coming-soon-bypass="{{ comingSoonBypassToken }}">
     @if (hostAccessGated)
       <div class="mx-auto px-6 py-24 max-w-3xl text-center">
         <h1 class="font-semibold text-2xl text-gray-900">{{ statusPageForHost.title }}</h1>
@@ -563,269 +484,302 @@ if (!statusPageForHost && faqs && faqs.length)
     <div class="site-content">
       @include('../partials/marketing-nav.stx')
 
-      <main>
-        <section class="hero site-shell">
-          <div>
-            <span class="badge"><span class="dot"></span> Open source &middot; MIT licensed</span>
-            <h1 class="hero-title">Know the moment <span class="accent-word">something breaks.</span></h1>
-            <p class="hero-copy">
-              {{ appName }} watches your uptime, SSL certificates, domains, and DNS around the clock, then keeps your users in the loop with a status page on your own domain.
-            </p>
-            <div class="hero-actions">
-              <StxLink class="button primary" to="/register">
-                Get started free
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
-              </StxLink>
-              <a class="button" href="https://github.com/hqorgs/statushq" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.1.82-.26.82-.58v-2.02c-3.34.73-4.04-1.6-4.04-1.6-.55-1.4-1.34-1.76-1.34-1.76-1.1-.75.08-.74.08-.74 1.2.09 1.84 1.24 1.84 1.24 1.08 1.84 2.81 1.3 3.5 1 .1-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.57A12 12 0 0 0 12 .3Z"/></svg>
-                View on GitHub
+      <main id="main-content" class="home">
+        <div class="home-bento">
+          {{-- Band 1: the masthead. The checkbox comes first so the label in
+              the desktop pane can pause the desktop and phone panes in
+              lockstep through sibling selectors, with no script. --}}
+          <section class="home-hero" aria-labelledby="hero-heading">
+            <input type="checkbox" id="hero-pause" class="hero-pause-input" aria-label="Pause the demo animation">
+
+            <div class="bento-pane hero-pitch">
+              <a class="hero-announcement" href="https://github.com/hqorgs/statushq" target="_blank" rel="noopener">
+                <i class="i-hugeicons-github-01" aria-hidden="true"></i>
+                Open source, MIT licensed
               </a>
-            </div>
-            <div class="hero-stats" aria-label="At a glance">
-              <div class="hero-stat"><strong>30s</strong><span>Check interval</span></div>
-              <div class="hero-stat"><strong>14</strong><span>Check types</span></div>
-              <div class="hero-stat"><strong>100%</strong><span>Open source</span></div>
-            </div>
-          </div>
-
-          <aside class="preview-card" aria-label="Monitor list preview">
-            <div class="preview-top">
-              <strong>Monitors</strong>
-              <span class="preview-pill"><span class="dot"></span> All operational</span>
-            </div>
-            <div class="preview-list">
-              <div class="preview-row">
-                <div class="preview-row-main">
-                  <span class="dot"></span>
-                  <div>
-                    <div class="preview-row-name">Marketing website</div>
-                    <div class="preview-row-url">{{ appName === 'StatusHQ' ? 'statushq.org' : appName }}</div>
-                  </div>
+              <div class="hero-pitch-main">
+                <span class="hero-mark" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12h3.5l2-5 3 10 2-7 1.5 3.5h6.5"/></svg>
+                </span>
+                <h1 id="hero-heading" class="hero-title">Know the moment <span>something breaks,</span> <span>and tell users first.</span></h1>
+                <div class="hero-ctas">
+                  <StxLink class="cta-pill cta-pill--primary" to="/register">
+                    Start monitoring
+                    <span class="cta-pill-disc"><i class="i-hugeicons-arrow-right-01" aria-hidden="true"></i></span>
+                  </StxLink>
+                  <StxLink class="cta-pill cta-pill--ghost" to="/docs">
+                    <i class="i-hugeicons-book-open-01" aria-hidden="true"></i>
+                    Docs
+                  </StxLink>
                 </div>
-                <div class="preview-row-meta">
-                  <span>132ms</span>
-                  <span class="preview-chart" aria-hidden="true">
-                    <span class="h-[60%]"></span><span class="h-[80%]"></span><span class="h-[70%]"></span><span class="h-[90%]"></span><span class="h-[75%]"></span><span class="h-[100%]"></span><span class="h-[85%]"></span>
-                  </span>
+                <p class="hero-snippet"><span class="hero-prompt" aria-hidden="true">$</span><code>{!! heroSnippetHtml !!}</code></p>
+                <div class="hero-channels">
+                  <p class="hero-channels-label">Alerts reach</p>
+                  <ul class="hero-platforms">
+                    @foreach (alertChannels as channel)
+                      <li title="{{ channel.label }}"><i class="{{ channel.icon }}" aria-hidden="true"></i><span class="sr-only">{{ channel.label }}</span></li>
+                    @endforeach
+                  </ul>
                 </div>
               </div>
-              <div class="preview-row">
-                <div class="preview-row-main">
-                  <span class="dot"></span>
-                  <div>
-                    <div class="preview-row-name">Public API</div>
-                    <div class="preview-row-url">api.{{ appName === 'StatusHQ' ? 'statushq.org' : appName }}</div>
+            </div>
+
+            <div class="bento-pane hero-backdrop hero-desktop-card">
+              <label for="hero-pause" class="hero-pause-btn">
+                <span class="when-playing"><i class="i-hugeicons-pause" aria-hidden="true"></i>Pause</span>
+                <span class="when-paused"><i class="i-hugeicons-play" aria-hidden="true"></i>Play</span>
+              </label>
+              <div class="hero-window term-surface">
+                <div class="hero-window-bar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12h3.5l2-5 3 10 2-7 1.5 3.5h6.5"/></svg>
+                  <span class="hero-window-title">{{ appName }}</span>
+                  <span>api.yourapp.com</span>
+                  <span class="hero-window-live"><span class="live-pulse" aria-hidden="true"></span>Live</span>
+                </div>
+                <div class="hero-window-grid">
+                  <div class="hero-pane">
+                    <div class="hero-pane-head"><span>Probe stream</span><span>every 30s</span></div>
+                    <div class="term-body">
+                      @foreach (heroProbes as line)
+                        <span class="{{ line.kind }} typed" style="{{ line.style }}">{!! line.html !!}</span>
+                      @endforeach
+                    </div>
+                  </div>
+                  <div class="hero-pane-stack">
+                    <div class="hero-pane">
+                      <div class="hero-pane-head"><span>Incident #128</span><span>status page</span></div>
+                      <div class="term-body">
+                        @foreach (heroIncident as line)
+                          <span class="{{ line.kind }} typed" style="{{ line.style }}">{!! line.html !!}</span>
+                        @endforeach
+                      </div>
+                    </div>
+                    <div class="hero-pane">
+                      <div class="hero-pane-head"><span>Uptime</span><span>90 days</span></div>
+                      <div class="uptime-bars" aria-hidden="true">
+                        @foreach (uptimeBars as bar)
+                          <span class="bar--{{ bar }}"></span>
+                        @endforeach
+                        <span class="bar-today state-stack">
+                          @foreach (todayStates as st)
+                            <span class="state tone-{{ st.tone }} {{ st.final ? 'state--final' : '' }}" style="{{ st.style }}"></span>
+                          @endforeach
+                        </span>
+                      </div>
+                      <p class="typed uptime-figure" style="{{ uptimeFigure.style }}">{{ uptimeFigure.text }}</p>
+                    </div>
                   </div>
                 </div>
-                <div class="preview-row-meta">
-                  <span>89ms</span>
-                  <span class="preview-chart" aria-hidden="true">
-                    <span class="h-[90%]"></span><span class="h-[85%]"></span><span class="h-[95%]"></span><span class="h-[80%]"></span><span class="h-[100%]"></span><span class="h-[88%]"></span><span class="h-[92%]"></span>
-                  </span>
-                </div>
-              </div>
-              <div class="preview-row">
-                <div class="preview-row-main">
-                  <span class="dot"></span>
-                  <div>
-                    <div class="preview-row-name">SSL certificate</div>
-                    <div class="preview-row-url">expires in 84 days</div>
-                  </div>
-                </div>
-                <div class="preview-row-meta"><span>Valid</span></div>
-              </div>
-              <div class="preview-row">
-                <div class="preview-row-main">
-                  <span class="dot"></span>
-                  <div>
-                    <div class="preview-row-name">Domain &amp; DNS</div>
-                    <div class="preview-row-url">A, MX, CNAME records</div>
-                  </div>
-                </div>
-                <div class="preview-row-meta"><span>OK</span></div>
               </div>
             </div>
-          </aside>
-        </section>
 
-        @include('../partials/product-preview.stx')
-
-        <section id="features" class="section site-shell" aria-labelledby="features-heading">
-          <div class="section-head">
-            <span class="eyebrow">Everything, in one place</span>
-            <h2 id="features-heading" class="section-title">One dashboard for uptime, SSL, DNS, and status.</h2>
-            <p class="section-copy">Stop juggling separate tools for uptime checks, certificate reminders, and a status page. {{ appName }} covers all of it from a single, self-hostable app.</p>
-          </div>
-
-          <div class="feature-grid">
-            @foreach (monitorTypes as feature)
-              <a class="feature-card" href="{{ feature.href }}">
-                <div class="feature-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="{{ iconPath(feature.icon) }}"/></svg>
+            <div class="bento-pane hero-backdrop hero-phone-card">
+              <div class="hero-phone" role="group" aria-label="A public status page on a phone">
+                <div class="hero-phone-screen">
+                  <span class="hero-phone-island" aria-hidden="true"></span>
+                  <p class="phone-url">status.yourapp.com</p>
+                  <p class="phone-title">Your App status</p>
+                  <div class="phone-banner state-stack">
+                    @foreach (phoneBanner as st)
+                      <span class="state tone-{{ st.tone }} {{ st.final ? 'state--final' : '' }}" style="{{ st.style }}" aria-hidden="{{ st.final ? 'false' : 'true' }}">{{ st.label }}</span>
+                    @endforeach
+                  </div>
+                  <ul class="phone-components">
+                    @foreach (phoneComponents as component)
+                      <li>
+                        <span>{{ component.name }}</span>
+                        <span class="state-stack">
+                          @foreach (component.states as st)
+                            <span class="state tone-{{ st.tone }} {{ st.final ? 'state--final' : '' }}" style="{{ st.style }}" aria-hidden="{{ st.final ? 'false' : 'true' }}">{{ st.label }}</span>
+                          @endforeach
+                        </span>
+                      </li>
+                    @endforeach
+                  </ul>
+                  <div class="phone-updates">
+                    <p class="phone-updates-title">Incident updates</p>
+                    @foreach (phoneUpdates as line)
+                      <span class="{{ line.kind }} typed" style="{{ line.style }}">{{ line.text }}</span>
+                    @endforeach
+                  </div>
                 </div>
-                <h3>{{ feature.title }}</h3>
-                <p>{{ feature.text }}</p>
-              </a>
+              </div>
+            </div>
+          </section>
+
+          {{-- Band 2: monitor and alert tabs. Five radios, then the UI they
+              drive; config/css.ts holds one :checked rule per id. --}}
+          <section id="features" class="bento-pane home-band" aria-labelledby="features-heading">
+            <div class="band-head lead-group">
+              <h2 id="features-heading">Every check your stack needs.</h2>
+              <p>Uptime, heartbeats, probes, domains and incident updates, from one app you can host yourself.</p>
+            </div>
+            @foreach (monitorTabs as tab)
+              @if (tab.id === 'http')
+              <input type="radio" name="monitor-tab" id="mt-{{ tab.id }}" class="tab-input" checked>
+              @endif
+              @if (tab.id !== 'http')
+              <input type="radio" name="monitor-tab" id="mt-{{ tab.id }}" class="tab-input">
+              @endif
             @endforeach
-          </div>
-
-          <div class="flex justify-center mt-[2rem]">
-            <StxLink class="button" to="/features">Explore all 18 checks</StxLink>
-          </div>
-        </section>
-
-        <section class="section site-shell" aria-labelledby="how-heading">
-          <div class="section-head">
-            <span class="eyebrow">How it works</span>
-            <h2 id="how-heading" class="section-title">Set up monitoring in minutes, not hours.</h2>
-          </div>
-
-          <div class="steps">
-            @foreach (howItWorks as step)
-              <div class="step">
-                <em>{{ step.label }}</em>
-                <h3>{{ step.title }}</h3>
-                <p>{{ step.text }}</p>
+            <div class="tabs-ui">
+              <div class="tab-list">
+                @foreach (monitorTabs as tab)
+                  <label for="mt-{{ tab.id }}" class="tab-pill"><i class="{{ tab.icon }}" aria-hidden="true"></i>{{ tab.label }}</label>
+                @endforeach
               </div>
+              @foreach (monitorTabs as tab)
+                <div class="tab-panel" data-tab="{{ tab.id }}">
+                  <div class="tab-copy">
+                    <h3>{{ tab.title }}</h3>
+                    <p>{{ tab.lead }}</p>
+                    <ul class="tab-points">
+                      @foreach (tab.points as point)
+                        <li><i class="i-hugeicons-checkmark-circle-02" aria-hidden="true"></i>{{ point }}</li>
+                      @endforeach
+                    </ul>
+                    <StxLink class="text-link" to="{{ tab.href }}">Learn more<span class="sr-only"> about {{ tab.label }}</span><i class="i-hugeicons-arrow-right-01" aria-hidden="true"></i></StxLink>
+                  </div>
+                  <div class="term-card term-surface">
+                    <div class="term-card-head"><i class="{{ tab.icon }}" aria-hidden="true"></i>{{ tab.panelTitle }}</div>
+                    <div class="term-body">
+                      @foreach (tab.lines as line)
+                        <span class="typed" style="{{ line.style }}">{!! line.html !!}</span>
+                      @endforeach
+                    </div>
+                  </div>
+                </div>
+              @endforeach
+            </div>
+          </section>
+
+          {{-- Band 3: the six-step workflow, as a radio accordion with a live stage. --}}
+          <section id="how" class="bento-pane" aria-labelledby="how-heading">
+            <div class="home-band">
+              <div class="lead-group">
+                <h2 id="how-heading">From first check to all clear.</h2>
+                <p>Six steps, and the first one takes about ten seconds.</p>
+              </div>
+            </div>
+            @foreach (workflowSteps as step)
+              @if (step.id === 'add')
+              <input type="radio" name="workflow-step" id="wf-{{ step.id }}" class="tab-input" checked>
+              @endif
+              @if (step.id !== 'add')
+              <input type="radio" name="workflow-step" id="wf-{{ step.id }}" class="tab-input">
+              @endif
             @endforeach
-          </div>
-        </section>
-
-        <section id="status-pages" class="section site-shell" aria-labelledby="status-pages-heading">
-          <div class="section-head">
-            <span class="eyebrow">Status pages</span>
-            <h2 id="status-pages-heading" class="section-title">A status page your users will actually visit.</h2>
-            <p class="section-copy">Branded to match your product, hosted on your own domain, and updated automatically the moment a monitor changes state.</p>
-          </div>
-
-          <div class="showcase">
-            <div class="showcase-bar">
-              <span class="traffic-dot"></span>
-              <span class="traffic-dot"></span>
-              <span class="traffic-dot"></span>
-              <span class="showcase-url">status.yourcompany.com</span>
-            </div>
-            <div class="showcase-body">
-              <div class="showcase-banner"><span class="dot"></span> All systems operational</div>
-              <div class="showcase-grid">
-                <div class="showcase-row">
-                  <div class="showcase-row-head">
-                    <div class="showcase-row-main"><span class="dot"></span> Website</div>
-                    <span class="showcase-uptime">99.99% uptime</span>
+            <div class="wf-grid">
+              <div class="wf-list">
+                @foreach (workflowSteps as step)
+                  <div class="wf-item" data-step="{{ step.id }}">
+                    <label for="wf-{{ step.id }}" class="wf-label"><span class="wf-num">{{ step.num }}</span><span class="wf-title">{{ step.title }}</span></label>
+                    <div class="wf-detail">
+                      <p>{{ step.text }}</p>
+                      <code class="wf-command">{!! step.command !!}</code>
+                    </div>
                   </div>
-                  <div class="showcase-ticks" aria-hidden="true">
-                    @foreach (mockBarsWebsite as barStatus)
-                      <span class="showcase-tick" style="background:{{ mockBarColor(barStatus) }};"></span>
-                    @endforeach
+                @endforeach
+              </div>
+              <div class="wf-stage">
+                @foreach (workflowSteps as step)
+                  <div class="wf-out" data-step="{{ step.id }}">
+                    <div class="term-card term-surface">
+                      <div class="term-card-head">{{ step.paneTitle }}</div>
+                      <div class="term-body">
+                        @foreach (step.output as line)
+                          <span class="{{ line.kind }} typed" style="{{ line.style }}">{!! line.html !!}</span>
+                        @endforeach
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div class="showcase-row">
-                  <div class="showcase-row-head">
-                    <div class="showcase-row-main"><span class="dot"></span> API</div>
-                    <span class="showcase-uptime">99.98% uptime</span>
-                  </div>
-                  <div class="showcase-ticks" aria-hidden="true">
-                    @foreach (mockBarsApi as barStatus)
-                      <span class="showcase-tick" style="background:{{ mockBarColor(barStatus) }};"></span>
-                    @endforeach
-                  </div>
-                </div>
-                <div class="showcase-row">
-                  <div class="showcase-row-head">
-                    <div class="showcase-row-main"><span class="dot"></span> Database</div>
-                    <span class="showcase-uptime">100% uptime</span>
-                  </div>
-                  <div class="showcase-ticks" aria-hidden="true">
-                    @foreach (mockBarsDatabase as barStatus)
-                      <span class="showcase-tick" style="background:{{ mockBarColor(barStatus) }};"></span>
-                    @endforeach
-                  </div>
-                </div>
-                <div class="showcase-row">
-                  <div class="showcase-row-head">
-                    <div class="showcase-row-main"><span class="dot"></span> CDN</div>
-                    <span class="showcase-uptime">99.99% uptime</span>
-                  </div>
-                  <div class="showcase-ticks" aria-hidden="true">
-                    @foreach (mockBarsCdn as barStatus)
-                      <span class="showcase-tick" style="background:{{ mockBarColor(barStatus) }};"></span>
-                    @endforeach
-                  </div>
-                </div>
+                @endforeach
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section class="section site-shell" aria-labelledby="oss-heading">
-          <div class="oss-band">
-            <div>
-              <h2 id="oss-heading">Free to self-host. Forever.</h2>
-              <p>The entire codebase is MIT licensed. Clone it, run it on your own infrastructure, and use every feature with no limits, or let us host it for you.</p>
+          {{-- Band 4: pillars. --}}
+          <section class="bento-pane home-band" aria-labelledby="pillars-heading">
+            <div class="band-head lead-group">
+              <h2 id="pillars-heading">One app instead of five subscriptions.</h2>
+              <p>Everything below ships in the open-source edition, with no limits.</p>
             </div>
-            <div class="oss-code">git clone github.com/stacksjs/status</div>
-          </div>
-        </section>
-
-        <section id="pricing" class="section site-shell" aria-labelledby="pricing-heading">
-          <div class="section-head">
-            <span class="eyebrow">Pricing</span>
-            <h2 id="pricing-heading" class="section-title">Simple, honest pricing.</h2>
-            <p class="section-copy">Run it yourself for free, or let us handle the hosting.</p>
-            <p class="section-copy">Using Stacks? <a class="underline underline-offset-4" href="https://hqorgs.com/?statushq=pro#bundle">Bundle two or more paid apps and save 20% on monthly base fees for 12 months.</a></p>
-          </div>
-
-          <div class="pricing-grid">
-            @foreach (pricingTiers as tier)
-              <div class="price-card {{ tier.highlighted ? 'highlighted' : '' }}">
-                <p class="price-name">{{ tier.name }}</p>
-                <div class="price-value"><strong>{{ tier.price }}</strong><span>{{ tier.period }}</span></div>
-                <p class="price-desc">{{ tier.description }}</p>
-                <ul class="price-features">
-                  @foreach (tier.features as item)
-                    <li>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
-                      {{ item }}
-                    </li>
-                  @endforeach
-                </ul>
-                @if (tier.external)
-                  <a class="button {{ tier.highlighted ? 'primary' : '' }} wide" href="{{ tier.href }}" target="_blank" rel="noopener">{{ tier.cta }}</a>
+            <div class="pillar-grid">
+              @foreach (pillars as pillar)
+                @if (pillar.href.startsWith('http'))
+                <a class="pillar" href="{{ pillar.href }}" target="_blank" rel="noopener">
+                  <i class="{{ pillar.icon }}" aria-hidden="true"></i>
+                  <h3>{{ pillar.title }}</h3>
+                  <p>{{ pillar.text }}</p>
+                </a>
                 @endif
-                @if (!tier.external)
-                  <a class="button {{ tier.highlighted ? 'primary' : '' }} wide" href="{{ tier.href }}">{{ tier.cta }}</a>
+                @if (!pillar.href.startsWith('http'))
+                <StxLink class="pillar" to="{{ pillar.href }}">
+                  <i class="{{ pillar.icon }}" aria-hidden="true"></i>
+                  <h3>{{ pillar.title }}</h3>
+                  <p>{{ pillar.text }}</p>
+                </StxLink>
                 @endif
-              </div>
-            @endforeach
-          </div>
-        </section>
-
-        <section class="section site-shell" aria-labelledby="faq-heading">
-          <div class="section-head">
-            <span class="eyebrow">FAQ</span>
-            <h2 id="faq-heading" class="section-title">Questions, answered.</h2>
-          </div>
-
-          <div class="faq-list">
-            @foreach (faqs as item)
-              <details class="faq-item">
-                <summary>{{ item.q }}</summary>
-                <p>{{ item.a }}</p>
-              </details>
-            @endforeach
-          </div>
-        </section>
-
-        <section class="section site-shell" aria-labelledby="cta-heading">
-          <div class="cta-band">
-            <h2 id="cta-heading">Start monitoring in under 2 minutes.</h2>
-            <p>No credit card required for the self-hosted, open-source version.</p>
-            <div class="actions">
-              <StxLink class="button primary" to="/register">Get started free</StxLink>
-              <a class="button" href="https://github.com/hqorgs/statushq" target="_blank" rel="noopener">View on GitHub</a>
+              @endforeach
             </div>
+          </section>
+
+          {{-- Band 5: pricing. #pricing is linked from the nav and footer. --}}
+          <section id="pricing" class="home-stack" aria-labelledby="pricing-heading">
+            <div class="bento-pane home-band">
+              <div class="lead-group">
+                <h2 id="pricing-heading">Simple, honest pricing.</h2>
+                <p>Run it yourself for free, or let us host it.</p>
+              </div>
+              <p class="bundle-note">Using Stacks? <a href="https://hqorgs.com/?statushq=pro#bundle">Bundle two or more paid apps and save 20% on monthly base fees for 12 months.</a></p>
+            </div>
+            <div class="bento-pair">
+              @foreach (pricingTiers as tier)
+                <div class="bento-pane tier {{ tier.highlighted ? 'tier--featured' : '' }}">
+                  <p class="tier-name">{{ tier.name }}</p>
+                  <div class="tier-price"><strong>{{ tier.price }}</strong><span>{{ tier.period }}</span></div>
+                  <p class="tier-desc">{{ tier.description }}</p>
+                  <ul class="tier-features">
+                    @foreach (tier.features as item)
+                      <li><i class="i-hugeicons-checkmark-circle-02" aria-hidden="true"></i>{{ item }}</li>
+                    @endforeach
+                  </ul>
+                  @if (tier.external)
+                  <a class="cta-pill cta-pill--ghost" href="{{ tier.href }}" target="_blank" rel="noopener">{{ tier.cta }}</a>
+                  @endif
+                  @if (!tier.external)
+                  <StxLink class="cta-pill cta-pill--primary" to="{{ tier.href }}">{{ tier.cta }}<span class="cta-pill-disc"><i class="i-hugeicons-arrow-right-01" aria-hidden="true"></i></span></StxLink>
+                  @endif
+                </div>
+              @endforeach
+            </div>
+          </section>
+
+          {{-- Band 6: FAQ (mirrors the FAQPage JSON-LD) and the closing call to action. --}}
+          <div class="bento-pair">
+            <section id="faq" class="bento-pane home-band" aria-labelledby="faq-heading">
+              <div class="lead-group">
+                <h2 id="faq-heading">Questions, answered.</h2>
+              </div>
+              <div class="faq-stack">
+                @foreach (faqs as item)
+                  <details name="faq">
+                    <summary>{{ item.q }}<i class="i-hugeicons-add-01" aria-hidden="true"></i></summary>
+                    <p>{{ item.a }}</p>
+                  </details>
+                @endforeach
+              </div>
+            </section>
+            <section class="bento-pane cta-card hero-backdrop" aria-labelledby="cta-heading">
+              <h2 id="cta-heading">Start monitoring in under 2 minutes.</h2>
+              <p>Free to self-host under the MIT license, or fully hosted for $9 a month.</p>
+              <div class="hero-ctas">
+                <StxLink class="cta-pill cta-pill--primary" to="/register">Get started free<span class="cta-pill-disc"><i class="i-hugeicons-arrow-right-01" aria-hidden="true"></i></span></StxLink>
+                <a class="cta-pill cta-pill--on-wallpaper" href="https://github.com/hqorgs/statushq" target="_blank" rel="noopener"><i class="i-hugeicons-github-01" aria-hidden="true"></i>View on GitHub</a>
+              </div>
+            </section>
           </div>
-        </section>
+        </div>
       </main>
 
       <footer class="site-footer site-shell">

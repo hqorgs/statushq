@@ -1,6 +1,6 @@
 <!--
   Shared marketing navigation for every public page, the homepage included
-  (index.stx includes this partial too — it does not have its own inline
+  (index.stx includes this partial too, it does not have its own inline
   nav). Expects `appName` from the including page's server script.
 -->
 <script server>
@@ -19,7 +19,7 @@ import { sessionCookie } from '~/app/lib/authRequest'
 // text contains a literal script-open tag makes the include's
 // script-stripping regex match from inside that comment through the real
 // block's closing tag. The block and a chunk of the markup after it
-// vanish silently, and the surviving bindings render empty — which reads
+// vanish silently, and the surviving bindings render empty, which reads
 // exactly like "the evaluator cannot do imports or bracket access"
 // rather than "your comment ate the block". Describe such a tag; do not
 // spell it.
@@ -30,7 +30,7 @@ import { sessionCookie } from '~/app/lib/authRequest'
 // because the framework stamps the cookie's Max-Age from the same lifetime
 // that stamps the token row's expires_at, so the browser drops the cookie at
 // the moment the session dies. The two can only diverge when a session is
-// revoked early — logout elsewhere, a password change — and the cost of
+// revoked early, logout elsewhere, a password change, and the cost of
 // being wrong is one bounce to /login, which is what an expired session
 // does anyway.
 //

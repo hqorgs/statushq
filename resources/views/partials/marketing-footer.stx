@@ -8,7 +8,7 @@
 import { sessionCookie } from '~/app/lib/authRequest'
 
 // Same session test, and for the same reason, as partials/marketing-nav.stx
-// — see that file for why cookie presence is the whole check and why this
+// see that file for why cookie presence is the whole check and why this
 // deliberately avoids resolveTeamContext. Kept here rather than read from
 // the nav's binding because an include's server-block variables are local
 // to that include, so this partial cannot see the nav's.
