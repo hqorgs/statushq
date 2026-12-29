@@ -345,6 +345,10 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     return false
   try {
     const clip = craftHandle()?.clipboard
+    if (typeof clip?.write === 'function') {
+      await clip.write(value)
+      return true
+    }
     if (typeof clip?.setString === 'function') {
       await clip.setString(value)
       return true
@@ -355,6 +359,22 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     }
     if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
       await navigator.clipboard.writeText(value)
+      return true
+    }
+  }
+  catch {}
+  return false
+}
+
+export function navigateMobileTab(path: string): boolean {
+  try {
+    const nav = craftHandle()?.navigation
+    if (typeof nav?.open === 'function') {
+      void nav.open(path)
+      return true
+    }
+    if (typeof nav?.navigate === 'function') {
+      void nav.navigate(path)
       return true
     }
   }
@@ -460,9 +480,51 @@ export async function relaunchDesktopForUpdate(): Promise<void> {
   catch {}
 }
 
+export type NativeAppearanceMode = 'system' | 'light' | 'dark'
+
+export async function getNativeAppearance(): Promise<NativeAppearanceMode | null> {
+  try {
+    const pref = craftHandle()?.desktop?.appearance
+    if (pref && typeof pref.get === 'function') {
+      const res = await pref.get()
+      return res === 'light' || res === 'dark' || res === 'system' ? res : null
+    }
+  }
+  catch {}
+  return null
+}
+
+export async function setNativeAppearance(mode: NativeAppearanceMode): Promise<NativeAppearanceMode | null> {
+  try {
+    const craft = craftHandle()
+    const pref = craft?.desktop?.appearance
+    if (pref && typeof pref.set === 'function') {
+      const res = await pref.set(mode)
+      return res === 'light' || res === 'dark' || res === 'system' ? res : mode
+    }
+    if (typeof craft?.window?.setAppearance === 'function') {
+      void craft.window.setAppearance(mode)
+      return mode
+    }
+    if (typeof craft?.app?.setAppearance === 'function') {
+      void craft.app.setAppearance(mode)
+      return mode
+    }
+  }
+  catch {}
+  return null
+}
+
 export function desktopScheme(): 'light' | 'dark' {
   try {
-    const raw = craftHandle()?.desktop?.appearance?.()
+    const scheme = craftHandle()?.appearance?.colorScheme?.()
+    if (scheme === 'light' || scheme === 'dark')
+      return scheme
+  }
+  catch {}
+  try {
+    const desktopAppearance = craftHandle()?.desktop?.appearance
+    const raw = typeof desktopAppearance === 'function' ? desktopAppearance() : null
     if (raw === 'light' || raw === 'dark')
       return raw
   }
@@ -476,19 +538,39 @@ export function desktopScheme(): 'light' | 'dark' {
 }
 
 export function onDesktopScheme(handler: (scheme: 'light' | 'dark') => void): () => void {
+  const stops: Array<() => void> = []
   try {
-    const register = craftHandle()?.desktop?.onAppearanceChange
-    if (typeof register === 'function') {
-      const stop = register((next: unknown) => {
+    const registerNative = craftHandle()?.appearance?.onChange
+    if (typeof registerNative === 'function') {
+      const stop = registerNative((next: unknown) => {
         if (next === 'light' || next === 'dark')
           handler(next)
       })
       if (typeof stop === 'function')
-        return stop
+        stops.push(stop)
     }
   }
   catch {}
-  return () => {}
+  try {
+    const registerDesktop = craftHandle()?.desktop?.onAppearanceChange
+    if (typeof registerDesktop === 'function') {
+      const stop = registerDesktop((next: unknown) => {
+        if (next === 'light' || next === 'dark')
+          handler(next)
+      })
+      if (typeof stop === 'function')
+        stops.push(stop)
+    }
+  }
+  catch {}
+  return () => {
+    for (const stop of stops) {
+      try {
+        stop()
+      }
+      catch {}
+    }
+  }
 }
 
 export function onDesktopCommandKey(handler: (held: boolean) => void): () => void {

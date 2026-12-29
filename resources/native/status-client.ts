@@ -39,6 +39,7 @@ export interface StatusIncident {
   status: string
   cause: string | null
   startedAt: string | null
+  resolvedAt?: string | null
 }
 
 export interface StatusSummary {
@@ -117,8 +118,25 @@ export function loadProfiles(): StoredProfiles {
   }
 }
 
+const profileListeners = new Set<() => void>()
+
+function emitProfileChange(): void {
+  for (const listener of profileListeners) {
+    try {
+      listener()
+    }
+    catch {}
+  }
+}
+
+export function onProfileChange(listener: () => void): () => void {
+  profileListeners.add(listener)
+  return () => profileListeners.delete(listener)
+}
+
 export function saveProfiles(store: StoredProfiles): void {
   writeRawStorage(STORAGE_KEY, JSON.stringify(store))
+  emitProfileChange()
 }
 
 export function activeProfile(): StatusProfile | null {
