@@ -1,19 +1,33 @@
 <script client>
+import type { DesktopScheme } from '@stacksjs/stx/native/desktop'
+import { usePreferredReducedMotion } from '@stacksjs/stx/composables/use-media-query'
+import { desktopScheme, navigateMobileTab, onDesktopScheme } from '../desktop-sync'
+import { mobileAppearance, onAppearanceChange, resolveScheme, selectedMobileLook } from '../desktop/appearance'
 import { playLaunch, takeLaunch } from '../launch-intro'
 import type { StatusMonitor, StatusProfile, StatusSummary } from '../status-client'
 import {
   activeProfile,
   DEFAULT_STATUS_URL,
   fetchStatusDashboard,
+  onProfileChange,
   openExternalUrl,
+  readEventText,
   triggerHaptic,
 } from '../status-client'
+
+const systemScheme = state<DesktopScheme>(desktopScheme())
+const look = state(selectedMobileLook())
+const activeScheme = derived<DesktopScheme>(() => resolveScheme(look().appearanceMode, systemScheme()))
+const mTheme = derived(() => mobileAppearance(activeScheme() === 'dark', look()[activeScheme()]))
 
 const profile = state<StatusProfile | null>(activeProfile())
 const loading = state(false)
 const errorText = state('')
 const fetchedAt = state('')
 const monitors = state<StatusMonitor[]>([])
+const filter = state<'all' | 'up' | 'degraded' | 'down'>('all')
+const search = state('')
+const selectedId = state<string | null>(null)
 const summary = state<StatusSummary>({
   total: 0,
   up: 0,
@@ -22,6 +36,28 @@ const summary = state<StatusSummary>({
   avgUptimePercent: null,
   avgResponseMs: null,
   openIncidents: 0,
+})
+
+const selectedMonitor = derived<StatusMonitor | null>(() => {
+  const id = selectedId()
+  if (!id)
+    return null
+  return monitors().find(m => m.id === id) ?? null
+})
+
+const filteredMonitors = derived<StatusMonitor[]>(() => {
+  const f = filter()
+  const q = search().trim().toLowerCase()
+  return monitors().filter((m) => {
+    const raw = String(m.rawStatus || m.status || '').toLowerCase()
+    if (f === 'degraded' && raw !== 'degraded')
+      return false
+    if (f !== 'all' && f !== 'degraded' && m.status !== f)
+      return false
+    if (q && !`${m.name} ${m.url}`.toLowerCase().includes(q))
+      return false
+    return true
+  })
 })
 
 const avgUptimeLabel = derived(() => {
@@ -33,23 +69,48 @@ const avgLatencyLabel = derived(() => {
   return ms != null ? `${Math.round(ms)}ms` : 'N/A'
 })
 
-function monitorStatusClass(m: StatusMonitor): string {
+function statusPillStyle(m: StatusMonitor): Record<string, unknown> {
   const raw = String(m.rawStatus || m.status || '').toLowerCase()
   if (raw === 'down')
-    return 'text-xs font-bold text-red-600 dark:text-red-400'
+    return mTheme().dangerChip
   if (raw === 'degraded')
-    return 'text-xs font-bold text-amber-600 dark:text-amber-400'
+    return mTheme().warnChip
   if (raw === 'paused' || raw === 'unknown')
-    return 'text-xs font-bold text-neutral-500 dark:text-neutral-400'
-  return 'text-xs font-bold text-[#059669]'
+    return mTheme().chip
+  return mTheme().goodChip
+}
+
+function statusTextStyle(m: StatusMonitor): Record<string, unknown> {
+  const raw = String(m.rawStatus || m.status || '').toLowerCase()
+  if (raw === 'down')
+    return mTheme().dangerText
+  if (raw === 'degraded')
+    return mTheme().warnText
+  if (raw === 'paused' || raw === 'unknown')
+    return mTheme().secondary
+  return mTheme().goodText
+}
+
+function statusDotStyle(m: StatusMonitor): Record<string, unknown> {
+  const raw = String(m.rawStatus || m.status || '').toLowerCase()
+  if (raw === 'down')
+    return mTheme().dotDanger
+  if (raw === 'degraded')
+    return mTheme().dotWarning
+  if (raw === 'paused' || raw === 'unknown')
+    return mTheme().dotMuted
+  return mTheme().dotSuccess
 }
 
 async function refresh(): Promise<void> {
   triggerHaptic('selection')
   const current = activeProfile()
   profile.set(current)
-  if (!current)
+  if (!current) {
+    monitors.set([])
+    selectedId.set(null)
     return
+  }
   loading.set(true)
   errorText.set('')
   try {
@@ -68,7 +129,7 @@ async function refresh(): Promise<void> {
   }
 }
 
-const launchPhase = state(takeLaunch() ? 'start' : 'done')
+const launchPhase = state(takeLaunch() && !usePreferredReducedMotion().matches ? 'start' : 'done')
 onMount(() => {
   if (launchPhase() !== 'done')
     return playLaunch(phase => launchPhase.set(phase))
@@ -77,87 +138,229 @@ onMount(() => {
 onMount(() => {
   if (profile())
     void refresh()
+  const stopScheme = onDesktopScheme(next => systemScheme.set(next))
+  const stopAppearance = onAppearanceChange(() => look.set(selectedMobileLook()))
+  const stopProfile = onProfileChange(() => {
+    const next = activeProfile()
+    const changed = next?.id !== profile()?.id
+    profile.set(next)
+    if (changed) {
+      selectedId.set(null)
+      void refresh()
+    }
+  })
+  return () => {
+    stopScheme()
+    stopAppearance()
+    stopProfile()
+  }
 })
 </script>
 
-<View class="flex-1">
-<scroll-view class="flex-1 bg-stone-100 dark:bg-neutral-950">
-  <view class="px-4 pt-5 pb-5 bg-gradient-to-br from-[#047857] via-[#064e3b] to-[#02261d]">
-    <view class="flex-row items-center justify-between">
-      <view>
-        <text class="font-bold text-2xl text-white">StatusHQ</text>
-        <text class="text-xs text-white/80" :text="fetchedAt() ? ('Updated ' + fetchedAt()) : (profile()?.name || 'Uptime & incident monitoring')"></text>
-      </view>
-      <a class="px-3.5 py-2 bg-white/20 rounded-full" @click="refresh">
-        <text class="font-semibold text-xs text-white" :text="loading() ? 'Syncing...' : 'Refresh'"></text>
-      </a>
-    </view>
-
-    @if(profile())
-      <view class="flex-row gap-2.5 mt-4">
-        <view class="flex-1 p-3.5 bg-white/15 rounded-2xl">
-          <text class="text-xs text-white/75">Up</text>
-          <text class="mt-1 font-bold text-2xl text-white" :text="summary().up + '/' + summary().total"></text>
-        </view>
-        <view class="flex-1 p-3.5 bg-white/15 rounded-2xl">
-          <text class="text-xs text-white/75">Uptime</text>
-          <text class="mt-1 font-bold text-2xl text-white" :text="avgUptimeLabel()"></text>
-        </view>
-        <view class="flex-1 p-3.5 bg-white/15 rounded-2xl">
-          <text class="text-xs text-white/75">Latency</text>
-          <text class="mt-1 font-bold text-2xl text-white" :text="avgLatencyLabel()"></text>
-        </view>
-      </view>
-    @endif
-  </view>
-
-  <view class="px-4 pt-4 pb-6">
-    @if(errorText())
-      <view class="mb-3 p-3.5 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-2xl">
-        <text class="text-xs text-red-700 dark:text-red-200" :text="errorText()"></text>
-      </view>
-    @endif
-
-    @if(!profile())
-      <view class="p-5 bg-white dark:bg-neutral-900 rounded-2xl gap-2.5">
-        <text class="font-semibold text-base text-neutral-900 dark:text-white">Connect StatusHQ</text>
-        <text class="text-sm text-neutral-500 dark:text-neutral-400">Open Settings to sign in via browser or paste a read key.</text>
-        <a class="mt-2 items-center py-3 bg-[#059669] rounded-xl" @click="openExternalUrl(DEFAULT_STATUS_URL)">
-          <text class="font-semibold text-sm text-white">Open statushq.org</text>
-        </a>
-      </view>
-    @else
-      <text class="pb-2 px-1 font-medium text-neutral-500 text-xs tracking-wide uppercase dark:text-neutral-400">Monitors</text>
-      <view class="bg-white dark:bg-neutral-900 rounded-2xl overflow-hidden">
-        @if(monitors().length === 0)
-          <view class="p-4">
-            <text class="text-sm text-neutral-500 dark:text-neutral-400">No monitors configured yet.</text>
+<View testID="mobile-monitors-root" class="flex-1" :style="mTheme().canvas">
+  <div data-native="SafeAreaView" class="flex-1" :style="mTheme().canvas">
+    <scroll-view class="flex-1" :style="mTheme().canvas" :refreshing="loading()" @refresh="refresh">
+      <view class="pb-4 pt-4 px-4 border-b" :style="mTheme().header">
+        <view class="flex-row items-center justify-between gap-3">
+          <view class="flex-1 min-w-0">
+            <text class="font-bold text-2xl" :style="mTheme().text" :numberOfLines="1">StatusHQ</text>
+            <text class="mt-0.5 text-xs" :style="mTheme().secondary" :numberOfLines="1" :text="fetchedAt() ? ('Updated ' + fetchedAt()) : (profile()?.name || 'Uptime & incident monitoring')"></text>
           </view>
-        @else
-          @foreach(monitors() as m)
-            <view class="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex-row items-center justify-between">
-              <view class="flex-1 pr-3">
-                <text class="font-semibold text-sm text-neutral-900 dark:text-white" :text="m.name"></text>
-                <text class="text-xs text-neutral-500 dark:text-neutral-400" :text="m.url"></text>
-              </view>
-              <text :class="monitorStatusClass(m)" :text="m.uptimePercent != null ? (m.uptimePercent.toFixed(1) + '%') : m.status"></text>
+          <a
+            testID="mobile-monitors-refresh"
+            accessibilityRole="button"
+            accessibilityLabel="Refresh monitors"
+            class="items-center justify-center px-4 min-h-[44px] rounded-xl"
+            :style="mTheme().primaryBtn"
+            @click="refresh"
+          >
+            <text class="font-semibold text-xs" :style="mTheme().onPrimary" :text="loading() ? 'Syncing...' : 'Refresh'"></text>
+          </a>
+        </view>
+
+        @if(profile() && !selectedMonitor())
+          <view class="flex-row gap-2.5 mt-4">
+            <view class="flex-1 p-3 border rounded-xl" :style="mTheme().surface">
+              <text class="text-xs" :style="mTheme().secondary">Up</text>
+              <text class="mt-1 font-bold text-xl" :style="mTheme().text" :text="summary().up + '/' + summary().total"></text>
             </view>
-          @endforeach
+            <view class="flex-1 p-3 border rounded-xl" :style="mTheme().surface">
+              <text class="text-xs" :style="mTheme().secondary">Uptime</text>
+              <text class="mt-1 font-bold text-xl" :style="mTheme().goodText" :text="avgUptimeLabel()"></text>
+            </view>
+            <view class="flex-1 p-3 border rounded-xl" :style="mTheme().surface">
+              <text class="text-xs" :style="mTheme().secondary">Latency</text>
+              <text class="mt-1 font-bold text-xl" :style="mTheme().text" :text="avgLatencyLabel()"></text>
+            </view>
+          </view>
         @endif
       </view>
-    @endif
-  </view>
-</scroll-view>
+
+      <view class="gap-3 pb-8 pt-4 px-4">
+        @if(errorText())
+          <view class="p-3.5 border rounded-xl" :style="mTheme().dangerChip">
+            <text class="text-xs" :style="mTheme().dangerText" :text="errorText()"></text>
+          </view>
+        @endif
+
+        @if(!profile())
+          <view class="gap-3 p-5 border rounded-2xl" :style="mTheme().card">
+            <text class="font-semibold text-base" :style="mTheme().text">Connect StatusHQ</text>
+            <text class="text-sm" :style="mTheme().secondary">Open Settings to sign in via browser or paste a read key.</text>
+            <view class="flex-row gap-2 mt-1">
+              <a
+                testID="mobile-open-settings"
+                accessibilityRole="button"
+                accessibilityLabel="Open Settings"
+                class="flex-1 items-center justify-center min-h-[44px] px-4 rounded-xl"
+                :style="mTheme().primaryBtn"
+                @click="navigateMobileTab('/settings')"
+              >
+                <text class="font-semibold text-sm" :style="mTheme().onPrimary">Open Settings</text>
+              </a>
+              <a
+                accessibilityRole="button"
+                accessibilityLabel="Open statushq.org in browser"
+                class="items-center justify-center min-h-[44px] px-4 border rounded-xl"
+                :style="mTheme().chip"
+                @click="openExternalUrl(DEFAULT_STATUS_URL)"
+              >
+                <text class="font-medium text-xs" :style="mTheme().text">Web</text>
+              </a>
+            </view>
+          </view>
+        @elseif(selectedMonitor())
+          <view testID="mobile-monitor-detail" class="gap-3">
+            <a
+              testID="mobile-monitor-back"
+              accessibilityRole="button"
+              accessibilityLabel="Back to monitors"
+              class="flex-row gap-2 items-center self-start px-3.5 min-h-[44px] border rounded-xl"
+              :style="mTheme().chip"
+              @click="selectedId.set(null)"
+            >
+              <text class="font-semibold text-xs" :style="mTheme().text">Back to Monitors</text>
+            </a>
+
+            <view class="gap-3 p-4 border rounded-2xl" :style="mTheme().card">
+              <view class="flex-row items-center justify-between gap-2">
+                <text class="flex-1 min-w-0 font-bold text-lg" :style="mTheme().text" :text="selectedMonitor()?.name || ''"></text>
+                <view class="px-2.5 py-1 border rounded-full" :style="statusPillStyle(selectedMonitor()!)">
+                  <text class="font-bold text-xs uppercase" :style="statusTextStyle(selectedMonitor()!)" :text="selectedMonitor()?.rawStatus || selectedMonitor()?.status || 'up'"></text>
+                </view>
+              </view>
+              <text class="font-mono text-xs" :style="mTheme().secondary" :text="selectedMonitor()?.url || ''"></text>
+
+              <view class="flex-row gap-2.5 pt-1">
+                <view class="flex-1 p-3 border rounded-xl" :style="mTheme().surface">
+                  <text class="text-[11px]" :style="mTheme().secondary">Uptime</text>
+                  <text class="mt-1 font-bold text-base" :style="mTheme().accentText" :text="selectedMonitor()?.uptimePercent != null ? (selectedMonitor()!.uptimePercent!.toFixed(2) + '%') : 'N/A'"></text>
+                </view>
+                <view class="flex-1 p-3 border rounded-xl" :style="mTheme().surface">
+                  <text class="text-[11px]" :style="mTheme().secondary">Avg Latency</text>
+                  <text class="mt-1 font-bold text-base" :style="mTheme().text" :text="selectedMonitor()?.avgResponseMs != null ? (Math.round(selectedMonitor()!.avgResponseMs!) + ' ms') : 'N/A'"></text>
+                </view>
+                <view class="flex-1 p-3 border rounded-xl" :style="mTheme().surface">
+                  <text class="text-[11px]" :style="mTheme().secondary">Last Check</text>
+                  <text class="mt-1 font-bold text-base" :style="mTheme().text" :text="selectedMonitor()?.lastResponseMs != null ? (Math.round(selectedMonitor()!.lastResponseMs!) + ' ms') : 'N/A'"></text>
+                </view>
+              </view>
+
+              <a
+                accessibilityRole="button"
+                accessibilityLabel="Open endpoint in browser"
+                class="items-center justify-center min-h-[44px] mt-1 px-4 rounded-xl"
+                :style="mTheme().primaryBtn"
+                @click="openExternalUrl(selectedMonitor()?.url || DEFAULT_STATUS_URL)"
+              >
+                <text class="font-semibold text-sm" :style="mTheme().onPrimary">Open Endpoint in Browser</text>
+              </a>
+            </view>
+          </view>
+        @else
+          <view class="flex-row gap-2 items-center">
+            <text-input
+              testID="mobile-monitor-search"
+              accessibilityLabel="Search monitors or URLs"
+              class="flex-1 min-h-[44px] px-3.5 py-2.5 text-sm border rounded-xl"
+              :style="mTheme().field"
+              placeholder="Search monitors or hostnames..."
+              :value="search()"
+              @input="search.set(readEventText($event))"
+            ></text-input>
+            @if(search().length > 0)
+              <a
+                testID="mobile-monitor-search-clear"
+                accessibilityRole="button"
+                accessibilityLabel="Clear monitor search"
+                class="items-center justify-center min-h-[44px] px-3.5 border rounded-xl"
+                :style="mTheme().chip"
+                @click="search.set('')"
+              >
+                <text class="font-medium text-xs" :style="mTheme().text">Clear</text>
+              </a>
+            @endif
+          </view>
+
+          <view class="flex-row flex-wrap gap-2">
+            <a testID="mobile-filter-all" accessibilityRole="button" :accessibilityState="{ selected: filter() === 'all' }" class="items-center justify-center min-h-[38px] px-3.5 border rounded-full" :style="filter() === 'all' ? mTheme().chipActive : mTheme().chip" @click="filter.set('all')">
+              <text class="font-semibold text-xs" :style="filter() === 'all' ? mTheme().onPrimary : mTheme().text" :text="'All (' + summary().total + ')'"></text>
+            </a>
+            <a testID="mobile-filter-up" accessibilityRole="button" :accessibilityState="{ selected: filter() === 'up' }" class="items-center justify-center min-h-[38px] px-3.5 border rounded-full" :style="filter() === 'up' ? mTheme().chipActive : mTheme().chip" @click="filter.set('up')">
+              <text class="font-semibold text-xs" :style="filter() === 'up' ? mTheme().onPrimary : mTheme().text" :text="'Up (' + summary().up + ')'"></text>
+            </a>
+            <a testID="mobile-filter-degraded" accessibilityRole="button" :accessibilityState="{ selected: filter() === 'degraded' }" class="items-center justify-center min-h-[38px] px-3.5 border rounded-full" :style="filter() === 'degraded' ? mTheme().chipActive : mTheme().chip" @click="filter.set('degraded')">
+              <text class="font-semibold text-xs" :style="filter() === 'degraded' ? mTheme().onPrimary : mTheme().text">Degraded</text>
+            </a>
+            <a testID="mobile-filter-down" accessibilityRole="button" :accessibilityState="{ selected: filter() === 'down' }" class="items-center justify-center min-h-[38px] px-3.5 border rounded-full" :style="filter() === 'down' ? mTheme().chipActive : mTheme().chip" @click="filter.set('down')">
+              <text class="font-semibold text-xs" :style="filter() === 'down' ? mTheme().onPrimary : mTheme().text" :text="'Down (' + summary().down + ')'"></text>
+            </a>
+          </view>
+
+          <text class="px-1 font-medium text-xs tracking-wide uppercase" :style="mTheme().secondary">Monitors</text>
+          <view class="overflow-hidden border rounded-2xl" :style="mTheme().card">
+            @if(filteredMonitors().length === 0)
+              <view class="p-4">
+                <text class="text-sm" :style="mTheme().secondary" :text="monitors().length === 0 ? 'No monitors configured yet.' : 'No monitors match your filter.'"></text>
+              </view>
+            @else
+              @foreach(filteredMonitors() as m)
+                <a
+                  :testID="'mobile-monitor-row-' + m.id"
+                  accessibilityRole="button"
+                  :accessibilityLabel="m.name + ', ' + m.status + ', ' + m.url"
+                  class="flex-row items-center justify-between min-h-[56px] px-4 py-3 border-b"
+                  :style="mTheme().line"
+                  @click="selectedId.set(m.id)"
+                >
+                  <view class="flex-row items-center gap-3 flex-1 min-w-0 pr-3">
+                    <view class="h-2.5 w-2.5 rounded-full shrink-0" :style="statusDotStyle(m)"></view>
+                    <view class="flex-1 min-w-0">
+                      <text class="font-semibold text-sm" :style="mTheme().text" :numberOfLines="1" :text="m.name"></text>
+                      <text class="mt-0.5 text-xs" :style="mTheme().secondary" :numberOfLines="1" :text="m.url"></text>
+                    </view>
+                  </view>
+                  <view class="px-2.5 py-1 border rounded-full shrink-0" :style="statusPillStyle(m)">
+                    <text class="font-bold text-xs" :style="statusTextStyle(m)" :text="m.uptimePercent != null ? (m.uptimePercent.toFixed(1) + '%') : m.status"></text>
+                  </view>
+                </a>
+              @endforeach
+            @endif
+          </view>
+        @endif
+      </view>
+    </scroll-view>
+  </div>
   <View
     :if="launchPhase() !== 'done'"
     testID="launch-intro"
     :accessibilityHidden="true"
-    class="absolute inset-0 items-center justify-center bg-[#f6faff] dark:bg-[#0b182c]"
-    :style="launchPhase() === 'fade' ? 'opacity: 0' : 'opacity: 1'"
+    class="absolute inset-0 items-center justify-center"
+    :style="{ backgroundColor: mTheme().backgroundHex, opacity: launchPhase() === 'fade' ? 0 : 1 }"
   >
     <View class="flex-row items-center" :style="launchPhase() === 'start' ? 'opacity: 0.45' : 'opacity: 1'">
-      <Text class="font-bold text-[#151921] text-[39px] tracking-[-1.3px] dark:text-[#f7f8fb]" :text="'Status'"></Text>
-      <Text class="font-bold text-[#2563eb] text-[39px] tracking-[-1.3px] dark:text-[#8bb6ff]" :text="'HQ'"></Text>
+      <Text class="font-bold text-[39px] tracking-[-1.3px]" :style="mTheme().text" :text="'Status'"></Text>
+      <Text class="font-bold text-[39px] tracking-[-1.3px]" :style="mTheme().accentText" :text="'HQ'"></Text>
     </View>
   </View>
 </View>

@@ -1,10 +1,22 @@
 <script client>
+import type { DesktopAppearanceMode, DesktopScheme } from '@stacksjs/stx/native/desktop'
+import { desktopScheme, getAppVersionLabel, onDesktopScheme } from '../desktop-sync'
+import {
+  mobileAppearance,
+  onAppearanceChange,
+  resolveScheme,
+  selectedMobileLook,
+  selectMobileAppearanceMode,
+  selectMobileTheme,
+  themeSwatches,
+} from '../desktop/appearance'
 import type { StatusProfile } from '../status-client'
 import {
   activeProfile,
   DEFAULT_STATUS_URL,
   loadProfiles,
   maskStatusKey,
+  onProfileChange,
   openExternalUrl,
   pollBrowserConnect,
   readEventText,
@@ -15,6 +27,20 @@ import {
   verifyAndSaveKey,
 } from '../status-client'
 
+const systemScheme = state<DesktopScheme>(desktopScheme())
+const look = state(selectedMobileLook())
+const activeScheme = derived<DesktopScheme>(() => resolveScheme(look().appearanceMode, systemScheme()))
+const mTheme = derived(() => mobileAppearance(activeScheme() === 'dark', look()[activeScheme()]))
+const themeChoices: DesktopAppearanceMode[] = ['system', 'light', 'dark']
+const swatches = { light: themeSwatches('light'), dark: themeSwatches('dark') }
+const themeGroups = derived(() => (['light', 'dark'] as const).map(id => ({
+  id,
+  header: (id === 'light' ? 'Light Themes' : 'Dark Themes') + (activeScheme() === id ? ' (Active)' : ''),
+  footer: `${swatches[id].length} shared Rex themes. Default: ${id === 'light' ? 'Orchard Breeze' : 'Moss Cathedral'}.`,
+  swatches: swatches[id],
+  selected: look()[id],
+})))
+
 const profile = state<StatusProfile | null>(activeProfile())
 const profiles = state<StatusProfile[]>(loadProfiles().profiles)
 const hostUrl = state(profile()?.url || DEFAULT_STATUS_URL)
@@ -22,6 +48,7 @@ const workspaceName = state('')
 const readKey = state('')
 const busy = state(false)
 const notice = state('')
+const appVersion = getAppVersionLabel()
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 function stopPolling(): void {
@@ -30,6 +57,20 @@ function stopPolling(): void {
     clearInterval(pollTimer)
     pollTimer = null
   }
+}
+
+function chooseMobileAppearance(mode: DesktopAppearanceMode): void {
+  const next = selectMobileAppearanceMode(mode)
+  look.set({ ...look(), appearanceMode: next })
+  triggerHaptic('selection')
+  notice.set(`Appearance set to ${next}.`)
+}
+
+function pickMobileSwatch(scheme: DesktopScheme, id: string, label: string): void {
+  const next = selectMobileTheme(scheme, id)
+  look.set({ ...look(), [scheme]: next })
+  triggerHaptic('selection')
+  notice.set(`${scheme === 'light' ? 'Light' : 'Dark'} theme set to ${label}.`)
 }
 
 async function saveKey(): Promise<void> {
@@ -118,61 +159,212 @@ function deleteProfile(id: string): void {
   notice.set('Removed workspace.')
 }
 
-onMount(() => () => stopPolling())
+onMount(() => {
+  const stopScheme = onDesktopScheme(next => systemScheme.set(next))
+  const stopAppearance = onAppearanceChange(() => look.set(selectedMobileLook()))
+  const stopProfile = onProfileChange(() => {
+    profile.set(activeProfile())
+    profiles.set(loadProfiles().profiles)
+  })
+  return () => {
+    stopPolling()
+    stopScheme()
+    stopAppearance()
+    stopProfile()
+  }
+})
 </script>
 
-<div data-native="KeyboardAvoidingView" class="flex-1 bg-stone-100 dark:bg-neutral-950">
-  <scroll-view class="flex-1 px-4">
-    <text class="pb-2 pt-4 px-1 font-medium text-neutral-500 text-xs tracking-wide uppercase dark:text-neutral-400">Connect Workspace</text>
-    <view class="overflow-hidden bg-white dark:bg-neutral-900 rounded-2xl">
-      <view class="px-4 py-3">
-        <text class="pb-1 text-neutral-500 text-xs dark:text-neutral-400">StatusHQ URL</text>
-        <text-input class="px-3.5 py-2.5 text-neutral-900 text-xs dark:text-neutral-100 bg-stone-100 dark:bg-neutral-800 rounded-xl" placeholder="https://statushq.org" :value="hostUrl()" @change="hostUrl.set(readEventText($event))"></text-input>
-      </view>
-      <view class="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
-        <text class="pb-1 text-neutral-500 text-xs dark:text-neutral-400">Workspace Name (optional)</text>
-        <text-input class="px-3.5 py-2.5 text-neutral-900 text-xs dark:text-neutral-100 bg-stone-100 dark:bg-neutral-800 rounded-xl" placeholder="Production" :value="workspaceName()" @change="workspaceName.set(readEventText($event))"></text-input>
-      </view>
-      <view class="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
-        <text class="pb-1 text-neutral-500 text-xs dark:text-neutral-400">Read Key (shq_read_...)</text>
-        <text-input class="px-3.5 py-2.5 text-neutral-900 text-xs dark:text-neutral-100 bg-stone-100 dark:bg-neutral-800 rounded-xl" placeholder="shq_read_..." :secure="true" :value="readKey()" @change="readKey.set(readEventText($event))"></text-input>
-      </view>
-      <view class="flex-row gap-2 px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
-        <a class="flex-1 items-center py-2.5 bg-emerald-600 rounded-xl" @click="saveKey">
-          <text class="font-semibold text-sm text-white" :text="busy() ? 'Saving...' : 'Save Key'"></text>
-        </a>
-        <a class="items-center px-3.5 py-2.5 bg-stone-100 dark:bg-neutral-800 rounded-xl" @click="connectWithBrowser">
-          <text class="font-medium text-neutral-900 text-xs dark:text-neutral-100">Browser Sign-In</text>
-        </a>
-      </view>
-    </view>
+<div data-native="KeyboardAvoidingView" testID="mobile-settings-root" class="flex-1" :style="mTheme().canvas">
+  <div data-native="SafeAreaView" class="flex-1" :style="mTheme().canvas">
+    <scroll-view class="flex-1 px-4" :style="mTheme().canvas">
+      @if(notice())
+        <view class="mt-4 p-3 border rounded-xl" :style="mTheme().accentChip">
+          <text class="text-xs" :style="mTheme().accentText" :text="notice()"></text>
+        </view>
+      @endif
 
-    @if(notice())
-      <view class="mt-3 p-3 bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 rounded-2xl dark:border-emerald-800">
-        <text class="text-emerald-900 text-xs dark:text-emerald-100" :text="notice()"></text>
-      </view>
-    @endif
-
-    @if(profiles().length > 0)
-      <text class="pb-2 pt-5 px-1 font-medium text-neutral-500 text-xs tracking-wide uppercase dark:text-neutral-400">Saved Workspaces</text>
-      <view class="overflow-hidden bg-white dark:bg-neutral-900 rounded-2xl mb-6">
-        @foreach(profiles() as item)
-          <view class="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex-row items-center justify-between">
-            <view class="flex-1 pr-3">
-              <text class="font-semibold text-sm text-neutral-900 dark:text-white" :text="item.name"></text>
-              <text class="text-xs text-neutral-500 dark:text-neutral-400" :text="item.url + ' · ' + maskStatusKey(item.readKey)"></text>
-            </view>
-            <view class="flex-row gap-2">
-              <a class="px-3 py-1.5 bg-stone-100 dark:bg-neutral-800 rounded-lg" @click="useProfile(item.id)">
-                <text class="text-xs font-medium text-neutral-900 dark:text-white">Use</text>
+      <text class="pb-2 pt-4 px-1 font-medium text-xs tracking-wide uppercase" :style="mTheme().secondary">Appearance &amp; Themes</text>
+      <view class="overflow-hidden border rounded-2xl" :style="mTheme().card">
+        <view class="gap-2 px-4 py-3">
+          <text class="font-medium text-xs" :style="mTheme().text">Appearance mode</text>
+          <view class="flex-row gap-2">
+            @foreach(themeChoices as mode)
+              <a
+                :testID="'mobile-appearance-' + mode"
+                accessibilityRole="button"
+                :accessibilityLabel="'Appearance ' + mode"
+                :accessibilityState="{ selected: look().appearanceMode === mode }"
+                class="flex-1 items-center justify-center min-h-[44px] border rounded-xl"
+                :style="look().appearanceMode === mode ? mTheme().chipActive : mTheme().chip"
+                @click="chooseMobileAppearance(mode)"
+              >
+                <text class="capitalize font-medium text-xs" :style="look().appearanceMode === mode ? mTheme().onPrimary : mTheme().text" :text="mode"></text>
               </a>
-              <a class="px-3 py-1.5 bg-red-50 dark:bg-red-950 rounded-lg" @click="deleteProfile(item.id)">
-                <text class="text-xs font-medium text-red-600 dark:text-red-300">Remove</text>
-              </a>
+            @endforeach
+          </view>
+        </view>
+        @foreach(themeGroups() as group)
+          <view class="gap-2 px-4 py-3 border-t" :style="mTheme().line">
+            <text class="font-medium text-xs" :style="mTheme().text" :text="group.header"></text>
+            <view class="overflow-x-auto py-1">
+              <view class="flex-row gap-2.5 items-start">
+                @foreach(group.swatches as sw)
+                  <a
+                    :testID="'mobile-swatch-' + sw.id"
+                    accessibilityRole="button"
+                    :accessibilityLabel="sw.name"
+                    :accessibilityState="{ selected: group.selected === sw.id }"
+                    class="flex-col gap-1.5 items-center w-[104px]"
+                    @click="pickMobileSwatch(group.id, sw.id, sw.name)"
+                  >
+                    <view
+                      class="flex-col justify-between p-2 h-[60px] w-[100px] rounded-[11px]"
+                      :style="{
+                        backgroundColor: sw.backgroundHex,
+                        borderColor: group.selected === sw.id ? mTheme().accentHex : mTheme().line.borderColor,
+                        borderWidth: group.selected === sw.id ? 2.5 : 1,
+                      }"
+                    >
+                      <view class="flex-row items-center justify-between">
+                        <text class="font-bold text-sm" :style="{ color: sw.foregroundHex }" text="Aa"></text>
+                        <view class="flex-row gap-1 items-center">
+                          <view class="px-1.5 py-0.5 rounded" :style="{ backgroundColor: sw.selectionHex }">
+                            <text class="font-semibold text-[9px]" :style="{ color: sw.selectionTextHex }" text="~/"></text>
+                          </view>
+                          <view class="h-3.5 w-2 rounded-sm" :style="{ backgroundColor: sw.cursorHex }"></view>
+                        </view>
+                      </view>
+                      <view class="flex-row gap-1 items-center">
+                        @foreach(sw.ansi as dot)
+                          <view class="h-2 w-2 rounded-full" :style="{ backgroundColor: dot }"></view>
+                        @endforeach
+                      </view>
+                    </view>
+                    <text
+                      class="text-[11px] text-center"
+                      :class="group.selected === sw.id ? 'font-semibold' : ''"
+                      :style="group.selected === sw.id ? mTheme().text : mTheme().secondary"
+                      :numberOfLines="1"
+                      :text="sw.isDefault ? sw.name + ' ★' : sw.name"
+                    ></text>
+                  </a>
+                @endforeach
+              </view>
             </view>
+            <text class="text-[11px]" :style="mTheme().secondary" :text="group.footer"></text>
           </view>
         @endforeach
       </view>
-    @endif
-  </scroll-view>
+
+      <text class="pb-2 pt-5 px-1 font-medium text-xs tracking-wide uppercase" :style="mTheme().secondary">Connect Workspace</text>
+      <view class="overflow-hidden border rounded-2xl" :style="mTheme().card">
+        <view class="px-4 py-3">
+          <text class="pb-1 text-xs" :style="mTheme().secondary">StatusHQ URL</text>
+          <text-input
+            testID="mobile-host-url"
+            accessibilityLabel="StatusHQ URL"
+            class="min-h-[44px] px-3.5 py-2.5 text-xs border rounded-xl"
+            :style="mTheme().field"
+            placeholder="https://statushq.org"
+            :value="hostUrl()"
+            @input="hostUrl.set(readEventText($event))"
+          ></text-input>
+        </view>
+        <view class="px-4 py-3 border-t" :style="mTheme().line">
+          <text class="pb-1 text-xs" :style="mTheme().secondary">Workspace Name (optional)</text>
+          <text-input
+            testID="mobile-workspace-name"
+            accessibilityLabel="Workspace name"
+            class="min-h-[44px] px-3.5 py-2.5 text-xs border rounded-xl"
+            :style="mTheme().field"
+            placeholder="Production"
+            :value="workspaceName()"
+            @input="workspaceName.set(readEventText($event))"
+          ></text-input>
+        </view>
+        <view class="px-4 py-3 border-t" :style="mTheme().line">
+          <text class="pb-1 text-xs" :style="mTheme().secondary">Read Key (shq_read_...)</text>
+          <text-input
+            testID="mobile-read-key"
+            accessibilityLabel="StatusHQ read key"
+            class="min-h-[44px] px-3.5 py-2.5 text-xs border rounded-xl"
+            :style="mTheme().field"
+            placeholder="shq_read_..."
+            :secure="true"
+            :value="readKey()"
+            @input="readKey.set(readEventText($event))"
+          ></text-input>
+        </view>
+        <view class="flex-row gap-2 px-4 py-3 border-t" :style="mTheme().line">
+          <a
+            testID="mobile-save-key"
+            accessibilityRole="button"
+            accessibilityLabel="Save read key"
+            class="flex-1 items-center justify-center min-h-[44px] rounded-xl"
+            :style="mTheme().primaryBtn"
+            @click="saveKey"
+          >
+            <text class="font-semibold text-sm" :style="mTheme().onPrimary" :text="busy() ? 'Saving...' : 'Save Key'"></text>
+          </a>
+          <a
+            testID="mobile-browser-signin"
+            accessibilityRole="button"
+            accessibilityLabel="Sign in with browser"
+            class="items-center justify-center min-h-[44px] px-3.5 border rounded-xl"
+            :style="mTheme().chip"
+            @click="connectWithBrowser"
+          >
+            <text class="font-medium text-xs" :style="mTheme().text">Browser Sign-In</text>
+          </a>
+        </view>
+      </view>
+
+      @if(profiles().length > 0)
+        <text class="pb-2 pt-5 px-1 font-medium text-xs tracking-wide uppercase" :style="mTheme().secondary">Saved Workspaces</text>
+        <view class="overflow-hidden border rounded-2xl" :style="mTheme().card">
+          @foreach(profiles() as item)
+            <view class="flex-row items-center justify-between min-h-[56px] px-4 py-3 border-b" :style="mTheme().line">
+              <view class="flex-1 min-w-0 pr-3">
+                <text class="font-semibold text-sm" :style="mTheme().text" :numberOfLines="1" :text="item.name"></text>
+                <text class="text-xs" :style="mTheme().secondary" :numberOfLines="1" :text="item.url + ' · ' + maskStatusKey(item.readKey)"></text>
+              </view>
+              <view class="flex-row gap-2 shrink-0">
+                <a
+                  accessibilityRole="button"
+                  :accessibilityLabel="'Use workspace ' + item.name"
+                  class="items-center justify-center min-h-[40px] px-3 border rounded-lg"
+                  :style="profile()?.id === item.id ? mTheme().accentChip : mTheme().chip"
+                  @click="useProfile(item.id)"
+                >
+                  <text class="font-medium text-xs" :style="profile()?.id === item.id ? mTheme().accentText : mTheme().text" :text="profile()?.id === item.id ? 'Active' : 'Use'"></text>
+                </a>
+                <a
+                  accessibilityRole="button"
+                  :accessibilityLabel="'Remove workspace ' + item.name"
+                  class="items-center justify-center min-h-[40px] px-3 border rounded-lg"
+                  :style="mTheme().dangerChip"
+                  @click="deleteProfile(item.id)"
+                >
+                  <text class="font-medium text-xs" :style="mTheme().dangerText">Remove</text>
+                </a>
+              </view>
+            </view>
+          @endforeach
+        </view>
+      @endif
+
+      <view class="flex-row items-center justify-between my-6 px-4 py-3 border rounded-2xl" :style="mTheme().card">
+        <text class="font-mono text-xs" :style="mTheme().secondary" :text="'StatusHQ ' + appVersion"></text>
+        <a
+          accessibilityRole="button"
+          accessibilityLabel="Open StatusHQ web dashboard"
+          class="items-center justify-center min-h-[36px] px-2"
+          @click="openExternalUrl(hostUrl().replace(/\/+$/, '') + '/dashboard')"
+        >
+          <text class="font-medium text-xs" :style="mTheme().accentText">Open Web</text>
+        </a>
+      </view>
+    </scroll-view>
+  </div>
 </div>

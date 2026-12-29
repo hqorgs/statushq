@@ -1,18 +1,62 @@
 <script client>
+import type { DesktopScheme } from '@stacksjs/stx/native/desktop'
+import { desktopScheme, navigateMobileTab, onDesktopScheme } from '../desktop-sync'
+import { mobileAppearance, onAppearanceChange, resolveScheme, selectedMobileLook } from '../desktop/appearance'
 import type { StatusIncident, StatusProfile } from '../status-client'
-import { activeProfile, fetchStatusDashboard, triggerHaptic } from '../status-client'
+import {
+  activeProfile,
+  DEFAULT_STATUS_URL,
+  fetchStatusDashboard,
+  onProfileChange,
+  openExternalUrl,
+  triggerHaptic,
+} from '../status-client'
+
+const systemScheme = state<DesktopScheme>(desktopScheme())
+const look = state(selectedMobileLook())
+const activeScheme = derived<DesktopScheme>(() => resolveScheme(look().appearanceMode, systemScheme()))
+const mTheme = derived(() => mobileAppearance(activeScheme() === 'dark', look()[activeScheme()]))
 
 const profile = state<StatusProfile | null>(activeProfile())
 const loading = state(false)
 const errorText = state('')
 const incidents = state<StatusIncident[]>([])
+const filter = state<'all' | 'open' | 'resolved'>('all')
+const selectedId = state<string | null>(null)
+
+function isResolved(status: string): boolean {
+  const st = String(status || '').toLowerCase()
+  return st === 'resolved' || st === 'closed'
+}
+
+const filteredIncidents = derived<StatusIncident[]>(() => {
+  const f = filter()
+  return incidents().filter((inc) => {
+    const resolved = isResolved(inc.status)
+    if (f === 'open')
+      return !resolved
+    if (f === 'resolved')
+      return resolved
+    return true
+  })
+})
+
+const selectedIncident = derived<StatusIncident | null>(() => {
+  const id = selectedId()
+  if (!id)
+    return null
+  return incidents().find(inc => inc.id === id) ?? null
+})
 
 async function refresh(): Promise<void> {
   triggerHaptic('selection')
   const current = activeProfile()
   profile.set(current)
-  if (!current)
+  if (!current) {
+    incidents.set([])
+    selectedId.set(null)
     return
+  }
   loading.set(true)
   errorText.set('')
   try {
@@ -32,41 +76,155 @@ async function refresh(): Promise<void> {
 onMount(() => {
   if (profile())
     void refresh()
+  const stopScheme = onDesktopScheme(next => systemScheme.set(next))
+  const stopAppearance = onAppearanceChange(() => look.set(selectedMobileLook()))
+  const stopProfile = onProfileChange(() => {
+    const next = activeProfile()
+    const changed = next?.id !== profile()?.id
+    profile.set(next)
+    if (changed) {
+      selectedId.set(null)
+      void refresh()
+    }
+  })
+  return () => {
+    stopScheme()
+    stopAppearance()
+    stopProfile()
+  }
 })
 </script>
 
-<scroll-view class="flex-1 bg-stone-100 dark:bg-neutral-950 px-4">
-  <view class="pt-4 pb-3 flex-row items-center justify-between">
-    <view>
-      <text class="font-bold text-2xl text-neutral-900 dark:text-white">Incidents</text>
-      <text class="text-xs text-neutral-500 dark:text-neutral-400">Active and recent downtime alerts</text>
-    </view>
-    <a class="px-3.5 py-2 bg-emerald-600 rounded-xl" @click="refresh">
-      <text class="font-semibold text-xs text-white" :text="loading() ? 'Syncing...' : 'Refresh'"></text>
-    </a>
-  </view>
-
-  @if(errorText())
-    <view class="mb-3 p-3.5 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-2xl">
-      <text class="text-xs text-red-700 dark:text-red-200" :text="errorText()"></text>
-    </view>
-  @endif
-
-  <view class="bg-white dark:bg-neutral-900 rounded-2xl overflow-hidden mb-6">
-    @if(!profile())
-      <view class="p-4"><text class="text-sm text-neutral-500 dark:text-neutral-400">Connect StatusHQ in Settings to inspect incidents.</text></view>
-    @elseif(incidents().length === 0)
-      <view class="p-4"><text class="text-sm text-neutral-500 dark:text-neutral-400">All systems operational, no incidents.</text></view>
-    @else
-      @foreach(incidents() as inc)
-        <view class="px-4 py-3.5 border-b border-neutral-100 dark:border-neutral-800 flex-row items-center justify-between">
-          <view class="flex-1 pr-3">
-            <text class="font-semibold text-sm text-neutral-900 dark:text-white" :text="inc.monitorName"></text>
-            <text class="text-xs text-neutral-500 dark:text-neutral-400" :text="inc.cause || inc.status"></text>
-          </view>
-          <text class="text-xs font-semibold text-red-600 dark:text-red-400" :text="inc.status"></text>
+<div data-native="SafeAreaView" testID="mobile-incidents-root" class="flex-1" :style="mTheme().canvas">
+  <scroll-view class="flex-1" :style="mTheme().canvas" :refreshing="loading()" @refresh="refresh">
+    <view class="pb-4 pt-4 px-4 border-b" :style="mTheme().header">
+      <view class="flex-row items-center justify-between gap-3">
+        <view class="flex-1 min-w-0">
+          <text class="font-bold text-2xl" :style="mTheme().text" :numberOfLines="1">Incidents</text>
+          <text class="mt-0.5 text-xs" :style="mTheme().secondary" :numberOfLines="1">Active and recent downtime alerts</text>
         </view>
-      @endforeach
-    @endif
-  </view>
-</scroll-view>
+        <a
+          testID="mobile-incidents-refresh"
+          accessibilityRole="button"
+          accessibilityLabel="Refresh incidents"
+          class="items-center justify-center min-h-[44px] px-4 rounded-xl"
+          :style="mTheme().primaryBtn"
+          @click="refresh"
+        >
+          <text class="font-semibold text-xs" :style="mTheme().onPrimary" :text="loading() ? 'Syncing...' : 'Refresh'"></text>
+        </a>
+      </view>
+    </view>
+
+    <view class="gap-3 pb-8 pt-4 px-4">
+      @if(errorText())
+        <view class="p-3.5 border rounded-xl" :style="mTheme().dangerChip">
+          <text class="text-xs" :style="mTheme().dangerText" :text="errorText()"></text>
+        </view>
+      @endif
+
+      @if(!profile())
+        <view class="gap-3 p-5 border rounded-2xl" :style="mTheme().card">
+          <text class="text-sm" :style="mTheme().secondary">Connect StatusHQ in Settings to inspect incidents.</text>
+          <a
+            accessibilityRole="button"
+            accessibilityLabel="Open Settings"
+            class="items-center justify-center min-h-[44px] px-4 rounded-xl"
+            :style="mTheme().primaryBtn"
+            @click="navigateMobileTab('/settings')"
+          >
+            <text class="font-semibold text-sm" :style="mTheme().onPrimary">Open Settings</text>
+          </a>
+        </view>
+      @elseif(selectedIncident())
+        <view testID="mobile-incident-detail" class="gap-3">
+          <a
+            testID="mobile-incident-back"
+            accessibilityRole="button"
+            accessibilityLabel="Back to incidents"
+            class="flex-row gap-2 items-center self-start px-3.5 min-h-[44px] border rounded-xl"
+            :style="mTheme().chip"
+            @click="selectedId.set(null)"
+          >
+            <text class="font-semibold text-xs" :style="mTheme().text">Back to Incidents</text>
+          </a>
+
+          <view class="gap-3 p-4 border rounded-2xl" :style="mTheme().card">
+            <view class="flex-row items-center justify-between gap-2">
+              <text class="flex-1 min-w-0 font-bold text-lg" :style="mTheme().text" :text="selectedIncident()?.monitorName || ''"></text>
+              <view class="px-2.5 py-1 border rounded-full" :style="isResolved(selectedIncident()?.status || '') ? mTheme().goodChip : mTheme().dangerChip">
+                <text class="font-bold text-xs uppercase" :style="isResolved(selectedIncident()?.status || '') ? mTheme().goodText : mTheme().dangerText" :text="selectedIncident()?.status || ''"></text>
+              </view>
+            </view>
+
+            <view class="p-3 border rounded-xl" :style="mTheme().surface">
+              <text class="text-[11px]" :style="mTheme().secondary">Cause</text>
+              <text class="mt-1 text-sm" :style="mTheme().text" :text="selectedIncident()?.cause || 'Investigating root cause'"></text>
+            </view>
+
+            <view class="p-3 border rounded-xl" :style="mTheme().surface">
+              <text class="text-[11px]" :style="mTheme().secondary">Started</text>
+              <text class="mt-1 font-medium text-xs" :style="mTheme().text" :text="selectedIncident()?.startedAt || 'Recently'"></text>
+            </view>
+
+            @if(selectedIncident()?.resolvedAt)
+              <view class="p-3 border rounded-xl" :style="mTheme().surface">
+                <text class="text-[11px]" :style="mTheme().secondary">Resolved</text>
+                <text class="mt-1 font-medium text-xs" :style="mTheme().goodText" :text="selectedIncident()?.resolvedAt || ''"></text>
+              </view>
+            @endif
+
+            <a
+              accessibilityRole="button"
+              accessibilityLabel="Open web dashboard"
+              class="items-center justify-center min-h-[44px] mt-1 px-4 rounded-xl"
+              :style="mTheme().primaryBtn"
+              @click="openExternalUrl((profile()?.url || DEFAULT_STATUS_URL) + '/dashboard')"
+            >
+              <text class="font-semibold text-sm" :style="mTheme().onPrimary">Open Web Dashboard</text>
+            </a>
+          </view>
+        </view>
+      @else
+        <view class="flex-row flex-wrap gap-2">
+          <a testID="mobile-inc-filter-all" accessibilityRole="button" :accessibilityState="{ selected: filter() === 'all' }" class="items-center justify-center min-h-[38px] px-3.5 border rounded-full" :style="filter() === 'all' ? mTheme().chipActive : mTheme().chip" @click="filter.set('all')">
+            <text class="font-semibold text-xs" :style="filter() === 'all' ? mTheme().onPrimary : mTheme().text" :text="'All (' + incidents().length + ')'"></text>
+          </a>
+          <a testID="mobile-inc-filter-open" accessibilityRole="button" :accessibilityState="{ selected: filter() === 'open' }" class="items-center justify-center min-h-[38px] px-3.5 border rounded-full" :style="filter() === 'open' ? mTheme().chipActive : mTheme().chip" @click="filter.set('open')">
+            <text class="font-semibold text-xs" :style="filter() === 'open' ? mTheme().onPrimary : mTheme().text">Open</text>
+          </a>
+          <a testID="mobile-inc-filter-resolved" accessibilityRole="button" :accessibilityState="{ selected: filter() === 'resolved' }" class="items-center justify-center min-h-[38px] px-3.5 border rounded-full" :style="filter() === 'resolved' ? mTheme().chipActive : mTheme().chip" @click="filter.set('resolved')">
+            <text class="font-semibold text-xs" :style="filter() === 'resolved' ? mTheme().onPrimary : mTheme().text">Resolved</text>
+          </a>
+        </view>
+
+        <view class="overflow-hidden border rounded-2xl" :style="mTheme().card">
+          @if(filteredIncidents().length === 0)
+            <view class="p-4">
+              <text class="text-sm" :style="mTheme().secondary" :text="incidents().length === 0 ? 'All systems operational, no incidents.' : 'No incidents match this filter.'"></text>
+            </view>
+          @else
+            @foreach(filteredIncidents() as inc)
+              <a
+                :testID="'mobile-incident-row-' + inc.id"
+                accessibilityRole="button"
+                :accessibilityLabel="inc.monitorName + ', ' + inc.status"
+                class="flex-row items-center justify-between min-h-[56px] px-4 py-3 border-b"
+                :style="mTheme().line"
+                @click="selectedId.set(inc.id)"
+              >
+                <view class="flex-1 min-w-0 pr-3">
+                  <text class="font-semibold text-sm" :style="mTheme().text" :numberOfLines="1" :text="inc.monitorName"></text>
+                  <text class="mt-0.5 text-xs" :style="mTheme().secondary" :numberOfLines="1" :text="inc.cause || inc.status"></text>
+                </view>
+                <view class="px-2.5 py-1 border rounded-full shrink-0" :style="isResolved(inc.status) ? mTheme().goodChip : mTheme().dangerChip">
+                  <text class="font-semibold text-xs" :style="isResolved(inc.status) ? mTheme().goodText : mTheme().dangerText" :text="inc.status"></text>
+                </view>
+              </a>
+            @endforeach
+          @endif
+        </view>
+      @endif
+    </view>
+  </scroll-view>
+</div>
