@@ -2513,7 +2513,7 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
   .probe-badge--info, .upd-tag--info { background: rgba(96, 165, 250, 0.17); color: #a5c8fd; }
   .upd { margin-top: 0.55rem; }
   .upd:first-child { margin-top: 0; }
-  .upd-body { color: var(--term-muted); }
+  .upd-body { color: rgba(214, 228, 221, 0.82); }
   .uptime-bars {
     display: grid;
     grid-template-columns: repeat(var(--bars, 90), minmax(0, 1fr));
@@ -2582,7 +2582,7 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
     background: #0b0f0d;
     transform: translateX(-50%);
   }
-  .phone-url { margin: 0; color: rgba(11, 15, 13, 0.55); font-size: 0.66rem; text-align: center; }
+  .phone-url { margin: 0; color: rgba(11, 15, 13, 0.68); font-size: 0.66rem; text-align: center; }
   .phone-title { margin: 0; font: 600 1rem/1.2 var(--font-display); letter-spacing: -0.02em; }
   .phone-banner.state-stack { display: grid; }
   .phone-banner > .state { padding: 0.65rem 0.75rem; border-radius: 12px; font-size: 0.78rem; font-weight: 650; }
@@ -2595,7 +2595,7 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
   .phone-components .tone-ok { color: #047857; }
   .phone-components .tone-warn { color: #b45309; }
   .phone-updates { display: flex; flex-direction: column; gap: 0.4rem; margin-top: auto; }
-  .phone-updates-title { margin: 0; color: rgba(11, 15, 13, 0.55); font-size: 0.66rem; font-weight: 650; }
+  .phone-updates-title { margin: 0; color: rgba(11, 15, 13, 0.68); font-size: 0.66rem; font-weight: 650; }
   .phone-upd {
     padding: 0.45rem 0.6rem;
     border-radius: 10px;
@@ -2807,8 +2807,21 @@ ${workflowSelectors()}
   }
 
   /* ── Responsive collapse ──────────────────────────────────────────── */
+  /* Bands below the hero skip rendering until they near the viewport, so the
+     page's many typed lines cost nothing on first paint (Lighthouse mobile
+     measured 350ms of blocking time without this). */
+  .home-bento > :not(.home-hero) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
+  }
+
   @media (max-width: 1180px) {
     .home-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    /* Stacked, the desktop and phone panes start below the first screen. */
+    .hero-desktop-card, .hero-phone-card {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 640px;
+    }
     .hero-pitch { grid-column: 1 / -1; min-height: 0; }
     .hero-pitch-main { padding-top: 1.5rem; }
     .hero-desktop-card { grid-column: 1 / -1; }

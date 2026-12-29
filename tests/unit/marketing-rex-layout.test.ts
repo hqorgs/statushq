@@ -148,6 +148,21 @@ describe('the CSS-only controls', () => {
   })
 })
 
+describe('first paint stays cheap and readable', () => {
+  // Lighthouse mobile scored 90 with every band and the stacked hero panes
+  // animating offscreen, and 96 on accessibility for three muted labels.
+  test('offscreen bands and the stacked hero panes skip rendering', () => {
+    expect(CSS).toMatch(/\.home-bento > :not\(\.home-hero\) \{\s*content-visibility: auto;\s*contain-intrinsic-size: auto \d+px;/)
+    expect(CSS).toMatch(/\.hero-desktop-card, \.hero-phone-card \{\s*content-visibility: auto;/)
+  })
+
+  test('the muted hero labels keep AA contrast', () => {
+    expect(CSS).toContain('.upd-body { color: rgba(214, 228, 221, 0.82); }')
+    expect(CSS).toMatch(/\.phone-url \{[^}]*color: rgba\(11, 15, 13, 0\.68\)/)
+    expect(CSS).toMatch(/\.phone-updates-title \{[^}]*color: rgba\(11, 15, 13, 0\.68\)/)
+  })
+})
+
 describe('the page contract', () => {
   test('no client script of its own', () => {
     const marketing = INDEX.slice(INDEX.indexOf('<div class="site-content">'), INDEX.indexOf('<footer class="site-footer'))
