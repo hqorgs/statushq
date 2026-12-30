@@ -27,6 +27,7 @@ import theme from '../../config/css'
 // The installed STX package does not export these subpaths by bare specifier.
 import { loadCssEngine } from '../../node_modules/@stacksjs/stx/dist/dev-server/ts-css.js'
 import { mergeCssConfig } from '../../node_modules/@stacksjs/stx/dist/ts-css-config.js'
+import { INTERACTION_CSS } from '../../resources/data/interaction-css'
 
 const ROOT = join(import.meta.dir, '../..')
 const VIEWS = join(ROOT, 'resources/views')
@@ -136,8 +137,12 @@ describe('the tokens reach every layout group', () => {
     expect(PREFLIGHT).not.toContain('stx-layout-group')
     expect(PREFLIGHT).toMatch(/(^|\n):root\s*\{/)
     // Layout rules remain scoped. Shared font-face declarations are global
-    // resources and do not select or style any layout on their own.
+    // resources and do not select or style any layout on their own, and the
+    // interaction baseline is global on purpose: one easing and focus ring for
+    // every control in every layout, at zero specificity, styling no layout.
     for (const [i, entry] of ENTRIES.slice(1).entries()) {
+      if (entry === INTERACTION_CSS)
+        continue
       const layoutRules = entry.replace(/@font-face\s*\{[^{}]*\}/g, '').trim()
       if (layoutRules)
         expect({ entry: i + 1, scoped: layoutRules.includes('stx-layout-group') }).toEqual({ entry: i + 1, scoped: true })

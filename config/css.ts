@@ -11,6 +11,7 @@
  */
 
 import { SYNTAX_DARK, SYNTAX_LIGHT, syntaxTokenRules, syntaxVariables } from '@stacksjs/components'
+import { INTERACTION_CSS, INTERACTION_SHORTCUTS } from '../resources/data/interaction-css'
 
 const SYNTAX_LIGHT_AA: Readonly<Record<string, string>> = { ...SYNTAX_LIGHT, comment: '#57606a' }
 
@@ -3656,6 +3657,9 @@ export default {
   minify: false,
   preflights: [
     { getCSS: paletteCss },
+    // Hover, press and focus easing for every link and control. Zero
+    // specificity, so anything below that names its own transition wins.
+    { getCSS: () => INTERACTION_CSS },
     { getCSS: () => `
 @font-face {
   font-family: 'Space Grotesk';
@@ -3704,6 +3708,8 @@ export default {
    * overview, and the attached-monitor table on status pages and reports.
    */
   shortcuts: {
+    // link-underline, link-quiet, link-fade: see resources/data/interaction-css.ts.
+    ...INTERACTION_SHORTCUTS,
     // Status / Cause / Monitor / Opened -- dashboard and site overview
     'cols-incidents': 'grid-cols-[150px_minmax(0,1.6fr)_minmax(0,1fr)_110px]',
     // Status / Monitor / Type / Action -- status pages and reports
