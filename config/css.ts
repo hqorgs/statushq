@@ -1756,6 +1756,9 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       padding: clamp(3rem, 7vw, 5rem) clamp(1.5rem, 4vw, 3rem);
       border-radius: var(--radius);
       color: #ffffff;
+      /* The band is the accent, so an accent ring on it is 1:1; white reads
+         at 5:1 on the blue and more on the violet end. */
+      --focus-ring: #ffffff;
       text-align: center;
       background-color: #2563eb;
       background-image: linear-gradient(135deg, var(--accent), var(--violet));
@@ -2275,6 +2278,9 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
     transition: background-color var(--t-interactive), color var(--t-interactive), border-color var(--t-interactive);
   }
   .cta-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  /* On the wallpaper the accent ring sits on its own darker shade (1.6:1), so
+     the pills there take the pause button's light ring instead. */
+  .hero-backdrop .cta-pill:focus-visible { outline-color: #edf2ef; }
   .cta-pill--primary { background: var(--pill-bg); color: var(--pill-fg); padding-right: 0.42rem; }
   .cta-pill--primary:hover { background: var(--pill-bg-hover); }
   .cta-pill-disc {
