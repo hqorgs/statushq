@@ -2789,7 +2789,8 @@ ${workflowSelectors()}
   .tier-features i { color: var(--success); flex: none; }
   .tier .cta-pill { margin-top: auto; align-self: flex-start; }
   .bundle-note { margin: 1rem 0 0; color: var(--bento-muted); font-size: 0.92rem; }
-  .bundle-note a { color: var(--accent); text-underline-offset: 4px; }
+  .bundle-note a { color: var(--accent); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); transition: text-decoration-color var(--t-interactive); }
+  .bundle-note a:hover { text-decoration-color: currentColor; }
 
   /* FAQ and the closing call to action */
   .faq-stack { display: flex; flex-direction: column; margin-top: 1.5rem; }
@@ -2873,6 +2874,37 @@ ${workflowSelectors()}
   }
 
   /* Reduced motion: the finished story, all at once, nothing moving. */
+  /* Rex interaction: how the homepage's controls answer a pointer. After the
+     rules above so it wins at equal specificity, before reduced motion so
+     that still has the last word. Movement only runs when reduced motion is
+     not asked for. */
+  .cta-pill { transition: color var(--t-interactive, 150ms ease-in-out), background-color var(--t-interactive, 150ms ease-in-out), border-color var(--t-interactive, 150ms ease-in-out), box-shadow var(--t-interactive, 150ms ease-in-out), translate var(--t-interactive, 150ms ease-in-out), scale var(--t-interactive, 150ms ease-in-out); }
+  .cta-pill-disc { transition: translate var(--t-interactive, 150ms ease-in-out), background-color var(--t-interactive, 150ms ease-in-out); }
+  .cta-pill--primary:hover { box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55); }
+  .cta-pill--ghost:hover { border-color: color-mix(in srgb, currentColor 30%, transparent); box-shadow: 0 8px 20px -14px rgba(0, 0, 0, 0.55); }
+  .cta-pill--on-wallpaper:hover { border-color: rgba(255, 255, 255, 0.5); }
+  .cta-pill:active { box-shadow: 0 2px 6px -4px rgba(0, 0, 0, 0.5); }
+  .hero-pause-btn { transition: background-color var(--t-interactive, 150ms ease-in-out), border-color var(--t-interactive, 150ms ease-in-out), translate var(--t-interactive, 150ms ease-in-out), scale var(--t-interactive, 150ms ease-in-out); }
+  .hero-pause-btn:hover { border-color: rgba(255, 255, 255, 0.46); }
+  .tab-pill { transition: color var(--t-interactive, 150ms ease-in-out), background-color var(--t-interactive, 150ms ease-in-out), border-color var(--t-interactive, 150ms ease-in-out), scale var(--t-interactive, 150ms ease-in-out); }
+  .tab-pill:hover { border-color: color-mix(in srgb, currentColor 24%, transparent); }
+  .text-link { text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: transparent; transition: color var(--t-interactive, 150ms ease-in-out), text-decoration-color var(--t-interactive, 150ms ease-in-out); }
+  .text-link:hover { text-decoration-color: currentColor; }
+  .text-link i { transition: translate var(--t-interactive, 150ms ease-in-out); }
+  .wf-label, .wf-num { transition: color var(--t-interactive, 150ms ease-in-out); }
+  .wf-label:hover { color: var(--bento-ink); }
+  .wf-label:hover .wf-num { color: var(--accent); }
+  .faq-stack summary { transition: color var(--t-interactive, 150ms ease-in-out); }
+  .faq-stack summary:hover, .faq-stack summary:hover i { color: var(--accent); }
+  .faq-stack summary i { transition: transform var(--t-interactive, 150ms ease-in-out), color var(--t-interactive, 150ms ease-in-out); }
+  @media (prefers-reduced-motion: no-preference) {
+    .cta-pill:hover { translate: 0 -1px; }
+    .cta-pill:active { translate: 0 0; scale: 0.985; }
+    .cta-pill:hover .cta-pill-disc, .text-link:hover i { translate: 2px 0; }
+    .hero-pause-btn:hover { translate: 0 -1px; }
+    .hero-pause-btn:active, .tab-pill:active { translate: 0 0; scale: 0.97; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .typed {
       animation: none;
@@ -2884,7 +2916,8 @@ ${workflowSelectors()}
     .state-stack > .state--final { opacity: 1; }
     .live-pulse { animation: none; }
     .hero-pause-btn { display: none; }
-    .faq-stack summary i { transition: none; }
+    .faq-stack summary i { transition: color var(--t-interactive, 150ms ease-in-out); }
+    .cta-pill { transition: color var(--t-interactive, 150ms ease-in-out), background-color var(--t-interactive, 150ms ease-in-out), border-color var(--t-interactive, 150ms ease-in-out), box-shadow var(--t-interactive, 150ms ease-in-out); }
   }
 }`
 }
