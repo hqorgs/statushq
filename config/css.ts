@@ -167,7 +167,7 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
       background: var(--bg);
       font-family: var(--font-body);
       font-size: 15px;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      transition: background-color var(--t-interactive), color var(--t-interactive);
     }
     a { color: inherit; text-decoration: none; }
     ::selection { background: var(--accent-soft); }
@@ -458,8 +458,8 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
     .site-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .site-card:active { background: var(--surface-2); }
     @media (prefers-reduced-motion: no-preference) {
-      .site-card { transition: box-shadow 150ms ease; }
-      .site-arrow { transition: transform 150ms ease; }
+      .site-card { transition: box-shadow var(--t-interactive); }
+      .site-arrow { transition: transform var(--t-interactive); }
       .site-card:is(:hover, :focus-visible) .site-arrow { transform: translateX(3px); }
     }
 
@@ -750,7 +750,7 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
       font-size: 0.68rem;
       line-height: 1;
       cursor: pointer;
-      transition: border-color 0.12s ease, background-color 0.12s ease;
+      transition: border-color var(--t-interactive), background-color var(--t-interactive);
     }
     .copy-btn:hover { border-color: rgba(140, 232, 187, 0.62); background: rgba(140, 232, 187, 0.12); }
     .copy-btn:focus-visible { outline: 2px solid #8ce8bb; outline-offset: 2px; }
@@ -966,7 +966,7 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       color: var(--fg);
       background: var(--bg);
       font-family: var(--font-body);
-      transition: background-color 0.2s ease, color 0.2s ease;
+      transition: background-color var(--t-interactive), color var(--t-interactive);
     }
     a { color: inherit; text-decoration: none; }
     img { max-width: 100%; display: block; }
@@ -1057,7 +1057,7 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
     .nav-item > a { display: inline-flex; align-items: center; gap: 0.28rem; }
     .nav-item > a .caret {
       width: 13px; height: 13px; opacity: 0.7;
-      transition: transform 0.18s ease;
+      transition: transform var(--t-interactive);
     }
     .nav-item:hover > a .caret,
     .nav-item:focus-within > a .caret { transform: rotate(180deg); }
@@ -1084,7 +1084,7 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       box-shadow: var(--shadow);
       padding: 1.1rem;
       transform: translateY(6px);
-      transition: transform 0.18s ease;
+      transition: transform var(--t-interactive);
     }
     .nav-item:hover > .nav-mega .nav-mega-inner,
     .nav-item:focus-within > .nav-mega .nav-mega-inner { transform: translateY(0); }
@@ -1171,7 +1171,7 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       width: 18px;
       height: 1.5px;
       background: var(--fg);
-      transition: transform 0.2s ease, opacity 0.2s ease;
+      transition: transform var(--t-interactive), opacity var(--t-interactive);
     }
     .burger { position: relative; }
     .burger::before { content: ""; position: absolute; top: -5px; }
@@ -2253,7 +2253,7 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
     font-weight: 600;
     white-space: nowrap;
     text-decoration: none;
-    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    transition: background-color var(--t-interactive), color var(--t-interactive), border-color var(--t-interactive);
   }
   .cta-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .cta-pill--primary { background: var(--pill-bg); color: var(--pill-fg); padding-right: 0.42rem; }
@@ -2316,7 +2316,7 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
     font-size: 0.8rem;
     font-weight: 550;
     text-decoration: none;
-    transition: background-color 0.16s ease, color 0.16s ease;
+    transition: background-color var(--t-interactive), color var(--t-interactive);
   }
   .hero-announcement:hover { background: var(--bento-soft-hover); color: var(--bento-ink); }
   .hero-announcement:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -2656,7 +2656,7 @@ html:has(meta[name="stx-layout-group"][content="home"]) {
     font-size: 0.86rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease;
+    transition: background-color var(--t-interactive), color var(--t-interactive);
   }
   .tab-pill:hover { color: var(--bento-ink); background: var(--bento-soft-hover); }
   .tab-panel {
@@ -2698,7 +2698,7 @@ ${tabSelectors()}
     border-top: 1px solid var(--bento-line);
   }
   .wf-list { display: flex; flex-direction: column; gap: 0.25rem; padding: clamp(1.25rem, 3vw, 2.5rem) var(--pane-inset); }
-  .wf-item { border-radius: 12px; transition: background-color 0.16s ease; }
+  .wf-item { border-radius: 12px; transition: background-color var(--t-interactive); }
   .wf-label {
     display: flex;
     align-items: center;
@@ -2788,7 +2788,7 @@ ${workflowSelectors()}
     color: var(--bento-ink);
   }
   .faq-stack summary::-webkit-details-marker { display: none; }
-  .faq-stack summary i { flex: none; color: var(--bento-muted); transition: transform 0.2s ease; }
+  .faq-stack summary i { flex: none; color: var(--bento-muted); transition: transform var(--t-interactive); }
   .faq-stack details[open] summary i { transform: rotate(45deg); }
   .faq-stack summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
   .faq-stack details p { margin: 0 0 1.1rem; color: var(--bento-muted); line-height: 1.6; max-width: 40rem; }
@@ -3099,7 +3099,7 @@ html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .te
 
 html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] .text-red-600 { color: #f87171 !important; }
 
-html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] body { transition: background-color 0.15s ease, color 0.15s ease !important; }
+html:has(meta[name="stx-layout-group"][content="status"])[data-theme="dark"] body { transition: background-color var(--t-interactive), color var(--t-interactive) !important; }
 
     `
 }
@@ -3255,7 +3255,7 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
     font: 600 0.8125rem/1 var(--font-display, ui-sans-serif);
     text-decoration: none;
     cursor: pointer;
-    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+    transition: color var(--t-interactive), border-color var(--t-interactive), background-color var(--t-interactive), transform var(--t-interactive);
   }
   .range-tool:hover { color: var(--fg); border-color: var(--accent); }
   .range-tool:active { transform: scale(0.98); }
@@ -3535,7 +3535,7 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
     display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; min-height: 44px;
     padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
     font: inherit; text-align: left; color: var(--fg); background: var(--surface); cursor: pointer;
-    transition: border-color 0.15s ease;
+    transition: border-color var(--t-interactive);
   }
   .theme-card:hover { border-color: var(--border-strong); }
   .theme-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
