@@ -4,7 +4,7 @@
     target="_blank"
     rel="noopener"
     aria-label="Open the full-size StatusHQ screenshot in a new tab"
-    class="block p-2 sm:p-4 bg-blue-500/10 rounded-2xl"
+    class="block p-2 sm:p-4 bg-blue-500/10 hover:bg-blue-500/20 rounded-2xl"
   >
     <img
       src="/dashboard-preview.webp"
@@ -22,7 +22,7 @@
       href="/dashboard-preview.webp"
       target="_blank"
       rel="noopener"
-      class="py-2 underline underline-offset-4"
+      class="py-2 link-underline"
     >View full size (new tab)</a>
   </figcaption>
 </figure>

@@ -289,7 +289,9 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
       background: var(--surface);
       cursor: pointer;
     }
-    .theme-toggle:hover { border-color: var(--border-strong); }
+    .theme-toggle { transition: color var(--t-interactive), background-color var(--t-interactive), border-color var(--t-interactive), scale var(--t-interactive); }
+    .theme-toggle:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    @media (prefers-reduced-motion: no-preference) { .theme-toggle:active { scale: 0.97; } }
     .theme-toggle svg { width: 16px; height: 16px; }
     .theme-toggle .icon-sun { display: none; }
 
@@ -315,14 +317,18 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
       cursor: pointer;
       white-space: nowrap;
     }
-    .button:hover { border-color: var(--fg); }
-    .button:active { transform: translateY(1px); }
+    .button { transition: color var(--t-interactive), background-color var(--t-interactive), border-color var(--t-interactive), box-shadow var(--t-interactive), filter var(--t-interactive), translate var(--t-interactive), scale var(--t-interactive); }
+    .button:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, var(--surface)); box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.45); }
+    @media (prefers-reduced-motion: no-preference) {
+      .button:hover:not(:disabled, [aria-disabled="true"]) { translate: 0 -1px; }
+      .button:active:not(:disabled, [aria-disabled="true"]) { translate: 0 0; scale: 0.985; }
+    }
     .button.primary {
       border-color: var(--accent);
       color: var(--accent-fg);
       background: var(--accent);
     }
-    .button.primary:hover { filter: brightness(1.05); border-color: var(--accent); }
+    .button.primary:hover:not(:disabled, [aria-disabled="true"]) { filter: brightness(1.05); border-color: var(--accent); background: var(--accent); box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--accent) 70%, transparent); }
     .button.danger {
       border-color: transparent;
       color: var(--danger);
@@ -1002,7 +1008,9 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       gap: 0.6rem;
       align-items: center;
       min-width: 0;
+      transition: opacity var(--t-interactive);
     }
+    a.brand:hover { opacity: 0.85; }
     .brand-mark {
       position: relative;
       display: grid;
@@ -1230,7 +1238,9 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       background: var(--surface);
       cursor: pointer;
     }
-    .theme-toggle:hover { border-color: var(--border-strong); }
+    .theme-toggle { transition: color var(--t-interactive), background-color var(--t-interactive), border-color var(--t-interactive), scale var(--t-interactive); }
+    .theme-toggle:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    @media (prefers-reduced-motion: no-preference) { .theme-toggle:active { scale: 0.97; } }
     .theme-toggle svg { width: 17px; height: 17px; }
     .theme-toggle .icon-sun { display: none; }
 
@@ -1256,15 +1266,19 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       cursor: pointer;
       white-space: nowrap;
     }
-    .button:hover { border-color: var(--fg); }
-    .button:active { transform: translateY(1px); }
+    .button { transition: color var(--t-interactive), background-color var(--t-interactive), border-color var(--t-interactive), box-shadow var(--t-interactive), filter var(--t-interactive), translate var(--t-interactive), scale var(--t-interactive); }
+    .button:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, var(--surface)); box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.45); }
+    @media (prefers-reduced-motion: no-preference) {
+      .button:hover:not(:disabled, [aria-disabled="true"]) { translate: 0 -1px; }
+      .button:active:not(:disabled, [aria-disabled="true"]) { translate: 0 0; scale: 0.985; }
+    }
     .button svg { width: 17px; height: 17px; }
     .button.primary {
       border-color: var(--accent);
       color: var(--accent-fg);
       background: var(--accent);
     }
-    .button.primary:hover { filter: brightness(1.05); border-color: var(--accent); }
+    .button.primary:hover:not(:disabled, [aria-disabled="true"]) { filter: brightness(1.05); border-color: var(--accent); background: var(--accent); box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--accent) 70%, transparent); }
     .button.wide { width: 100%; }
 
     /* ------------------------------------------------------------------ */
@@ -1537,8 +1551,9 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       border-radius: var(--radius);
       background: var(--surface);
     }
-    a.feature-card { transition: border-color 0.15s ease; }
-    a.feature-card:hover { border-color: var(--accent); }
+    a.feature-card { transition: border-color var(--t-interactive), background-color var(--t-interactive), box-shadow var(--t-interactive), translate var(--t-interactive); }
+    a.feature-card:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 4%, var(--surface)); box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.5); }
+    @media (prefers-reduced-motion: no-preference) { a.feature-card:hover { translate: 0 -2px; } }
     .feature-icon {
       display: grid;
       place-items: center;
@@ -1663,6 +1678,8 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       color: var(--muted);
       font-size: 0.82rem;
     }
+    .table-note a { text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+    .table-note a:hover { text-decoration-color: currentColor; color: var(--fg); }
 
     /* Verdict cards ("choose X if...") */
     .verdict-grid {
@@ -1797,7 +1814,9 @@ html:has(meta[name="stx-layout-group"][content="home"], meta[name="stx-layout-gr
       list-style: none;
       font-weight: 600;
       cursor: pointer;
+      transition: color var(--t-interactive);
     }
+    .faq-item summary:hover { color: var(--accent); }
     .faq-item summary::-webkit-details-marker { display: none; }
     .faq-item summary::after {
       content: "+";
@@ -2919,7 +2938,8 @@ html:has(meta[name="stx-layout-group"][content="auth"]) {
     border: 1px solid var(--border); border-radius: var(--radius);
     background: var(--surface); box-shadow: 0 20px 50px -18px rgba(11,15,13,0.22);
   }
-  .brand { display: inline-flex; align-items: center; gap: 0.6rem; margin-bottom: 1.75rem; }
+  .brand { display: inline-flex; align-items: center; gap: 0.6rem; margin-bottom: 1.75rem; transition: opacity var(--t-interactive); }
+  a.brand:hover { opacity: 0.85; }
   .brand-mark { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--accent-fg); background: var(--accent); }
 
   /* Live "pulse" — radar ring + double heartbeat so the mark reads as an active signal. Off under reduced-motion. */
@@ -2963,7 +2983,8 @@ html:has(meta[name="stx-layout-group"][content="auth"]) {
   }
   .error.show { display: block; }
   .alt { margin-top: 1.5rem; text-align: center; color: var(--muted); font-size: 0.9rem; }
-  .alt a { color: var(--accent); font-weight: 600; }
+  .alt a, .sub a { color: var(--accent); font-weight: 600; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: transparent; }
+  .alt a:hover, .sub a:hover { text-decoration-color: currentColor; }
   .sso-divider {
     display: flex; align-items: center; gap: 0.75rem; margin: 1.4rem 0 1.1rem;
     color: var(--muted); font-size: 0.8rem;
@@ -2974,7 +2995,7 @@ html:has(meta[name="stx-layout-group"][content="auth"]) {
     margin-top: 0;
     border-color: var(--border-strong); color: var(--fg); background: var(--surface);
   }
-  .button.sso:hover { border-color: var(--fg); filter: none; }
+  .button.sso:hover { border-color: var(--fg); filter: none; background: var(--surface-2); }
 
   /* Brand marks on the SSO buttons: data-URI backgrounds for multicolor
      logos (Google, Microsoft); currentColor masks for the monochrome
