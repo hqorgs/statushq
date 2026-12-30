@@ -566,6 +566,9 @@ jobs:
       - name: Validate responsive visual contracts
         run: bun run visual:validate
 
+      - name: Validate hover, press, focus and timing on every control
+        run: bun run interactions:validate
+
       - name: Validate production release artifact
         run: bun run release:validate
 
