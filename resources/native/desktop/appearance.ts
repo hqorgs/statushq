@@ -9,7 +9,6 @@ import {
   createDesktopAppearance,
   dressDesktopTheme,
   sidebarIconColor,
-  sidebarIconFrameStyle as stxSidebarIconFrameStyle,
   sidebarIconScreenStyle as stxSidebarIconScreenStyle,
   sidebarIconTile as stxSidebarIconTile,
 } from '@stacksjs/stx/native/desktop'
@@ -305,15 +304,6 @@ export function sidebarIconPath(id: string): string {
   return SIDEBAR_ICON_PATHS[id] ?? ''
 }
 
-export function sidebarIconFrameStyle(
-  scheme: DesktopScheme,
-  _themeId?: string,
-  _mode?: DesktopSidebarIconMode,
-  active = false,
-): Record<string, unknown> {
-  return stxSidebarIconFrameStyle(scheme, active)
-}
-
 export function sidebarIconScreenStyle(
   scheme: DesktopScheme,
   themeId: string,
@@ -328,6 +318,21 @@ export function sidebarIconScreenStyle(
     active,
     tintHex: resolvedMode === 'theme' && isDefault ? BRAND_TINT_HEX : undefined,
   })
+}
+
+/**
+ * One flat tile behind each sidebar glyph: the screen's own colour with no
+ * bezel, border or bevel, so the glyph gets the whole tile instead of an
+ * 11px corner of a framed screen.
+ */
+export function sidebarIconTileStyle(
+  scheme: DesktopScheme,
+  themeId: string,
+  mode?: DesktopSidebarIconMode,
+  active = false,
+): Record<string, unknown> {
+  const screen = sidebarIconScreenStyle(scheme, themeId, mode, active)
+  return { backgroundColor: screen.gradientVia ?? screen.gradientFrom }
 }
 
 export function sidebarIconStroke(
