@@ -242,13 +242,13 @@ function pickEscape(e: KeyboardEvent): void {
   <div class="drp-backdrop" @click="pickClose" aria-hidden="true"></div>
   <div class="date-popover drp" role="dialog" aria-label="Reporting period">
     <div class="drp-presets" role="group" aria-label="Quick presets">
-      <button type="button" :class="pickPresetClass('24h')" @click="pickApply('24h')">Last 24 hours</button>
-      <button type="button" :class="pickPresetClass('7d')" @click="pickApply('7d')">Last 7 days</button>
-      <button type="button" :class="pickPresetClass('30d')" @click="pickApply('30d')">Last 30 days</button>
-      <button type="button" :class="pickPresetClass('today')" @click="pickApply('today')">Today</button>
-      <button type="button" :class="pickPresetClass('yesterday')" @click="pickApply('yesterday')">Yesterday</button>
-      <button type="button" :class="pickPresetClass('this-month')" @click="pickApply('this-month')">This month</button>
-      <button type="button" :class="pickPresetClass('last-month')" @click="pickApply('last-month')">Last month</button>
+      <button type="button" :class="pickPresetClass('24h')" :aria-current="pickIsActive('24h') ? 'true' : 'false'" @click="pickApply('24h')">Last 24 hours</button>
+      <button type="button" :class="pickPresetClass('7d')" :aria-current="pickIsActive('7d') ? 'true' : 'false'" @click="pickApply('7d')">Last 7 days</button>
+      <button type="button" :class="pickPresetClass('30d')" :aria-current="pickIsActive('30d') ? 'true' : 'false'" @click="pickApply('30d')">Last 30 days</button>
+      <button type="button" :class="pickPresetClass('today')" :aria-current="pickIsActive('today') ? 'true' : 'false'" @click="pickApply('today')">Today</button>
+      <button type="button" :class="pickPresetClass('yesterday')" :aria-current="pickIsActive('yesterday') ? 'true' : 'false'" @click="pickApply('yesterday')">Yesterday</button>
+      <button type="button" :class="pickPresetClass('this-month')" :aria-current="pickIsActive('this-month') ? 'true' : 'false'" @click="pickApply('this-month')">This month</button>
+      <button type="button" :class="pickPresetClass('last-month')" :aria-current="pickIsActive('last-month') ? 'true' : 'false'" @click="pickApply('last-month')">Last month</button>
     </div>
 
     <div class="drp-cals">

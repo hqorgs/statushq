@@ -203,7 +203,9 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
       gap: 0.6rem;
       align-items: center;
       min-width: 0;
+      transition: opacity var(--t-interactive);
     }
+    a.brand:hover { opacity: 0.85; }
     .brand-mark {
       display: grid;
       flex: 0 0 auto;
@@ -3595,9 +3597,9 @@ html:has(meta[name="stx-layout-group"][content="default"]) {
     display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; min-height: 44px;
     padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
     font: inherit; text-align: left; color: var(--fg); background: var(--surface); cursor: pointer;
-    transition: border-color var(--t-interactive);
+    transition: border-color var(--t-interactive), background-color var(--t-interactive);
   }
-  .theme-card:hover { border-color: var(--border-strong); }
+  .theme-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
   .theme-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .theme-card.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .theme-swatch {

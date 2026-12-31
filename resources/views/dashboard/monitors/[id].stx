@@ -1410,7 +1410,7 @@ const HEARTBEAT_HAS_FAILED = !!__heartbeat?.hasFailed
          an operator opened this page for. --}}
     <section class="!mt-[1.25rem] card" aria-label="Monitor settings">
       <details>
-        <summary class="cursor-pointer card-head">
+        <summary class="cursor-pointer hover:bg-[var(--surface-2)] [transition:background-color_150ms_ease-in-out] card-head">
           <h2 class="inline">Settings</h2>
           <span class="sub">Edit or delete this monitor</span>
         </summary>

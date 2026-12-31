@@ -184,7 +184,7 @@ useHead({ title: (statusPage ? statusPage.title + ' \u00b7 StatusHQ' : 'Status p
         <div class="crumb"><StxLink to="/dashboard/status-pages">Status pages</StxLink></div>
         <h1>{{ statusPage.title }}</h1>
         <p class="meta">
-          Public route <a class="font-semibold text-[var(--accent)] mono" href="/status/{{ statusPage.slug }}" target="_blank" rel="noopener noreferrer">/status/{{ statusPage.slug }}</a>
+          Public route <a class="font-semibold text-[var(--accent)] mono link-underline" href="/status/{{ statusPage.slug }}" target="_blank" rel="noopener noreferrer">/status/{{ statusPage.slug }}</a>
           @if (statusPage.custom_domain)
             &middot; custom domain <span class="mono">{{ statusPage.custom_domain }}</span>
           @endif
