@@ -43,7 +43,7 @@ export default {
     backgroundColor: '#f6faff',
     backgroundColorDark: '#0b182c',
     tintColor: '#10b981',
-    appIcon: 'resources/desktop/icon.png',
+    appIcon: 'resources/desktop/icon-phone.png',
     splash: launchSplash,
     orientations: ['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right'],
     urlSchemes: ['statushq'],
@@ -81,7 +81,7 @@ export default {
     darkMode: true,
     backgroundColor: '#f6faff',
     backgroundColorDark: '#0b182c',
-    appIcon: 'resources/desktop/icon.png',
+    appIcon: 'resources/desktop/icon-phone.png',
     splash: launchSplash,
     urlSchemes: ['statushq'],
     capabilities: {
