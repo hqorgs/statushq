@@ -77,3 +77,28 @@ describe('the homepage controls', () => {
     expect(block.slice(reduce)).toContain('.cta-pill { transition: color var(--t-interactive, 150ms ease-in-out), background-color var(--t-interactive, 150ms ease-in-out), border-color var(--t-interactive, 150ms ease-in-out), box-shadow var(--t-interactive, 150ms ease-in-out); }')
   })
 })
+
+describe('the sweep through buddy serve, signed in', () => {
+  const sheet = flat(preflights.join('\n'))
+  const view = (path: string) => readFileSync(new URL(`../../resources/${path}`, import.meta.url), 'utf8')
+
+  it('fades the dashboard brand and fills the theme cards on hover', () => {
+    expect(sheet).toContain('a.brand:hover { opacity: 0.85; }')
+    expect(sheet).toContain('.theme-card:hover { border-color: var(--border-strong); background: var(--surface-2); }')
+    expect(sheet).toContain('transition: border-color var(--t-interactive), background-color var(--t-interactive);')
+  })
+
+  it('gives the nav account link, the status page link and the comparison link a hover', () => {
+    expect(view('views/partials/app-nav.stx')).toContain('no-underline text-inherit link-fade" aria-label="Account security"')
+    expect(view('views/dashboard/status-pages/[id].stx')).toContain('mono link-underline" href="/status/{{ statusPage.slug }}"')
+    expect(view('views/features/server-monitoring.stx')).toContain('<StxLink class="font-semibold text-[var(--fg)] link-underline" to="/compare">')
+  })
+
+  it('fills the monitor settings disclosure on hover', () => {
+    expect(view('views/dashboard/monitors/[id].stx')).toContain('<summary class="cursor-pointer hover:bg-[var(--surface-2)] [transition:background-color_150ms_ease-in-out] card-head">')
+  })
+
+  it('names the chosen date preset with aria-current', () => {
+    expect(view('components/DateRangePicker.stx').match(/:aria-current="pickIsActive\(/g)?.length).toBe(7)
+  })
+})
