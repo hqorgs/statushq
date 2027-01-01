@@ -53,10 +53,8 @@ export default {
   charset: 'UTF-8',
 
   server: {
-    enabled: true,
     // App compute is separate from the shared, monitored mail host.
     attachTo: 'stacks',
-    scan: true, // scans for spam and viruses
     subdomain: 'mail', // mail.stacksjs.com
 
     /**

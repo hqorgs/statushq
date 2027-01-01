@@ -13,6 +13,7 @@ import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmS
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
+import { loadWebviewDesktop } from '@stacksjs/desktop-build'
 
 const root = process.cwd()
 const args = new Set(process.argv.slice(2))
@@ -44,10 +45,11 @@ async function sha256File(filePath: string): Promise<string> {
 }
 
 async function main() {
-  const configMod = await import(resolve(root, 'config/desktop.ts'))
-  const webview = configMod.default?.webview
+  // The resolved config: appName and homepage are inferred, not written in config/desktop.ts.
+  const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { version?: string }
+  const webview = await loadWebviewDesktop(root, pkg.version)
   if (!webview?.appName || !webview?.homepage)
-    throw new Error('config/desktop.ts must define webview.appName and webview.homepage')
+    throw new Error('config/desktop.ts must resolve a webview appName and homepage')
 
   const appName = String(webview.appName)
   const slug = appName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
