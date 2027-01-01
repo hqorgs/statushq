@@ -27,7 +27,7 @@ export default new Action({
 
     const statusPageId = Number(request.get('id'))
     const monitorId = Number(request.get('monitor_id'))
-    const displayName = request.get('display_name')
+    const displayName = request.get('display_name') ? String(request.get('display_name')) : undefined
 
     if (statusPageId && monitorId) {
       const statusPage = await StatusPage.where('id', statusPageId).where('team_id', authTeamId).first()

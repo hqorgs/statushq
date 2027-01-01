@@ -81,15 +81,15 @@
   "dependencies": {
     "@bughq/stacks": "^0.2.2",
     "@loghq/stacks": "^0.2.6",
-    "@stacksjs/components": "0.2.1096",
-    "@stacksjs/stx": "0.2.1096",
+    "@stacksjs/components": "0.2.1098",
+    "@stacksjs/stx": "0.2.1098",
     "@ts-analytics/tracking": "^0.1.15",
     "@ts-charts/scale": "^0.2.7",
     "@ts-charts/shape": "^0.2.7",
-    "bun-plugin-stx": "0.2.1096",
+    "bun-plugin-stx": "0.2.1098",
     "bun-query-builder": "^0.6.17",
     "craft-native": "^0.0.616",
-    "stacks": "^0.76.20",
+    "stacks": "^0.76.27",
     "stripe": "^23.0.0"
   },
   "devDependencies": {

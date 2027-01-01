@@ -8,7 +8,7 @@ export default new Action({
   description: 'Remove a status page subscriber via their unsubscribe token',
 
   async handle(request) {
-    const token = request.get('token')
+    const token = String(request.get('token') ?? '')
     const subscriber = await StatusPageSubscriber.where('unsubscribe_token', token).first()
 
     if (!subscriber)

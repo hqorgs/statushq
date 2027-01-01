@@ -1,4 +1,3 @@
-import type { RequestInstance } from '@stacksjs/types'
 import { Action } from '@stacksjs/actions'
 import FrameworkRegisterAction from '@stacksjs/defaults/app/Actions/Auth/RegisterAction.ts'
 import TeamMember from '../../Models/TeamMember'
@@ -40,7 +39,7 @@ export default new Action({
 
   validations: FrameworkRegisterAction.validations,
 
-  async handle(request: RequestInstance) {
+  async handle(request: Parameters<typeof FrameworkRegisterAction.handle>[0]) {
     const answer = await FrameworkRegisterAction.handle(request)
     if (!(answer instanceof Response) || !answer.ok)
       return answer

@@ -28,7 +28,7 @@ export default new Action({
   description: 'Record a heartbeat ping (success, start, or fail) for a scheduled-task monitor',
 
   async handle(request) {
-    const token = request.get('token')
+    const token = String(request.get('token') ?? '')
     const kind = request.get('kind')
 
     // /ping/{token}/{kind} only accepts the known sub-kinds; a stray path such

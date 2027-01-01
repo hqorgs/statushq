@@ -25,7 +25,7 @@ export default new Action({
   description: 'RSS feed of incidents for a status page',
 
   async handle(request) {
-    const slug = request.get('slug')
+    const slug = String(request.get('slug') ?? '')
     const statusPage = await StatusPage.where('slug', slug).where('is_public', true).first()
 
     if (!statusPage) {

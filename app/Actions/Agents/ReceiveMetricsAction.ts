@@ -32,7 +32,7 @@ export default new Action({
   description: 'Record a pushed CPU/RAM/disk sample for a server and alert on threshold breaches',
 
   async handle(request) {
-    const token = request.get('token')
+    const token = String(request.get('token') ?? '')
     const server = await db.selectFrom('servers').where('metrics_token', '=', token).selectAll().executeTakeFirst()
 
     if (!server) {

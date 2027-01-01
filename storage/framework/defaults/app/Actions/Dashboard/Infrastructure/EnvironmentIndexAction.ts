@@ -1,7 +1,6 @@
-import type { RequestInstance } from '@stacksjs/types'
 import { Action } from '@stacksjs/actions/runtime'
 import { response } from '@stacksjs/router'
-import { dashboardOperationalError } from '../dashboard-response'
+import { dashboardOperationalError, requireDashboardAdmin } from '../dashboard-response'
 import { readEnvironmentPage } from './environment-page'
 
 export default new Action({
@@ -10,7 +9,11 @@ export default new Action({
   method: 'GET',
   apiResponse: true,
 
-  async handle(request: RequestInstance) {
+  async handle(request) {
+    const denied = await requireDashboardAdmin(request)
+    if (denied)
+      return denied
+
     try {
       const page = await readEnvironmentPage(request.get('file'))
       if (!page)

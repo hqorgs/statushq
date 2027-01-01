@@ -109,7 +109,8 @@ export default new Action({
       }
 
       // Apple echoes our nonce back in the id_token - reject replays.
-      if (providerKey === 'apple' && (!socialUser.raw?.nonce || !constantTimeEqual(String(socialUser.raw.nonce), String(flow.nonce ?? ''))))
+      const idTokenNonce = (socialUser.raw as { nonce?: unknown } | undefined)?.nonce
+      if (providerKey === 'apple' && (!idTokenNonce || !constantTimeEqual(String(idTokenNonce), String(flow.nonce ?? ''))))
         return fail('sso_bad_id_token', flow.next)
 
       let name = socialUser.name || ''

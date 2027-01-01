@@ -3,6 +3,7 @@ import { Action } from '@stacksjs/actions'
 import { response } from '@stacksjs/router'
 import { limitReachedMessage, planForTeam } from '../../../config/plans'
 import { generateSecretToken } from '../../lib/modelOwnership'
+import type { MonitorType } from '../../lib/monitorForm'
 import { heartbeatAttributesFor, isMonitorType } from '../../lib/monitorForm'
 import HeartbeatMonitor from '../../Models/HeartbeatMonitor'
 import Monitor from '../../Models/Monitor'
@@ -52,7 +53,8 @@ export default new Action({
       )
     }
 
-    const type = request.get('type')
+    // Not narrowed here: Monitor.create's own validation rejects an unknown type.
+    const type = request.get('type') as MonitorType | undefined
 
     // 422 rather than ignoring it. This field used to mint an agent
     // credential; a caller still sending it is asking for something that no
