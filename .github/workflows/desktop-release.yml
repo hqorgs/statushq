@@ -30,7 +30,7 @@ jobs:
 
       - name: Setup Pantry and Apple signing
         id: pantry
-        uses: pantry-pm/pantry/packages/action@cad6958a0d5c53c968571e142f483d924b037fa4
+        uses: pantry-pm/pantry/packages/action@e9b3c9baf80a75c2650f0bb5dbf509158d874811 # v0.11.240
         with:
           install: 'false'
           token: ${{ secrets.PANTRY_TOKEN }}
@@ -96,7 +96,7 @@ jobs:
           echo "dmg=$dmg_out" >> "$GITHUB_OUTPUT"
 
       - name: Publish to Pantry binary registry
-        uses: pantry-pm/pantry/packages/action@cad6958a0d5c53c968571e142f483d924b037fa4
+        uses: pantry-pm/pantry/packages/action@e9b3c9baf80a75c2650f0bb5dbf509158d874811 # v0.11.240
         with:
           install: 'false'
           token: ${{ secrets.PANTRY_TOKEN }}

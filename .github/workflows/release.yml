@@ -42,10 +42,16 @@ jobs:
     outputs:
       tag: ${{ steps.resolve.outputs.tag }}
       version: ${{ steps.resolve.outputs.version }}
+      marketing_version: ${{ steps.resolve.outputs.marketing_version }}
+      revision: ${{ steps.resolve.outputs.revision }}
       build_number: ${{ steps.resolve.outputs.build_number }}
       upload_stores: ${{ steps.resolve.outputs.upload_stores }}
       publish_pantry: ${{ steps.resolve.outputs.publish_pantry }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
       - id: resolve
         env:
           RAW_TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -62,6 +68,14 @@ jobs:
             build_number="${version##*-build.}"
             version="${version%%-build.*}"
           fi
+          # The tag is cut from package.json, so the two must agree.
+          pkg_version=$(node -p "require('./package.json').version")
+          if [ "$version" != "$pkg_version" ]; then
+            echo "::error::Tag $RAW_TAG does not match package.json version $pkg_version" >&2
+            exit 1
+          fi
+          # Apple takes a numeric marketing version: 1.0.0-rc.1 ships as 1.0.0.
+          marketing_version="${version%%-*}"
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             upload_stores="${INPUT_UPLOAD_STORES:-true}"
             publish_pantry="${INPUT_PUBLISH_PANTRY:-true}"
@@ -72,6 +86,8 @@ jobs:
           {
             echo "tag=$RAW_TAG"
             echo "version=$version"
+            echo "marketing_version=$marketing_version"
+            echo "revision=$(git rev-parse HEAD)"
             echo "build_number=$build_number"
             echo "upload_stores=$upload_stores"
             echo "publish_pantry=$publish_pantry"
@@ -82,6 +98,8 @@ jobs:
     needs: meta
     runs-on: macos-15
     timeout-minutes: 45
+    outputs:
+      notarized: ${{ steps.flags.outputs.has_dev_id == 'true' && steps.flags.outputs.has_asc == 'true' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -111,7 +129,7 @@ jobs:
 
       - name: Setup Pantry and Developer ID signing
         id: pantry_dev
-        uses: pantry-pm/pantry/packages/action@cad6958a0d5c53c968571e142f483d924b037fa4
+        uses: pantry-pm/pantry/packages/action@e9b3c9baf80a75c2650f0bb5dbf509158d874811 # v0.11.240
         with:
           install: 'false'
           apple-signing: ${{ steps.flags.outputs.has_dev_id }}
@@ -123,7 +141,7 @@ jobs:
 
       - name: Build native macOS app (Developer ID)
         env:
-          MACOS_APP_VERSION: ${{ needs.meta.outputs.version }}
+          MACOS_APP_VERSION: ${{ needs.meta.outputs.marketing_version }}
           APPLE_BUILD_NUMBER: ${{ needs.meta.outputs.build_number }}
           DESKTOP_DISTRIBUTION: ${{ steps.flags.outputs.has_dev_id == 'true' && 'developer-id' || 'development' }}
           DESKTOP_SIGNING_IDENTITY: ${{ steps.pantry_dev.outputs.apple-signing-identity || '' }}
@@ -182,22 +200,10 @@ jobs:
           echo "dmg=$dmg_out" >> "$GITHUB_OUTPUT"
           echo "zip=$zip_out" >> "$GITHUB_OUTPUT"
 
-      - name: Publish signed macOS app to Pantry binary registry
-        if: steps.flags.outputs.has_dev_id == 'true' && steps.flags.outputs.has_asc == 'true' && steps.flags.outputs.has_pantry_token == 'true' && needs.meta.outputs.publish_pantry == 'true'
-        uses: pantry-pm/pantry/packages/action@cad6958a0d5c53c968571e142f483d924b037fa4
-        with:
-          install: 'false'
-          token: ${{ secrets.PANTRY_TOKEN }}
-          release-pantry: 'true'
-          release-pantry-domain: statushq.org
-          release-pantry-artifact: ${{ steps.package_macos.outputs.dmg }}
-          release-pantry-version: ${{ needs.meta.outputs.version }}
-          release-pantry-platform: darwin-arm64
-
       - name: Setup Mac App Store signing via Pantry
         id: pantry_mas
         if: steps.flags.outputs.has_store_signing == 'true'
-        uses: pantry-pm/pantry/packages/action@cad6958a0d5c53c968571e142f483d924b037fa4
+        uses: pantry-pm/pantry/packages/action@e9b3c9baf80a75c2650f0bb5dbf509158d874811 # v0.11.240
         with:
           install: 'false'
           apple-signing: 'true'
@@ -211,7 +217,7 @@ jobs:
         if: steps.flags.outputs.has_store_signing == 'true'
         env:
           CRAFT_MACOS_SRC: ${{ github.workspace }}/node_modules/craft-native/dist/macos/src/index.js
-          VERSION: ${{ needs.meta.outputs.version }}
+          VERSION: ${{ needs.meta.outputs.marketing_version }}
           BUILD_NUM: ${{ needs.meta.outputs.build_number }}
           APP_SIGN_ID: ${{ steps.pantry_mas.outputs.apple-signing-identity }}
           INSTALLER_SIGN_ID: ${{ steps.pantry_mas.outputs.apple-signing-installer-identity }}
@@ -232,14 +238,14 @@ jobs:
 
       - name: Deliver macOS .pkg to App Store Connect & TestFlight via Pantry
         if: steps.mas_pkg.outputs.pkg != '' && steps.flags.outputs.has_asc == 'true' && needs.meta.outputs.upload_stores == 'true'
-        uses: pantry-pm/pantry/packages/action@cad6958a0d5c53c968571e142f483d924b037fa4
+        uses: pantry-pm/pantry/packages/action@e9b3c9baf80a75c2650f0bb5dbf509158d874811 # v0.11.240
         with:
           install: 'false'
           release-app-store: 'true'
           release-app-store-platform: macos
           release-app-store-package: ${{ steps.mas_pkg.outputs.pkg }}
           release-app-store-bundle-id: org.statushq.app
-          release-app-store-version: ${{ needs.meta.outputs.version }}
+          release-app-store-version: ${{ needs.meta.outputs.marketing_version }}
           release-app-store-build-number: ${{ needs.meta.outputs.build_number }}
           release-app-store-validate-only: 'false'
           release-app-store-api-key-id: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
@@ -283,7 +289,7 @@ jobs:
 
       - name: Setup Pantry and iOS signing
         id: pantry
-        uses: pantry-pm/pantry/packages/action@cad6958a0d5c53c968571e142f483d924b037fa4
+        uses: pantry-pm/pantry/packages/action@e9b3c9baf80a75c2650f0bb5dbf509158d874811 # v0.11.240
         with:
           install: 'false'
           apple-signing: ${{ steps.flags.outputs.has_signing }}
@@ -301,7 +307,7 @@ jobs:
       - name: Build Craft native iOS project
         env:
           CRAFT_IOS_SRC: ${{ github.workspace }}/node_modules/craft-native/dist/ios/src/index.js
-          IOS_APP_VERSION: ${{ needs.meta.outputs.version }}
+          IOS_APP_VERSION: ${{ needs.meta.outputs.marketing_version }}
           IOS_BUILD_NUMBER: ${{ needs.meta.outputs.build_number }}
         run: ./buddy build:ios
 
@@ -312,7 +318,7 @@ jobs:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID || '3JJRNQW6B7' }}
           SIGN_ID: ${{ steps.pantry.outputs.apple-signing-identity }}
           PROFILE_PATH: ${{ steps.pantry.outputs.apple-signing-provisioning-profile }}
-          VERSION: ${{ needs.meta.outputs.version }}
+          VERSION: ${{ needs.meta.outputs.marketing_version }}
           BUILD_NUM: ${{ needs.meta.outputs.build_number }}
         run: |
           set -euo pipefail
@@ -372,14 +378,14 @@ jobs:
 
       - name: Deliver iOS IPA to App Store Connect & TestFlight via Pantry
         if: steps.archive.outputs.ipa != '' && steps.flags.outputs.has_asc == 'true' && needs.meta.outputs.upload_stores == 'true'
-        uses: pantry-pm/pantry/packages/action@cad6958a0d5c53c968571e142f483d924b037fa4
+        uses: pantry-pm/pantry/packages/action@e9b3c9baf80a75c2650f0bb5dbf509158d874811 # v0.11.240
         with:
           install: 'false'
           release-app-store: 'true'
           release-app-store-platform: ios
           release-app-store-package: ${{ steps.archive.outputs.ipa }}
           release-app-store-bundle-id: org.statushq.app
-          release-app-store-version: ${{ needs.meta.outputs.version }}
+          release-app-store-version: ${{ needs.meta.outputs.marketing_version }}
           release-app-store-build-number: ${{ needs.meta.outputs.build_number }}
           release-app-store-validate-only: 'false'
           release-app-store-testflight-group: Team
@@ -400,6 +406,8 @@ jobs:
   publish:
     name: Publish GitHub Release via Pantry
     needs: [meta, macos, ios]
+    # iOS is optional until the repo has iOS signing; the desktop release is not.
+    if: always() && needs.meta.result == 'success' && needs.macos.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -420,14 +428,25 @@ jobs:
           path: release-artifacts
         continue-on-error: true
 
-      - name: Publish GitHub Release via Pantry
-        uses: pantry-pm/pantry/packages/action@cad6958a0d5c53c968571e142f483d924b037fa4
+      # The only step that creates the GitHub Release. It also publishes the
+      # DMG to the Pantry registry, but only a notarized one: an unsigned build
+      # would be blocked by Gatekeeper for anyone installing it from there.
+      - name: Publish GitHub Release and Pantry registry via Pantry
+        uses: pantry-pm/pantry/packages/action@e9b3c9baf80a75c2650f0bb5dbf509158d874811 # v0.11.240
         with:
           install: 'false'
+          token: ${{ secrets.PANTRY_TOKEN }}
           release: 'true'
           release-tag: ${{ needs.meta.outputs.tag }}
           release-files: |
             release-artifacts/*
           release-checksums: 'true'
           release-changelog: auto
+          release-attach-changelog: section
+          release-source-revision: ${{ needs.meta.outputs.revision }}
+          release-pantry: ${{ needs.macos.outputs.notarized == 'true' && needs.meta.outputs.publish_pantry == 'true' && 'true' || 'false' }}
+          release-pantry-domain: statushq.org
+          release-pantry-artifact: release-artifacts/StatusHQ-${{ needs.meta.outputs.version }}-darwin-arm64.dmg
+          release-pantry-version: ${{ needs.meta.outputs.version }}
+          release-pantry-platform: darwin-arm64
           release-token: ${{ secrets.GITHUB_TOKEN }}

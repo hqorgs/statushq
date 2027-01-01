@@ -1,7 +1,7 @@
 {
   "name": "status",
   "type": "module",
-  "version": "0.0.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "description": "A self-hostable status page & uptime monitoring platform, built as a Stacks app.",
   "author": "Chris Breuer <chris@stacksjs.org>",
