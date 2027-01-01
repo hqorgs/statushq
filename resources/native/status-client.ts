@@ -437,6 +437,24 @@ export async function fetchStatusDashboard(
   }
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** `2027-01-01T13:07:00Z` as `Jan 1, 1:07 PM` in local time. Unparseable input comes back as is. */
+export function formatIncidentTime(iso: string | null | undefined): string {
+  if (!iso)
+    return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime()))
+    return iso
+  const h = d.getHours()
+  const minutes = String(d.getMinutes()).padStart(2, '0')
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${h % 12 || 12}:${minutes} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+export function countLabel(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
 export function formatCount(n: number): string {
   if (n >= 1_000_000)
     return `${(n / 1_000_000).toFixed(1)}M`

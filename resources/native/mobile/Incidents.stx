@@ -7,6 +7,7 @@ import {
   activeProfile,
   DEFAULT_STATUS_URL,
   fetchStatusDashboard,
+  formatIncidentTime,
   onProfileChange,
   openExternalUrl,
   triggerHaptic,
@@ -166,13 +167,13 @@ onMount(() => {
 
             <view class="p-3 border rounded-xl" :style="mTheme().surface">
               <text class="text-[11px]" :style="mTheme().secondary">Started</text>
-              <text class="mt-1 font-medium text-xs" :style="mTheme().text" :text="selectedIncident()?.startedAt || 'Recently'"></text>
+              <text class="mt-1 font-medium text-xs" :style="mTheme().text" :text="formatIncidentTime(selectedIncident()?.startedAt) || 'Recently'"></text>
             </view>
 
             @if(selectedIncident()?.resolvedAt)
               <view class="p-3 border rounded-xl" :style="mTheme().surface">
                 <text class="text-[11px]" :style="mTheme().secondary">Resolved</text>
-                <text class="mt-1 font-medium text-xs" :style="mTheme().goodText" :text="selectedIncident()?.resolvedAt || ''"></text>
+                <text class="mt-1 font-medium text-xs" :style="mTheme().goodText" :text="formatIncidentTime(selectedIncident()?.resolvedAt)"></text>
               </view>
             @endif
 

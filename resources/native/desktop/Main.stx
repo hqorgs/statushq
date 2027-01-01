@@ -5,9 +5,11 @@ import { computeLaunchSplashVisuals, playLaunchSplash, takeLaunchSplash } from '
 import type { StatusIncident, StatusMonitor, StatusProfile, StatusSummary, StatusUsageMeter } from '../status-client'
 import {
   activeProfile,
+  countLabel,
   DEFAULT_STATUS_URL,
   fetchStatusDashboard,
   formatCount,
+  formatIncidentTime,
   loadProfiles,
   maskStatusKey,
   openExternalUrl,
@@ -930,7 +932,7 @@ onMount(() => {
               <Text class="text-[9px] font-bold text-center" :style="theme().secondary" :text="statusLabel()" />
             </View>
             <View class="flex-1 flex-col gap-[10px]">
-              <Text class="text-[28px] font-bold" :style="theme().text" :text="summary().down === 0 ? 'All monitored systems operational' : (summary().down + ' monitor(s) currently down')" />
+              <Text class="text-[28px] font-bold" :style="theme().text" :text="summary().down === 0 ? 'All monitored systems operational' : (countLabel(summary().down, 'monitor', 'monitors') + ' currently down')" />
               <Text class="text-[13px]" :style="theme().secondary" :text="'Live uptime checks, response times, and incidents synced from ' + profileHost() + '.'" />
               <View class="flex-row items-center gap-[8px] pt-[2px]">
                 <View class="h-[26px] flex-row items-center justify-center gap-[6px] px-[10px] rounded-full" :style="theme().tint">
@@ -943,7 +945,7 @@ onMount(() => {
                 </View>
                 <View class="h-[26px] flex-row items-center justify-center gap-[6px] px-[10px] rounded-full" :style="theme().tint">
                   <Icon symbol="bell.badge.fill" class="w-[11px] h-[11px]" :style="theme().alert" />
-                  <Text class="text-[11px] font-medium text-center" :style="theme().text" :text="summary().openIncidents + ' open incidents'" />
+                  <Text class="text-[11px] font-medium text-center" :style="theme().text" :text="countLabel(summary().openIncidents, 'open incident', 'open incidents')" />
                 </View>
               </View>
               <View class="flex-row items-center gap-[10px] pt-[4px]">
@@ -1234,7 +1236,7 @@ onMount(() => {
             >
               <View class="flex-col flex-1 min-w-0 pr-[12px] gap-[2px]">
                 <Text class="text-[13px] font-semibold" :style="theme().text" :numberOfLines="1" :text="inc.monitorName" />
-                <Text class="text-[11px]" :style="theme().secondary" :numberOfLines="1" :text="(inc.cause || 'Investigating') + (inc.startedAt ? (' · ' + inc.startedAt) : '')" />
+                <Text class="text-[11px]" :style="theme().secondary" :numberOfLines="1" :text="(inc.cause || 'Investigating') + (inc.startedAt ? (' · ' + formatIncidentTime(inc.startedAt)) : '')" />
               </View>
               <View class="h-[22px] px-[9px] rounded-full items-center justify-center border shrink-0" :style="isIncidentResolved(inc.status) ? theme().goodTint : theme().dangerTint">
                 <Text class="text-[11px] font-semibold text-center" :style="isIncidentResolved(inc.status) ? theme().good : theme().alert" :text="inc.status" />
@@ -1264,11 +1266,11 @@ onMount(() => {
             </View>
             <View class="p-[10px] rounded-[10px] border" :style="theme().card">
               <Text class="text-[10px]" :style="theme().secondary" :text="'STARTED'" />
-              <Text class="text-[12px] font-medium pt-[2px]" :style="theme().text" :text="selectedIncident()?.startedAt || 'Recently'" />
+              <Text class="text-[12px] font-medium pt-[2px]" :style="theme().text" :text="formatIncidentTime(selectedIncident()?.startedAt) || 'Recently'" />
             </View>
             <View :if="selectedIncident()?.resolvedAt" class="p-[10px] rounded-[10px] border" :style="theme().card">
               <Text class="text-[10px]" :style="theme().secondary" :text="'RESOLVED'" />
-              <Text class="text-[12px] font-medium pt-[2px]" :style="theme().good" :text="selectedIncident()?.resolvedAt || ''" />
+              <Text class="text-[12px] font-medium pt-[2px]" :style="theme().good" :text="formatIncidentTime(selectedIncident()?.resolvedAt)" />
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Open incidents in browser" class="h-[34px] rounded-[8px] items-center justify-center" :style="theme().primary" @click="openExternalUrl(profileDashboardUrl())">
               <Text class="text-[12px] font-semibold text-center" :style="theme().onPrimary" :text="'Open Web Dashboard'" />

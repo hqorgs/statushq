@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { fetchStatusDashboard, maskStatusKey, normalizeStatusHost, parseUsageMeters, pollBrowserConnect, startBrowserConnect, verifyAndSaveKey } from '../../resources/native/status-client'
+import { countLabel, fetchStatusDashboard, formatIncidentTime, maskStatusKey, normalizeStatusHost, parseUsageMeters, pollBrowserConnect, startBrowserConnect, verifyAndSaveKey } from '../../resources/native/status-client'
 
 describe('StatusHQ native client', () => {
   it('normalizes hosts and masks keys', () => {
@@ -52,5 +52,20 @@ describe('StatusHQ native client', () => {
     const dash = await fetchStatusDashboard(saved.profile, fetcher)
     expect(dash.summary.up).toBe(1)
     expect(dash.monitors[0]?.name).toBe('API')
+  })
+
+  it('formats incident times for people, not as raw ISO strings', () => {
+    // Local time, so build the expectation from the same instant.
+    const at = new Date(2027, 0, 1, 13, 7)
+    expect(formatIncidentTime(at.toISOString())).toBe('Jan 1, 1:07 PM')
+    expect(formatIncidentTime(new Date(2026, 11, 31, 0, 30).toISOString())).toBe('Dec 31, 12:30 AM')
+    expect(formatIncidentTime(null)).toBe('')
+    expect(formatIncidentTime('not a date')).toBe('not a date')
+  })
+
+  it('pairs counts with the right noun form', () => {
+    expect(countLabel(1, 'open incident', 'open incidents')).toBe('1 open incident')
+    expect(countLabel(0, 'open incident', 'open incidents')).toBe('0 open incidents')
+    expect(countLabel(2, 'monitor', 'monitors')).toBe('2 monitors')
   })
 })
