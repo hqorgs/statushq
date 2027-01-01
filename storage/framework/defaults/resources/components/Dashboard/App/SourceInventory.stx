@@ -55,7 +55,7 @@ function handleRowAction(payload: { action: string, row: Record<string, any> }):
 const page = derived(() => mode() === 'actions'
   ? {
       title: 'Actions',
-      description: 'Inspect application overrides and framework Actions from their native TypeScript sources.',
+      description: 'Your actions, and the framework actions they replace.',
       empty: 'No Action modules were found.',
       scaffold: 'buddy make:action MyAction',
       icon: 'i-hugeicons-energy',
@@ -218,43 +218,85 @@ onMount(() => {
 </script>
 
 <div class="flex flex-col gap-6">
-  <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <header
+    data-dashboard-page-heading
+    class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+  >
     <div>
       <h1 class="font-bold text-2xl text-neutral-900 tracking-tight dark:text-white">{{ page().title }}</h1>
       <p class="mt-1 max-w-3xl text-neutral-500 text-sm dark:text-neutral-400">{{ page().description }}</p>
     </div>
     <div class="flex gap-2 items-center">
-      <Button variant="secondary" :loading="loading()" @click="loadInventory">
-        <span aria-hidden="true" :if="!loading()" class="h-4 w-4 i-hugeicons-refresh"></span>
+      <Button
+        variant="secondary"
+        :loading="loading()"
+        @click="loadInventory"
+      >
+        <span
+          aria-hidden="true"
+          :if="!loading()"
+          class="h-4 w-4 i-hugeicons-refresh"
+        ></span>
         Refresh
       </Button>
       <Button @click="copyScaffoldCommand">
-        <span aria-hidden="true" class="h-4 w-4 i-hugeicons-copy-01"></span>
+        <span
+          aria-hidden="true"
+          class="h-4 w-4 i-hugeicons-copy-01"
+        ></span>
         Copy scaffold command
       </Button>
     </div>
   </header>
 
-  <div :if="copyMessage()" role="status" class="px-4 py-3 text-blue-700 text-sm dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 rounded-lg dark:border-blue-900">
+  <div
+    :if="copyMessage()"
+    role="status"
+    class="px-4 py-3 text-blue-700 text-sm dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 rounded-lg dark:border-blue-900"
+  >
     {{ copyMessage() }}
   </div>
 
-  <div :if="loadError()" role="alert" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-4 py-3 text-red-700 text-sm dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 rounded-lg dark:border-red-900">
+  <div
+    :if="loadError()"
+    role="alert"
+    class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-4 py-3 text-red-700 text-sm dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 rounded-lg dark:border-red-900"
+  >
     <span>{{ loadError() }}</span>
-    <Button variant="secondary" size="sm" @click="loadInventory">Try again</Button>
+    <Button
+      variant="secondary"
+      size="sm"
+      @click="loadInventory"
+    >Try again</Button>
   </div>
 
   <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
-    <StatsCard :title="page().stats[0].label" :icon="page().icon" iconBg="primary">
+    <StatsCard
+      :title="page().stats[0].label"
+      :icon="page().icon"
+      iconBg="primary"
+    >
       <template #value>{{ statValue(page().stats[0].key) }}</template>
     </StatsCard>
-    <StatsCard :title="page().stats[1].label" icon="i-hugeicons-source-code" iconBg="success">
+    <StatsCard
+      :title="page().stats[1].label"
+      icon="i-hugeicons-source-code"
+      iconBg="primary"
+    >
       <template #value>{{ statValue(page().stats[1].key) }}</template>
     </StatsCard>
-    <StatsCard :title="page().stats[2].label" icon="i-hugeicons-git-branch" iconBg="info">
+    <StatsCard
+      :title="page().stats[2].label"
+      icon="i-hugeicons-git-branch"
+      iconBg="primary"
+    >
       <template #value>{{ statValue(page().stats[2].key) }}</template>
     </StatsCard>
-    <StatsCard :title="page().stats[3].label" icon="i-hugeicons-settings-02" iconBg="warning">
+    <StatsCard
+      :title="page().stats[3].label"
+      icon="i-hugeicons-settings-02"
+      iconBg="primary"
+    >
       <template #value>{{ statValue(page().stats[3].key) }}</template>
     </StatsCard>
   </div>
@@ -265,7 +307,12 @@ onMount(() => {
         <h2 class="font-semibold text-neutral-900 dark:text-white">Native source inventory</h2>
         <p class="mt-1 text-neutral-500 text-xs dark:text-neutral-400">{{ page().note }}</p>
       </div>
-      <SearchFilter v-model:searchValue="search" :placeholder="'Search ' + page().title.toLowerCase()" :ariaLabel="'Search ' + page().title.toLowerCase()" class="w-full sm:max-w-xs" />
+      <SearchFilter
+        v-model:searchValue="search"
+        :placeholder="'Search ' + page().title.toLowerCase()"
+        :ariaLabel="'Search ' + page().title.toLowerCase()"
+        class="w-full sm:max-w-xs"
+      />
     </div>
 
     <Table
@@ -278,7 +325,7 @@ onMount(() => {
       paginated
       :page-size="25"
       :empty-title="search() ? 'No matching source files' : page().empty"
-      :empty-description="search() ? 'Try a different name, path, method, or alias.' : 'Use the scaffold command to add one through the native framework workflow.'"
+      :empty-description="search() ? 'Try a different name, path, method, or alias.' : 'Run the command below to add one.'"
       :row-actions="mode() === 'commands' ? RUN_ACTIONS : []"
       action-label-key="name"
       @row-action="handleRowAction"

@@ -32,6 +32,18 @@ logger() is an async function returning the underlying `@stacksjs/ts-logs`
 Logger, not an exported instance. dump/dd/echo are async inspection helpers;
 dd exits after inspection and does not belong in a serving request path.
 
+## Testing expected failures
+
+Use `expectLog` from `@stacksjs/logging/testing` to verify an intentional
+failure without printing its diagnostic. It returns the operation's result.
+The first argument of `log.warn` (or `log.warning`) or `log.error` must match
+the exact string. The optional fourth argument is the expected count, default 1.
+Other messages, fatal errors and logs outside the operation still go through.
+
+~~~ts
+const result = await expectLog('warn', 'Provider unavailable', () => retryPayment())
+~~~
+
 ## Shutdown and synchronous paths
 
 Ordinary log methods return promises. struct.request/query/slowQuery/job and
@@ -54,8 +66,9 @@ use the explicit exit API for a CLI and return/throw from an HTTP action instead
 
 Effective settings resolve env override, then config, then framework default.
 parseLogLevel/currentLevel use debug/info/success/warning/error (warn aliases
-warning). LOG_FORMAT chooses text/json; resolveLogSettings supports configured
-format/file-writing options. Read config/logging.ts rather than inventing a
+warning). LOG_FORMAT chooses text/json and
+LOG_TO_FILE=false turns the file off (packaged desktop apps set it);
+resolveLogSettings supports configured format/file-writing options. Read config/logging.ts rather than inventing a
 separate severity vocabulary from another logger.
 
 Default local logs live under storage/logs; selected file paths and runtime

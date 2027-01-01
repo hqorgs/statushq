@@ -55,34 +55,35 @@ If boot reports a failed package or barrel, its names are unavailable until it l
 | `@stacksjs/datetime` | `CarbonInterval`, `CarbonPeriod`, `DateTime`, `now` |
 | `auto-imports/functions.ts` | `AI_PROMPT_PRESETS`, `AUTH_DEFAULT_MESSAGES`, `BUILDER_BLOCK_CATALOG`, `BUILDER_HISTORY_LIMIT`, `BUILDER_PALETTE_PRESETS` |
 | `auto-imports/functions.ts` | `DASHBOARD_LOADER_DELAY`, `DASHBOARD_ONBOARDING_SHORTCUTS`, `DASHBOARD_SHORTCUT_GROUPS`, `DashboardApiEnvironmentError` |
-| `auto-imports/functions.ts` | `DashboardApiError`, `LARGEST_PAGE`, `MARKDOWN_MARKS`, `MARKDOWN_PREVIEW_POLICY`, `MFA_ENROLLMENT_PAGE`, `MODEL_BADGE_COLUMNS` |
-| `auto-imports/functions.ts` | `MODEL_FILTER_PRESETS`, `NO_WRITES`, `PASSWORD_CHANGE_PAGE`, `addProject`, `afterSignIn`, `answerMessage` |
-| `auto-imports/functions.ts` | `applicationSearchPages`, `applyAppearance`, `applyMarkdown`, `applyMigrationOperations`, `askBuddy`, `assignLocation` |
-| `auto-imports/functions.ts` | `authGuard`, `authMessage`, `badgeClassToggles`, `badgeClasses`, `badgeDotClassToggles`, `badgeDotClasses`, `badgeShowsDot` |
-| `auto-imports/functions.ts` | `blockIconFor`, `blockLabelFor`, `broadcastSettingsChange`, `buildStarterTemplate`, `buttonIconOnlySizeClasses` |
-| `auto-imports/functions.ts` | `buttonSizeClasses`, `buttonStateToggles`, `buttonVariantClasses`, `buttonVariantToggles`, `clearAllToasts`, `clearBuddyChat` |
-| `auto-imports/functions.ts` | `clearDashboardClientCaches`, `cloneBuilderDocument`, `closeTerminalSession`, `compareTableValues`, `compileClientStxPreview` |
-| `auto-imports/functions.ts` | `copyText`, `copyToClipboard`, `createBuilderHistory`, `createClientBlock`, `createCommerceResource` |
-| `auto-imports/functions.ts` | `createDashboardResource`, `createDashboardShortcutHandler`, `createDashboardSidebarOrder`, `createDefaultClientBlockProps` |
-| `auto-imports/functions.ts` | `createHoneypot`, `createModelRecord`, `createRecoveryDestination`, `createRecoveryPolicy`, `createResource`, `dashboardApi` |
-| `auto-imports/functions.ts` | `dashboardDownload`, `dashboardLoaderTimer`, `dashboardReloadingClass`, `dashboardStream`, `decideRelease`, `del` |
-| `auto-imports/functions.ts` | `deleteBlogPost`, `deleteInboxEmail`, `deleteModelRecord`, `deleteModelRecords`, `describeAuthError`, `dismissToast` |
-| `auto-imports/functions.ts` | `downloadDashboardInboxAttachment`, `dragWindowFrom`, `ensureCraftNativeSidebarMarker`, `errorGroupParams` |
-| `auto-imports/functions.ts` | `escapeDashboardCsvCell`, `fetchAuditOperations`, `fetchBillingOverview`, `fetchBlogPost`, `fetchBlogPosts`, `fetchBuddyChat` |
-| `auto-imports/functions.ts` | `fetchCampaignAnalytics`, `fetchCapturedMail`, `fetchCapturedMailMessage`, `fetchChangeOperations`, `fetchDashboardData` |
-| `auto-imports/functions.ts` | `fetchDashboardHome`, `fetchDashboardInbox`, `fetchDashboardInboxBody`, `fetchDashboardQueries`, `fetchDashboardQuery` |
-| `auto-imports/functions.ts` | `fetchDashboardStats`, `fetchDeployScript`, `fetchDeployment`, `fetchDeploymentTerminal`, `fetchDeployments` |
-| `auto-imports/functions.ts` | `fetchErrorGroupPage`, `fetchEventAnalytics`, `fetchGlobalSearch`, `fetchInboxActivity`, `fetchIncidentOperations`, `fetchJob` |
-| `auto-imports/functions.ts` | `fetchJobDefinitions`, `fetchJobStats`, `fetchJobs`, `fetchMailPreference`, `fetchMarkdownPreview`, `fetchMigrationOperations` |
-| `auto-imports/functions.ts` | `fetchModelCapabilities`, `fetchModelCreateForm`, `fetchModelOptions`, `fetchModelRecord`, `fetchModelRelated` |
-| `auto-imports/functions.ts` | `fetchNotificationDeliveries`, `fetchNotificationDeliveryHistory`, `fetchNotificationDeliveryOverview`, `fetchProjects` |
-| `auto-imports/functions.ts` | `fetchQueueStats`, `fetchQueueWorkers`, `fetchRealtimeDashboard`, `fetchRecoveryOperations`, `fetchRemoteRegistry` |
-| `auto-imports/functions.ts` | `fetchSalesAnalytics`, `fetchSchedulerOperations`, `fetchSearchEngineInventory`, `fetchWebAnalytics` |
-| `auto-imports/functions.ts` | `filterDashboardShortcutGroups`, `filterProjects`, `focusSelector`, `fontClassFor`, `fontStyleFor`, `formErrorMessages` |
-| `auto-imports/functions.ts` | `formatTableCsvValue`, `get`, `goToProject`, `initialTheme`, `insertBuilderBlockAfter`, `installDesktopMenus`, `inviteUser` |
-| `auto-imports/functions.ts` | `isCraftNative`, `isEditableKeyboardTarget`, `isLoginResponse`, `isShortcutEditableTarget`, `isTwoFactorChallenge` |
-| `auto-imports/functions.ts` | `keepAlive`, `localizeAuthHref`, `mapDashboardInboxEntry`, `markdownPreviewDocument`, `matchesDashboardShortcut` |
-| `auto-imports/functions.ts` | `matchesTableColumnFilter`, `modelActionAsks`, `modelActionIconClass`, `modelActionInput`, `modelActionNotice` |
+| `auto-imports/functions.ts` | `DashboardApiError`, `DashboardConnectionError`, `LARGEST_PAGE`, `MARKDOWN_MARKS`, `MARKDOWN_PREVIEW_POLICY` |
+| `auto-imports/functions.ts` | `MFA_ENROLLMENT_PAGE`, `MODEL_BADGE_COLUMNS`, `MODEL_FILTER_PRESETS`, `NO_WRITES`, `PASSWORD_CHANGE_PAGE`, `addProject` |
+| `auto-imports/functions.ts` | `afterSignIn`, `answerMessage`, `applicationSearchPages`, `applyAppearance`, `applyMarkdown`, `applyMigrationOperations` |
+| `auto-imports/functions.ts` | `askBuddy`, `assignLocation`, `authGuard`, `authMessage`, `badgeClassToggles`, `badgeClasses`, `badgeDotClassToggles` |
+| `auto-imports/functions.ts` | `badgeDotClasses`, `badgeShowsDot`, `blockIconFor`, `blockLabelFor`, `broadcastSettingsChange`, `buildStarterTemplate` |
+| `auto-imports/functions.ts` | `buttonIconOnlySizeClasses`, `buttonSizeClasses`, `buttonStateToggles`, `buttonVariantClasses`, `buttonVariantToggles` |
+| `auto-imports/functions.ts` | `clearAllToasts`, `clearBuddyChat`, `clearDashboardClientCaches`, `cloneBuilderDocument`, `closeTerminalSession` |
+| `auto-imports/functions.ts` | `compareTableValues`, `compileClientStxPreview`, `copyText`, `copyToClipboard`, `createBuilderHistory`, `createClientBlock` |
+| `auto-imports/functions.ts` | `createCommerceResource`, `createDashboardResource`, `createDashboardShortcutHandler`, `createDashboardSidebarOrder` |
+| `auto-imports/functions.ts` | `createDefaultClientBlockProps`, `createHoneypot`, `createModelRecord`, `createRecoveryDestination`, `createRecoveryPolicy` |
+| `auto-imports/functions.ts` | `createResource`, `dashboardApi`, `dashboardDownload`, `dashboardLoaderTimer`, `dashboardReloadingClass`, `dashboardStream` |
+| `auto-imports/functions.ts` | `decideRelease`, `del`, `deleteBlogPost`, `deleteInboxEmail`, `deleteModelRecord`, `deleteModelRecords`, `describeAuthError` |
+| `auto-imports/functions.ts` | `dismissToast`, `downloadDashboardInboxAttachment`, `dragWindowFrom`, `emailCellAlignment`, `emailTableAttributes` |
+| `auto-imports/functions.ts` | `ensureCraftNativeSidebarMarker`, `errorGroupParams`, `escapeDashboardCsvCell`, `fetchAuditOperations`, `fetchBillingOverview` |
+| `auto-imports/functions.ts` | `fetchBlogPost`, `fetchBlogPosts`, `fetchBuddyChat`, `fetchCampaignAnalytics`, `fetchCapturedMail`, `fetchCapturedMailMessage` |
+| `auto-imports/functions.ts` | `fetchChangeOperations`, `fetchDashboardData`, `fetchDashboardHome`, `fetchDashboardInbox`, `fetchDashboardInboxBody` |
+| `auto-imports/functions.ts` | `fetchDashboardQueries`, `fetchDashboardQuery`, `fetchDashboardStats`, `fetchDeployScript`, `fetchDeployment` |
+| `auto-imports/functions.ts` | `fetchDeploymentTerminal`, `fetchDeployments`, `fetchErrorGroupPage`, `fetchEventAnalytics`, `fetchGlobalSearch` |
+| `auto-imports/functions.ts` | `fetchInboxActivity`, `fetchIncidentOperations`, `fetchJob`, `fetchJobDefinitions`, `fetchJobStats`, `fetchJobs` |
+| `auto-imports/functions.ts` | `fetchMailPreference`, `fetchMarkdownPreview`, `fetchMigrationOperations`, `fetchModelCapabilities`, `fetchModelCreateForm` |
+| `auto-imports/functions.ts` | `fetchModelOptions`, `fetchModelOverview`, `fetchModelRecord`, `fetchModelRelated`, `fetchNotificationDeliveries` |
+| `auto-imports/functions.ts` | `fetchNotificationDeliveryHistory`, `fetchNotificationDeliveryOverview`, `fetchProjects`, `fetchQueueStats` |
+| `auto-imports/functions.ts` | `fetchQueueWorkers`, `fetchRealtimeDashboard`, `fetchRecoveryOperations`, `fetchRemoteRegistry`, `fetchSalesAnalytics` |
+| `auto-imports/functions.ts` | `fetchSchedulerOperations`, `fetchSearchEngineInventory`, `fetchWebAnalytics`, `filterDashboardShortcutGroups` |
+| `auto-imports/functions.ts` | `filterProjects`, `focusSelector`, `fontClassFor`, `fontStyleFor`, `formErrorMessages`, `formatTableCsvValue`, `get` |
+| `auto-imports/functions.ts` | `goToProject`, `initialTheme`, `insertBuilderBlockAfter`, `installDesktopMenus`, `inviteUser`, `isCraftNative` |
+| `auto-imports/functions.ts` | `isEditableKeyboardTarget`, `isLoginResponse`, `isShortcutEditableTarget`, `isTwoFactorChallenge`, `keepAlive`, `localDay` |
+| `auto-imports/functions.ts` | `localizeAuthHref`, `mapDashboardInboxEntry`, `markdownPreviewDocument`, `matchesDashboardShortcut` |
+| `auto-imports/functions.ts` | `matchesTableColumnFilter`, `midSentence`, `modelActionAsks`, `modelActionIconClass`, `modelActionInput`, `modelActionNotice` |
 | `auto-imports/functions.ts` | `modelActionsFor`, `modelBadgeTone`, `modelBulkActionConfirm`, `modelBulkActionScope`, `modelBulkActions` |
 | `auto-imports/functions.ts` | `modelBulkDeleteConfirm`, `modelBulkDeleteTargets`, `modelBulkNotice`, `modelBulkRun`, `modelBulkTargets`, `modelByteSize` |
 | `auto-imports/functions.ts` | `modelCellDisplay`, `modelColumnIsDate`, `modelColumnIsNumeric`, `modelDeleteNotice`, `modelDeleteWarning` |
@@ -138,17 +139,18 @@ If boot reports a failed package or barrel, its names are unavailable until it l
 | `auto-imports/models.ts` + ORM proxies | `StatusReport`, `StatusReportMonitor`, `StatusReportUpdate`, `StorageItem`, `StorageItemTask`, `Subscriber` |
 | `auto-imports/models.ts` + ORM proxies | `SubscriberEmail`, `Subscription`, `Tag`, `TaxRate`, `Team`, `TeamInvitation`, `TeamMember`, `Transaction` |
 | `auto-imports/models.ts` + ORM proxies | `UsageEvent`, `User`, `WaitlistProduct`, `WaitlistRestaurant`, `WebhookSubscription`, `Websocket` |
-| `auto-imports/jobs.ts` | `CheckOverdueHeartbeats`, `CheckPerformanceTrends`, `CheckStaleMetrics`, `CheckStaleServers`, `CheckWorkerHealth`, `DeliverWebhook` |
-| `auto-imports/jobs.ts` | `DeliverWebhookJob`, `DispatchAbandonedCartRecoveryJob`, `DispatchDueChecks`, `EvaluateMonitorConsensus`, `ExampleJob` |
-| `auto-imports/jobs.ts` | `ExampleTwoJob`, `GenerateStoragePreviewJob`, `Inspire`, `NotifyStatusPageSubscribers`, `NotifyStatusReportSubscribers` |
-| `auto-imports/jobs.ts` | `NotifyUpcomingMaintenance`, `OptimizeStorageImageJob`, `PruneAnalyticsEventsJob`, `PruneModelsJob`, `PruneOldCheckResults` |
-| `auto-imports/jobs.ts` | `PruneOldCrawledPages`, `PruneOldServerMetricSamples`, `PruneQuarantinedFilesJob`, `PruneQueryLogsJob`, `PruneRetainedDataJob` |
-| `auto-imports/jobs.ts` | `PublishScheduledPagesJob`, `PurgeCdnJob`, `RelayOutboxJob`, `ReleaseExpiredHoldsJob`, `ResumeSleepingWorkflowsJob` |
-| `auto-imports/jobs.ts` | `RollupDailyAnalyticsJob`, `RunAiCheck`, `RunBlocklistCheck`, `RunCrawl`, `RunDnsCheck`, `RunDomainCheck`, `RunHealthCheck` |
-| `auto-imports/jobs.ts` | `RunLighthouseAudit`, `RunPingCheck`, `RunPortScan`, `RunSslCheck`, `RunTcpPortCheck`, `RunUptimeCheck`, `ScanStagedUploadJob` |
-| `auto-imports/jobs.ts` | `ScanStorageFileJob`, `SendCampaignJob`, `SendEmailJob`, `SendNotification`, `SendNotificationJob`, `SendPasswordResetEmailJob` |
-| `auto-imports/jobs.ts` | `SendTeamInviteEmail`, `SendUptimeReports`, `SendWelcomeEmail`, `SyncSearchIndexJob`, `TagStorageMediaJob` |
-| `auto-imports/jobs.ts` | `TranscodeStorageVideoJob`, `UpdateMaintenanceWindowStatus` |
+| `auto-imports/jobs.ts` | `CheckOverdueHeartbeats`, `CheckPerformanceTrends`, `CheckStaleMetrics`, `CheckStaleServers`, `CheckWorkerHealth` |
+| `auto-imports/jobs.ts` | `CleanupAbandonedCartsJob`, `DeliverWebhook`, `DeliverWebhookJob`, `DispatchAbandonedCartRecoveryJob`, `DispatchDueChecks` |
+| `auto-imports/jobs.ts` | `EvaluateMonitorConsensus`, `ExampleJob`, `ExampleTwoJob`, `GenerateStoragePreviewJob`, `Inspire`, `NotifyStatusPageSubscribers` |
+| `auto-imports/jobs.ts` | `NotifyStatusReportSubscribers`, `NotifyUpcomingMaintenance`, `OptimizeStorageImageJob`, `PruneAnalyticsEventsJob` |
+| `auto-imports/jobs.ts` | `PruneModelsJob`, `PruneOldCheckResults`, `PruneOldCrawledPages`, `PruneOldServerMetricSamples`, `PruneQuarantinedFilesJob` |
+| `auto-imports/jobs.ts` | `PruneQueryLogsJob`, `PruneRetainedDataJob`, `PublishScheduledPagesJob`, `PurgeCdnJob`, `RelayOutboxJob`, `ReleaseExpiredHoldsJob` |
+| `auto-imports/jobs.ts` | `ReleaseStaleUpsellsJob`, `ResumeSleepingWorkflowsJob`, `RetryUnconfirmedRefundsJob`, `RollupDailyAnalyticsJob`, `RunAiCheck` |
+| `auto-imports/jobs.ts` | `RunBlocklistCheck`, `RunCrawl`, `RunDnsCheck`, `RunDomainCheck`, `RunHealthCheck`, `RunLighthouseAudit`, `RunPingCheck` |
+| `auto-imports/jobs.ts` | `RunPortScan`, `RunSslCheck`, `RunTcpPortCheck`, `RunUptimeCheck`, `ScanStagedUploadJob`, `ScanStorageFileJob`, `SendCampaignJob` |
+| `auto-imports/jobs.ts` | `SendEmailJob`, `SendMagicLinkJob`, `SendNotification`, `SendNotificationJob`, `SendPasswordResetEmailJob`, `SendTeamInviteEmail` |
+| `auto-imports/jobs.ts` | `SendUptimeReports`, `SendWelcomeEmail`, `SyncSearchIndexJob`, `TagStorageMediaJob`, `TranscodeStorageVideoJob` |
+| `auto-imports/jobs.ts` | `UpdateMaintenanceWindowStatus` |
 | `auto-imports/controllers.ts` | `ComingSoonController`, `QueryController` |
 
 Platform globals keep their built-in meaning. Import colliding app exports explicitly.
@@ -166,13 +168,13 @@ read stacks-composables/BROWSER.md for signatures before using them.
 `batch`, `cachedQuery`, `clearServerData`, `computed`, `configureFetch`, `defineStore`, `derived`, `drawer`, `effect`, `flushKeptState`, `forgetKeptState`
 `goBack`, `goForward`, `inject`, `invalidateRoute`, `isDerived`, `isSignal`, `keptState`, `memo`, `modal`, `navigate`, `nextTick`, `onBeforeMount`
 `onBeforeUnmount`, `onDestroy`, `onMount`, `onMounted`, `onUnmounted`, `peek`, `provide`, `reactive`, `ref`, `refDebounced`, `refresh`, `registerStoresClient`
-`reportError`, `setKeptScope`, `setRouteParams`, `sharedRequest`, `state`, `stx`, `stxAlert`, `stxConfirm`, `toRaw`, `toast`, `untrack`, `useAsync`
-`useAsyncData`, `useBroadcastStream`, `useClickOutside`, `useColorMode`, `useCookie`, `useCounter`, `useDark`, `useDebounce`, `useDebounceFn`
-`useDebouncedValue`, `useDocumentVisibility`, `useEventListener`, `useEventSource`, `useFetch`, `useFocus`, `useHead`, `useId`, `useInterval`, `useLocalStorage`
-`useMediaQuery`, `useModel`, `useMutation`, `useNativeDesktop`, `useOptimistic`, `usePreferences`, `usePreferredContrast`, `usePreferredDark`
-`usePreferredLight`, `usePreferredReducedMotion`, `useQuery`, `useReactiveProp`, `useRef`, `useRoute`, `useRouteParam`, `useRouteParams`, `useScrollLock`
-`useSearchParams`, `useSeoMeta`, `useSessionStorage`, `useSlots`, `useStore`, `useStream`, `useThrottle`, `useThrottleFn`, `useTimeout`, `useTimeoutFn`
-`useToast`, `useToggle`, `useWebSocket`, `watch`, `watchEffect`, `watchMultiple`
+`setKeptScope`, `setRouteParams`, `sharedRequest`, `state`, `stx`, `stxAlert`, `stxConfirm`, `toRaw`, `toast`, `untrack`, `useAsync`, `useAsyncData`
+`useBroadcastStream`, `useClickOutside`, `useColorMode`, `useCookie`, `useCounter`, `useDark`, `useDebounce`, `useDebounceFn`, `useDebouncedValue`
+`useDocumentVisibility`, `useEventListener`, `useEventSource`, `useFetch`, `useFocus`, `useHead`, `useId`, `useInterval`, `useLocalStorage`, `useMediaQuery`
+`useModel`, `useMutation`, `useNativeDesktop`, `useOptimistic`, `usePreferences`, `usePreferredContrast`, `usePreferredDark`, `usePreferredLight`
+`usePreferredReducedMotion`, `useQuery`, `useReactiveProp`, `useRef`, `useRoute`, `useRouteParam`, `useRouteParams`, `useScrollLock`, `useSearchParams`
+`useSeoMeta`, `useSessionStorage`, `useSlots`, `useStore`, `useStream`, `useThrottle`, `useThrottleFn`, `useTimeout`, `useTimeoutFn`, `useToast`, `useToggle`
+`useWebSocket`, `watch`, `watchEffect`, `watchMultiple`
 
 ### Compiler macros
 
@@ -192,11 +194,11 @@ Call them directly in the client script; do not assume an unused helper exists o
 `requestMediaPermissions`, `requestMotionPermission`, `requestNotificationPermission`, `requestOrientationPermission`, `setCookie`, `share`, `shareCurrentPage`
 `shareFiles`, `shareText`, `shareURL`, `shareWithFallback`, `speak`, `stopSpeaking`, `toggleFullscreen`, `useAmbientSound`, `useAnimationFrame`
 `useAttributeObserver`, `useAutoLogout`, `useAutoWakeLock`, `useBattery`, `useBreakpoint`, `useBreathPacer`, `useBroadcastChannel`, `useChannel`
-`useChildListObserver`, `useClipboard`, `useColorHistory`, `useCompletion`, `useConditionalWakeLock`, `useCookies`, `useCopySelection`, `useDeviceMotion`
-`useDeviceOrientation`, `useElementSize`, `useElementTextSelection`, `useElementVisibility`, `useEyeDropper`, `useFavicon`, `useForm`, `useFullscreen`
-`useGeolocation`, `useGeolocationWatch`, `useHotkey`, `useIdle`, `useIdleState`, `useInfiniteScroll`, `useIntersectionObserver`
-`useIntersectionObserverMultiple`, `useIsDesktop`, `useIsMobile`, `useIsTablet`, `useKeyPressed`, `useKeySequence`, `useKeyboard`, `useLastActive`
-`useLazyLoad`, `useMeta`, `useMouse`, `useMouseInElement`, `useMutationObserver`, `useNetwork`, `useNotification`, `useOnline`, `useOutbox`, `useParallax`
-`usePermission`, `usePermissions`, `usePointer`, `usePost`, `useResizeObserver`, `useResizeObserverMultiple`, `useSSE`, `useScroll`, `useSelectionPopup`
-`useShare`, `useSpeechRecognition`, `useSpeechSynthesis`, `useStorage`, `useSuggestions`, `useTextObserver`, `useTextSelection`, `useTitle`, `useVirtualList`
-`useVisibility`, `useWakeLock`, `useWindowSize`
+`useChildListObserver`, `useClipboard`, `useClipboardImage`, `useColorHistory`, `useCompletion`, `useConditionalWakeLock`, `useCookies`, `useCopySelection`
+`useDeviceMotion`, `useDeviceOrientation`, `useElementSize`, `useElementTextSelection`, `useElementVisibility`, `useEyeDropper`, `useFavicon`, `useForm`
+`useFullscreen`, `useGeolocation`, `useGeolocationWatch`, `useHaptics`, `useHotkey`, `useIdle`, `useIdleState`, `useInfiniteScroll`, `useIntersectionObserver`
+`useIntersectionObserverMultiple`, `useIsDesktop`, `useIsMobile`, `useIsTablet`, `useKeyPressed`, `useKeySequence`, `useKeyboard`, `useKineticCamera`
+`useLastActive`, `useLazyLoad`, `useMeta`, `useMouse`, `useMouseInElement`, `useMutationObserver`, `useNetwork`, `useNotification`, `useOnline`, `useOutbox`
+`useParallax`, `usePermission`, `usePermissions`, `usePointer`, `usePost`, `useResizeObserver`, `useResizeObserverMultiple`, `useSSE`, `useScroll`
+`useSelectionPopup`, `useShare`, `useSpeechRecognition`, `useSpeechSynthesis`, `useStorage`, `useSuggestions`, `useTextObserver`, `useTextSelection`, `useTitle`
+`useVirtualList`, `useVisibility`, `useWakeLock`, `useWindowSize`

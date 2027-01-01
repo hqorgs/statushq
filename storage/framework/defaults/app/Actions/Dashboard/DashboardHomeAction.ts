@@ -49,11 +49,24 @@ export function serializeHealthCheck(name: string, check: ApplicationHealthCheck
   }
 }
 
-export function orderActivityStatus(status: unknown): 'success' | 'warning' {
+/** A check only for an order that is finished; one on its way is news, not a success. */
+export function orderActivityStatus(status: unknown): 'success' | 'warning' | 'info' {
   const normalized = String(status || '').toLowerCase()
-  return normalized.startsWith('cancel') || normalized === 'failed' || normalized === 'refunded'
-    ? 'warning'
-    : 'success'
+  if (normalized.startsWith('cancel') || normalized === 'failed' || normalized === 'refunded')
+    return 'warning'
+
+  return ['delivered', 'completed', 'fulfilled', 'paid'].includes(normalized) ? 'success' : 'info'
+}
+
+/** `OUT_FOR_DELIVERY` as a person would write it: `out for delivery`. */
+export function orderStatusLabel(status: unknown): string {
+  return String(status || '').replaceAll(/[_-]+/g, ' ').trim().toLowerCase()
+}
+
+function orderMessage(order: unknown): string {
+  const amount = formatHomeMoney(safeGet(order, 'total_amount', 0), String(safeGet(order, 'currency', 'USD') || 'USD'))
+  const status = orderStatusLabel(safeGet(order, 'status'))
+  return `Order #${safeGet(order, 'id')} - ${amount}${status ? ` (${status})` : ''}`
 }
 
 function issue(source: string, result: PromiseSettledResult<unknown>) {
@@ -85,6 +98,7 @@ type Settled = PromiseSettledResult<unknown>
 export function formatHomeMoney(minorUnits: unknown, currency = 'USD'): string {
   const numeric = Number(minorUnits || 0)
   const code = String(currency || 'USD').trim().toUpperCase() || 'USD'
+
   try {
     return formatCurrency(Number.isFinite(numeric) ? numeric : 0, code, 'en-US')
   }
@@ -96,10 +110,12 @@ export function formatHomeMoney(minorUnits: unknown, currency = 'USD'): string {
 export function formatHomeRevenueSummary(totalsByCurrency: ReadonlyMap<string, number>): string {
   if (totalsByCurrency.size === 0)
     return formatHomeMoney(0, 'USD')
+
   if (totalsByCurrency.size === 1) {
     const [only] = totalsByCurrency.entries()
     return formatHomeMoney(only![1], only![0])
   }
+
   return [...totalsByCurrency.entries()]
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([code, amount]) => formatHomeMoney(amount, code))
@@ -139,7 +155,7 @@ export function homeActivities(orders: readonly unknown[], users: readonly unkno
     ...orders.map(order => ({
       id: `order:${safeGet(order, 'id')}`,
       type: 'order',
-      message: `Order #${safeGet(order, 'id')} - ${formatHomeMoney(safeGet(order, 'total_amount', 0), String(safeGet(order, 'currency', 'USD') || 'USD'))} (${safeGet(order, 'status')})`,
+      message: orderMessage(order),
       time: formatRelative(safeGet(order, 'created_at')),
       timestamp: String(safeGet(order, 'created_at', '')),
       user: 'Commerce',
@@ -195,10 +211,12 @@ export default new Action({
               .unsafe(`SELECT currency, SUM(total_amount) AS total FROM orders WHERE LOWER(COALESCE(${statusText}, '')) NOT IN ('cancelled', 'canceled', 'refunded') GROUP BY currency`)
               .execute() as Array<{ currency?: unknown, total?: unknown }>
             const totals = new Map<string, number>()
+
             for (const row of Array.isArray(rows) ? rows : []) {
               const code = String(row?.currency || 'USD').trim().toUpperCase() || 'USD'
               totals.set(code, (totals.get(code) ?? 0) + Number(row?.total || 0))
             }
+
             return formatHomeRevenueSummary(totals)
           }
         : none,
@@ -232,6 +250,7 @@ export default new Action({
               `DashboardHomeAction.health.${name}`,
             )
           }
+
           return serializeHealthCheck(name, check)
         })
       : []
@@ -253,6 +272,7 @@ export default new Action({
     const issues = sources
       .map(([source, result]) => issue(source, result))
       .filter((entry): entry is { source: string, message: string } => entry !== null)
+
     if (health.status === 'rejected') {
       issues.push({
         source: 'System health',

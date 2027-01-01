@@ -17,7 +17,29 @@ export function dashboardSidebarHosts(root: ParentNode = document): {
 export function escapeCssSelectorValue(value: string): string {
   if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function')
     return CSS.escape(value)
+
   return value.replace(/["\\]/g, '\\$&')
+}
+
+/**
+ * Open a collapsed row so the page nested under it shows in the sidebar.
+ *
+ * The chevron sits inside the row's own link. While the Sidebar is mounting
+ * nothing answers a click on it yet, so the browser followed that link: opening
+ * `/jobs/history` landed on `/jobs`. The link is held here for the length of the
+ * click, and a row nobody opened is marked open for the Sidebar to read as it
+ * mounts.
+ */
+export function expandSidebarRow(row: HTMLElement): void {
+  if (row.dataset.expanded !== 'false')
+    return
+
+  const holdLink = (event: Event) => event.preventDefault()
+  row.addEventListener('click', holdLink)
+  row.querySelector<HTMLElement>('[data-sidebar-disclosure]')?.click()
+  row.removeEventListener('click', holdLink)
+  if (row.dataset.expanded === 'false')
+    row.dataset.expanded = 'true'
 }
 
 export function dispatchCloseMobileSidebar(): void {

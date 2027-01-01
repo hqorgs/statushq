@@ -1,5 +1,7 @@
 /* Shared timing for the dashboard shell, overlays, and page changes. */
 :root {
+  --dashboard-motion-interaction: 150ms;
+  --dashboard-motion-ease-in-out: ease-in-out;
   --dashboard-motion-fast: 160ms;
   --dashboard-motion-normal: 220ms;
   --dashboard-motion-slow: 300ms;
@@ -22,6 +24,7 @@
 }
 
 :root:where([data-dashboard-motion="off"]) {
+  --dashboard-motion-interaction: 0s;
   --dashboard-motion-fast: 0s;
   --dashboard-motion-normal: 0s;
   --dashboard-motion-slow: 0s;
@@ -32,6 +35,7 @@
 /* The system preference wins without changing the saved dashboard setting. */
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --dashboard-motion-interaction: 0s;
     --dashboard-motion-fast: 0s;
     --dashboard-motion-normal: 0s;
     --dashboard-motion-slow: 0s;
@@ -90,8 +94,50 @@ html [data-dashboard-button]:not(:disabled):not([aria-disabled="true"]) {
   cursor: pointer;
 }
 
+/* Smooth 150ms ease-in-out defaults for interactive controls across the dashboard. */
+html[data-dashboard-layout] :is(
+  a,
+  button,
+  [role="tab"],
+  [data-dashboard-button],
+  [data-sidebar-item],
+  [data-dashboard-section-entry],
+  [data-dashboard-navigation-card]
+) {
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: var(--dashboard-motion-interaction);
+  transition-timing-function: var(--dashboard-motion-ease-in-out);
+}
+
+/* Tactile press feedback on enabled buttons; suppressed on disabled or reduced motion. */
+html[data-dashboard-layout] [data-dashboard-button]:not(:disabled, [aria-disabled="true"], [data-dashboard-button="bare"]):active {
+  transform: scale(0.985);
+}
+
 html :is(button:disabled, [data-dashboard-button]:disabled, [data-dashboard-button][aria-disabled="true"]) {
   cursor: not-allowed !important;
+  transform: none !important;
+}
+
+html[data-dashboard-layout] a:not(
+  [data-dashboard-button],
+  [data-dashboard-card],
+  [data-sidebar-item],
+  [data-dashboard-navigation-card],
+  [data-dashboard-section-entry],
+  [aria-disabled="true"]
+):hover {
+  opacity: 0.85;
+}
+
+html[data-dashboard-motion="off"] [data-dashboard-button]:active {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-dashboard-layout] [data-dashboard-button]:active {
+    transform: none !important;
+  }
 }
 
 /* STX also falls back to an inline opacity transition where the View
@@ -173,6 +219,11 @@ html[data-dashboard-layout] [data-dashboard-overlay] {
   color: var(--dashboard-text);
 }
 
+/* A cell of a ruled grid paints its own surface, so the rules show between cells. */
+html[data-dashboard-layout] .dashboard-surface-cell {
+  background: var(--dashboard-surface);
+}
+
 html[data-dashboard-layout] [data-dashboard-card="outline"] {
   border-color: var(--dashboard-border);
 }
@@ -227,6 +278,39 @@ html[data-dashboard-layout] [data-dashboard-card] > header p {
   color: var(--dashboard-muted);
 }
 
+/* A screen-reader label in a scrolling table is absolutely placed, so without a
+   positioned parent it lands off the side of a phone and the page scrolls to it. */
+html[data-dashboard-layout] [data-dashboard-content] :is(.overflow-x-auto, .overflow-auto):not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+
+/* A phone's toasts sit along the bottom: at the top they cover the page title.
+   Over an open dialog they go back up, clear of its Save and Cancel. */
+@media (max-width: 1023px) {
+  html[data-dashboard-layout] [data-dashboard-toasts] {
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-dashboard-layout]:has(dialog[open]) [data-dashboard-toasts] {
+    top: 4rem;
+    bottom: auto;
+  }
+}
+
+/* Two metric cards to a row on a phone: an odd one out takes the whole row. */
+@media (max-width: 639px) {
+  html[data-dashboard-layout] [data-dashboard-content] .grid.grid-cols-2 > [data-dashboard-card]:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Muted copy written with a gray utility follows the theme too: those grays are
+   mixed for a white page, and fall under 4.5:1 on a tinted card. A link's own
+   hover color still wins, and text on a dark panel keeps its utility. */
+html[data-dashboard-layout] [data-dashboard-content] :is(.text-neutral-500, .text-gray-500, .text-stone-500, .text-zinc-500):not([class*="hover:text-"]:hover, [class*="group-hover:text-"], :is(.bg-neutral-900, .bg-neutral-950, .bg-stone-950) *) {
+  color: var(--dashboard-muted);
+}
+
 html[data-dashboard-layout] [data-dashboard-button]:focus-visible,
 html[data-dashboard-layout] [data-sidebar-item]:focus-visible {
   outline: 2px solid var(--dashboard-accent);
@@ -242,11 +326,11 @@ html [data-dashboard-button="primary"] {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 1px 2px rgb(0 43 117 / .16);
 }
 
-html [data-dashboard-button="primary"]:hover {
+html [data-dashboard-button="primary"]:not(:disabled, [aria-disabled="true"]):hover {
   background: linear-gradient(180deg, color-mix(in srgb, var(--dashboard-button-fill) 83%, white), var(--dashboard-button-fill));
 }
 
-html [data-dashboard-button="primary"]:active {
+html [data-dashboard-button="primary"]:not(:disabled, [aria-disabled="true"]):active {
   background: linear-gradient(180deg, var(--dashboard-button-fill), var(--dashboard-button-edge));
   box-shadow: inset 0 1px 2px rgb(0 24 74 / .2);
 }
@@ -257,7 +341,7 @@ html[data-dashboard-layout] [data-dashboard-button="secondary"] {
   border-color: var(--dashboard-border);
 }
 
-html[data-dashboard-layout] [data-dashboard-button="secondary"]:hover {
+html[data-dashboard-layout] [data-dashboard-button="secondary"]:not(:disabled, [aria-disabled="true"]):hover {
   background: var(--dashboard-surface-muted);
 }
 
@@ -265,7 +349,7 @@ html[data-dashboard-layout] [data-dashboard-button="ghost"] {
   color: var(--dashboard-text);
 }
 
-html[data-dashboard-layout] [data-dashboard-button="ghost"]:hover {
+html[data-dashboard-layout] [data-dashboard-button="ghost"]:not(:disabled, [aria-disabled="true"]):hover {
   background: var(--dashboard-surface-muted);
 }
 
@@ -274,7 +358,7 @@ html[data-dashboard-layout] [data-dashboard-button="outline"] {
   border-color: var(--dashboard-border);
 }
 
-html[data-dashboard-layout] [data-dashboard-button="outline"]:hover {
+html[data-dashboard-layout] [data-dashboard-button="outline"]:not(:disabled, [aria-disabled="true"]):hover {
   background: var(--dashboard-surface-muted);
 }
 
@@ -297,8 +381,8 @@ html.dark[data-dashboard-layout] :is([data-dashboard-button="ghost"], [data-dash
   box-shadow: 0 1px 2px rgb(0 0 0 / .14);
 }
 
-html[data-dashboard-layout] :is([data-dashboard-button="ghost"], [data-dashboard-button="secondary"], [data-dashboard-button="outline"])[aria-pressed="true"]:hover,
-html.dark[data-dashboard-layout] :is([data-dashboard-button="ghost"], [data-dashboard-button="secondary"], [data-dashboard-button="outline"])[aria-pressed="true"]:hover {
+html[data-dashboard-layout] :is([data-dashboard-button="ghost"], [data-dashboard-button="secondary"], [data-dashboard-button="outline"])[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):hover,
+html.dark[data-dashboard-layout] :is([data-dashboard-button="ghost"], [data-dashboard-button="secondary"], [data-dashboard-button="outline"])[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):hover {
   color: var(--dashboard-accent-text, #fff);
   background: color-mix(in srgb, var(--dashboard-accent-fill, #1268eb) 88%, white);
 }
@@ -690,12 +774,12 @@ html[data-dashboard-layout] :is([data-dashboard-top-bar], [data-dashboard-mobile
   color: var(--dashboard-text);
 }
 
-html[data-dashboard-layout] [data-dashboard-mobile-bar] > button:hover,
+html[data-dashboard-layout] [data-dashboard-mobile-bar] > button:not(:disabled, [aria-disabled="true"]):hover,
 html[data-dashboard-layout] :is([data-dashboard-top-bar], [data-dashboard-mobile-bar]) :is(
   [data-dashboard-top-nav] a,
   [data-dashboard-color-mode-switch],
   [data-dashboard-button="ghost"]
-):hover,
+):not(:disabled, [aria-disabled="true"]):hover,
 html[data-dashboard-layout] :is([data-dashboard-top-bar], [data-dashboard-mobile-bar]) [data-dashboard-top-nav] a[aria-current="page"] {
   background-color: var(--dashboard-surface-muted);
 }
@@ -798,6 +882,11 @@ html[data-dashboard-navigation="badges"] [data-dashboard-content] :is([data-dash
   box-shadow: none;
 }
 
+/* A card inside a card would vanish into the same wash. */
+html[data-dashboard-navigation="badges"] [data-dashboard-content] [data-dashboard-card] [data-dashboard-card] {
+  background: var(--dashboard-surface-muted);
+}
+
 html[data-dashboard-navigation="badges"] [data-dashboard-content] [data-dashboard-card] > footer {
   background: transparent;
 }
@@ -807,7 +896,6 @@ html[data-dashboard-navigation="badges"] [data-dashboard-content] :is(a[data-das
   border-color: transparent;
 }
 
-/* The overview's numbers stand on the page, each in its own wash. */
 /* The home page's icons only decorate, so they take the accent like the badges
    do. Icons that carry a status, such as a failed count, keep their color. */
 html[data-dashboard-navigation="badges"] [data-dashboard-overview-page] [data-dashboard-metrics] [data-dashboard-stat-icon] {
@@ -820,6 +908,7 @@ html[data-dashboard-navigation="badges"] [data-dashboard-overview-page] [data-da
   color: var(--dashboard-accent-text);
 }
 
+/* The overview's numbers stand on the page, each in its own wash. */
 html[data-dashboard-navigation="badges"] [data-dashboard-overview-page] [data-dashboard-metrics] {
   padding: 0;
   background: none;
@@ -835,7 +924,7 @@ html[data-dashboard-navigation="badges"] [data-dashboard-button="secondary"]:not
   box-shadow: none;
 }
 
-html[data-dashboard-navigation="badges"] [data-dashboard-button="secondary"]:not([aria-pressed="true"]):hover {
+html[data-dashboard-navigation="badges"] [data-dashboard-button="secondary"]:not([aria-pressed="true"], :disabled, [aria-disabled="true"]):hover {
   background: color-mix(in srgb, var(--dashboard-text) 10%, transparent);
 }
 
@@ -847,10 +936,11 @@ html[data-dashboard-navigation="badges"][data-dashboard-overview="panel"] [data-
   box-shadow: none;
 }
 
-html[data-dashboard-navigation="badges"] [data-dashboard-page-heading] h1 {
+html[data-dashboard-navigation="badges"] :is([data-dashboard-page-heading] h1, [data-dashboard-content] h1:is(.text-2xl, .text-3xl)) {
   font-size: 1.25rem;
   font-weight: 650;
   line-height: 1.75rem;
+  letter-spacing: -.025em;
 }
 
 html[data-dashboard-navigation="badges"] [data-dashboard-page-heading] p {
@@ -1856,7 +1946,7 @@ html:has([data-dashboard-settings-content]) .dashboard-modal-layer {
 
 .dashboard-config-field {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 42%);
   align-items: center;
   gap: 10px;
   padding: 8px 14px;
@@ -1940,6 +2030,25 @@ html .dashboard-settings [data-dashboard-field]:not(:disabled, [aria-invalid="tr
   border-color: var(--stx-mac-control-line);
 }
 
+/* System Settings shows an editable value as text at the end of its row and
+   draws the field around it only while it is pointed at or being edited.
+   Stacked on a narrow window it stays a plain field under its label. */
+@media (min-width: 641px) {
+  .dashboard-config-input {
+    text-align: end;
+    text-overflow: ellipsis;
+  }
+
+  html .dashboard-settings .dashboard-config-input[data-dashboard-field]:not(:disabled, :hover, :focus, [aria-invalid="true"]) {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  html .dashboard-settings .dashboard-config-input[data-dashboard-field]:not(:disabled, :focus, [aria-invalid="true"]) {
+    color: var(--stx-mac-ink-secondary);
+  }
+}
+
 html .dashboard-settings [data-dashboard-field]::placeholder {
   color: var(--stx-mac-ink-secondary);
   opacity: 1;
@@ -1951,7 +2060,7 @@ html .dashboard-settings [data-dashboard-button="secondary"] {
   border-color: var(--stx-mac-control-line);
 }
 
-html .dashboard-settings [data-dashboard-button="secondary"]:hover {
+html .dashboard-settings [data-dashboard-button="secondary"]:not(:disabled, [aria-disabled="true"]):hover {
   background: var(--stx-mac-sidebar);
 }
 

@@ -98,28 +98,61 @@ onMount(() => {
 </script>
 
 <div class="flex flex-col gap-6">
-  <header>
+  <header data-dashboard-page-heading>
     <h1 class="font-bold text-2xl text-gray-900 dark:text-white">Job History</h1>
     <p class="mt-1 text-gray-500 text-sm dark:text-neutral-400">Search active and failed jobs recorded by the configured queue.</p>
   </header>
 
   <div class="grid gap-3 grid-cols-1 md:grid-cols-[minmax(0,1fr)_12rem_12rem]">
     <div>
-      <SearchFilter v-model:searchValue="searchQuery" placeholder="Search job names" ariaLabel="Search jobs" class="w-full" />
+      <SearchFilter
+        v-model:searchValue="searchQuery"
+        placeholder="Search job names"
+        ariaLabel="Search jobs"
+        class="w-full"
+      />
     </div>
-    <Select v-model:value="selectedQueue" ariaLabel="Queue" placeholder="" :options="queueOptions()" />
-    <Select v-model:value="selectedStatus" ariaLabel="Status" placeholder="" :options="statusOptions" />
+    <Select
+      v-model:value="selectedQueue"
+      ariaLabel="Queue"
+      placeholder=""
+      :options="queueOptions()"
+    />
+    <Select
+      v-model:value="selectedStatus"
+      ariaLabel="Status"
+      placeholder=""
+      :options="statusOptions"
+    />
   </div>
 
-  <ErrorBanner :message="loadError()" :loading="isLoading()" @retry="load" />
+  <ErrorBanner
+    :message="loadError()"
+    :loading="isLoading()"
+    @retry="load"
+  />
 
-  <JobTable :if="!loadError() || jobs().length > 0" :jobs="jobs" :loading="isLoading" emptyTitle="No jobs match these filters" @retry="handleRetry" />
+  <JobTable
+    :if="!loadError() || jobs().length > 0"
+    :jobs="jobs"
+    :loading="isLoading"
+    emptyTitle="No jobs match these filters"
+    @retry="handleRetry"
+  />
 
   <div class="flex items-center justify-between">
     <p class="text-gray-500 text-sm dark:text-neutral-400">Showing {{ rangeStart() }} to {{ rangeEnd() }} of {{ total() }}</p>
     <div class="flex gap-2">
-      <Button variant="secondary" :disabled="currentPage() <= 1" @click="previousPage">Previous</Button>
-      <Button variant="secondary" :disabled="currentPage() >= totalPages()" @click="nextPage">Next</Button>
+      <Button
+        variant="secondary"
+        :disabled="currentPage() <= 1"
+        @click="previousPage"
+      >Previous</Button>
+      <Button
+        variant="secondary"
+        :disabled="currentPage() >= totalPages()"
+        @click="nextPage"
+      >Next</Button>
     </div>
   </div>
 </div>

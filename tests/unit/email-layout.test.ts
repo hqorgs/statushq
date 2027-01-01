@@ -48,7 +48,7 @@ describe('the HQ lockup', () => {
     })
     // The inliner puts the !important rule on the element; it beats the
     // template's own `padding:0 0 0 20px` wherever it lands.
-    expect(html).toMatch(/<ul class="email-list" style="[^"]*padding-left:30px !important/)
+    expect(html).toMatch(/<ul\s+class="email-list"\s+style="[^"]*padding-left:30px !important/)
     expect(FRAMEWORK).toContain('\'.email-list { padding-left: 30px !important; }\',')
   })
 
@@ -76,7 +76,7 @@ describe('the HQ lockup', () => {
     // Several apps fall back to `stacks.localhost`-style URLs with no scheme.
     const { html } = await template('password-changed', { variables: { appName: 'StatusHQ', appUrl: 'statushq.org' }, inline: true })
     expect(html).toContain('src="https://statushq.org/email-mark.png"')
-    expect(html).toContain('href="https://statushq.org" style="text-decoration:none')
+    expect(html).toMatch(/href="https:\/\/statushq\.org"\s+style="text-decoration:none/)
   })
 
   test('a header that links deeper still loads the mark from the site root', () => {
