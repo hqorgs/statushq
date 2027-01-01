@@ -4,6 +4,7 @@ import {
   fetchLocalDiscoverySnapshot,
   notifyOtherWindows,
   openNativeSettingsWindow,
+  preloadNativeSettingsWindow,
   postSaveLocalProject,
   postSelectLocalProject,
   readCraftStorage,
@@ -267,6 +268,10 @@ export async function updateStatusDiscoverySettings(input: {
 
 export function openStatusSettings(pane?: string): boolean {
   return openNativeSettingsWindow('StatusHQ', pane)
+}
+
+export function preloadStatusSettings(): void {
+  preloadNativeSettingsWindow('StatusHQ')
 }
 
 export function triggerHaptic(kind: 'selection' | 'success' | 'error' = 'selection'): void {

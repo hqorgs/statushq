@@ -12,6 +12,7 @@ import {
   maskStatusKey,
   openExternalUrl,
   openStatusSettings,
+  preloadStatusSettings,
   pollBrowserConnect,
   readEventText,
   removeProfile,
@@ -601,7 +602,12 @@ onMount(() => {
     }
   })
   void syncAndRefresh(false)
+  // Settings is built hidden once Main has drawn, so opening it only shows it.
+  // stx-strict-ignore-next-line setTimeout -- Craft native JSC runtime (no web timer composables)
+  const settingsPrewarm = setTimeout(() => preloadStatusSettings(), 1500)
   return () => {
+    // stx-strict-ignore-next-line clearTimeout -- Craft native JSC runtime (no web timer composables)
+    clearTimeout(settingsPrewarm)
     stopPolling()
     stopModifiers()
     stopScheme()

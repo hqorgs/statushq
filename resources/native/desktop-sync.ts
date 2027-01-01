@@ -115,20 +115,40 @@ export function notifyOtherWindows(payload: Record<string, unknown>): void {
   catch {}
 }
 
+function settingsWindowOptions(appName: string): Record<string, unknown> {
+  return {
+    name: 'settings',
+    route: 'Settings',
+    title: `${appName} Settings`,
+    titlebarStyle: 'transparent',
+    trafficLights: [18, 18],
+    width: 900,
+    height: 540,
+    minWidth: 800,
+    minHeight: 460,
+  }
+}
+
+/**
+ * Builds the Settings window hidden, so opening it later only has to show it.
+ * Craft keeps a preloaded window warm across close. A pane chosen on open
+ * reaches the warm window as the `hq:settings-pane` message.
+ */
+export function preloadNativeSettingsWindow(appName: string): void {
+  try {
+    const desktop = craftHandle()?.desktop
+    if (typeof desktop?.preloadWindow === 'function')
+      void desktop.preloadWindow(settingsWindowOptions(appName))
+  }
+  catch {}
+}
+
 export function openNativeSettingsWindow(appName: string, pane?: string): boolean {
   try {
     const desktop = craftHandle()?.desktop
     if (typeof desktop?.openWindow === 'function') {
       void desktop.openWindow({
-        name: 'settings',
-        route: 'Settings',
-        title: `${appName} Settings`,
-        titlebarStyle: 'transparent',
-        trafficLights: [18, 18],
-        width: 900,
-        height: 540,
-        minWidth: 800,
-        minHeight: 460,
+        ...settingsWindowOptions(appName),
         ...(pane ? { params: { pane } } : {}),
       })
       if (pane)

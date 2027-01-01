@@ -58,9 +58,11 @@ afterAll(() => open.forEach(close => close()))
 
 function launchDesktop(
   name: 'Main' | 'Settings',
-  options: { storage?: Record<string, string>, reducedMotion?: boolean } = {},
+  options: { storage?: Record<string, string>, reducedMotion?: boolean, windows?: boolean } = {},
 ) {
   const host = {
+    preloaded: [] as Array<Record<string, unknown>>,
+    opened: [] as Array<Record<string, unknown>>,
     command: (_id: string) => {},
     message: (_msg: Record<string, unknown>) => {},
     modifiers: (_held: Record<string, boolean>) => {},
@@ -82,6 +84,15 @@ function launchDesktop(
         onMessage(handler: typeof host.message) { host.message = handler },
         onModifiers(handler: typeof host.modifiers) { host.modifiers = handler },
         post(msg: Record<string, unknown>) { host.sent.push(msg) },
+        ...(options.windows
+          ? {
+              async preloadWindow(opts: Record<string, unknown>) {
+                host.preloaded.push(opts)
+                return { name: String(opts.name) }
+              },
+              async openWindow(opts: Record<string, unknown>) { host.opened.push(opts) },
+            }
+          : {}),
         appearance: {
           get: async () => host.nativeAppearance,
           set: async (value: string) => {
@@ -145,6 +156,8 @@ it('syncs Rex themes, appearance mode, and sidebar position from desktop Setting
   const main = launchDesktop('Main')
   const settings = launchDesktop('Settings')
   await main.screen.waitFor(() => !!main.node('workspace-overview'), 'main window mounted')
+  // The Themes and Interface panes are deferred, so they mount when opened.
+  settings.host.message({ type: 'hq:settings-pane', pane: 'themes' })
   await settings.screen.waitFor(() => !!settings.node('swatch-glacier-mint') && !!settings.node('dark-theme'), 'settings swatches and pickers mounted')
 
   const initialBg = main.node('workspace-overview')!.style.backgroundColor
@@ -162,6 +175,8 @@ it('syncs Rex themes, appearance mode, and sidebar position from desktop Setting
 
   // Pick a dark theme via keyboard-accessible Picker and switch appearance mode to dark.
   settings.screen.press(settings.node('dark-theme')!, 'onValueChange', { value: 'abyssal-trench' })
+  settings.host.message({ type: 'hq:settings-pane', pane: 'interface' })
+  await settings.screen.waitFor(() => !!settings.node('appearance-dark'), 'interface pane mounted')
   settings.screen.press(settings.node('appearance-dark')!)
   await settings.screen.settle()
   expect(settings.screen.stored['statushq.desktop.theme.dark']).toBe('abyssal-trench')
@@ -193,6 +208,52 @@ it('syncs Rex themes, appearance mode, and sidebar position from desktop Setting
   expect(recovered.node('workspace-overview')!.style.backgroundColor).toBe(initialBg)
   expect(main.screen.mutationErrors).toEqual([])
   expect(settings.screen.mutationErrors).toEqual([])
+}, 30000)
+
+it('prewarms the Settings window after Main draws, then opens that same window', async () => {
+  const { screen, host, node } = launchDesktop('Main', { windows: true })
+  await screen.waitFor(() => !!node('workspace-overview'), 'main window mounted')
+  expect(host.preloaded).toEqual([])
+
+  await screen.waitFor(() => host.preloaded.length === 1, 'settings window preloaded', 4000)
+  const warm = host.preloaded[0]!
+  expect(warm).toMatchObject({ name: 'settings', route: 'Settings', title: 'StatusHQ Settings' })
+  expect(warm.params).toBeUndefined()
+
+  // Opening asks Craft for the same named window, so it shows the warm one,
+  // and tells the already-mounted screen which pane to show.
+  host.command('settings')
+  await screen.waitFor(() => host.opened.length === 1, 'settings window opened')
+  const { params, ...openOptions } = host.opened[0]!
+  expect(openOptions).toEqual(warm)
+  expect(params).toEqual({ pane: 'workspaces' })
+  expect(host.sent).toContainEqual({ type: 'hq:settings-pane', pane: 'workspaces' })
+  expect(host.preloaded).toHaveLength(1)
+  expect(screen.mutationErrors).toEqual([])
+}, 30000)
+
+it('does not prewarm Settings for a Main window that closes first', async () => {
+  const started = performance.now()
+  const { screen, host, node } = launchDesktop('Main', { windows: true })
+  await screen.waitFor(() => !!node('workspace-overview') && screen.texts().includes('Primary API'), 'main window hydrated')
+  await screen.settle()
+  // Closed inside the 1.5 s prewarm delay: nothing is preloaded afterwards.
+  expect(performance.now() - started).toBeLessThan(1500)
+  screen.unmount()
+  await Bun.sleep(1800)
+  expect(host.preloaded).toEqual([])
+}, 30000)
+
+it('builds only the open Settings pane until another is chosen', async () => {
+  const { screen, host, node } = launchDesktop('Settings')
+  await screen.waitFor(() => screen.texts().includes('Workspaces'), 'settings mounted')
+  expect(node('light-theme')).toBeUndefined()
+  expect(node('tint-window')).toBeUndefined()
+
+  host.message({ type: 'hq:settings-pane', pane: 'themes' })
+  await screen.waitFor(() => !!node('light-theme') && !!node('dark-theme'), 'themes pane mounted on first open')
+  expect(node('tint-window')).toBeUndefined()
+  expect(screen.mutationErrors).toEqual([])
 }, 30000)
 
 it('adopts shared Rex themes on mobile and verifies monitor search, incident details, and back navigation', async () => {

@@ -502,7 +502,7 @@ onMount(() => {
     </SettingsGroup>
   </SettingsPane>
 
-  <SettingsPane id="connect" title="Connect" keywords="browser sign in read key token host">
+  <SettingsPane id="connect" defer title="Connect" keywords="browser sign in read key token host">
     <SettingsPaneHeader
       symbol="key.fill"
       tone="blue"
@@ -561,7 +561,7 @@ onMount(() => {
     </SettingsGroup>
   </SettingsPane>
 
-  <SettingsPane id="discovery" title="Local Projects" keywords="dotenv env folders scan stacks">
+  <SettingsPane id="discovery" defer title="Local Projects" keywords="dotenv env folders scan stacks">
     <SettingsPaneHeader
       symbol="magnifyingglass.circle.fill"
       tone="indigo"
@@ -626,7 +626,7 @@ onMount(() => {
     </SettingsGroup>
   </SettingsPane>
 
-  <SettingsPane id="general" title="General" keywords="appearance theme light dark refresh interval login startup version">
+  <SettingsPane id="general" defer title="General" keywords="appearance theme light dark refresh interval login startup version">
     <SettingsPaneHeader
       symbol="gearshape.fill"
       tone="grey"
@@ -714,7 +714,7 @@ onMount(() => {
     </SettingsGroup>
   </SettingsPane>
 
-  <SettingsPane id="interface" title="Interface" keywords="appearance system light dark sidebar icons green monochrome compact tint hints position">
+  <SettingsPane id="interface" defer title="Interface" keywords="appearance system light dark sidebar icons green monochrome compact tint hints position">
     <SettingsPaneHeader
       symbol="sidebar.left"
       tone="blue"
@@ -773,7 +773,7 @@ onMount(() => {
     </SettingsGroup>
   </SettingsPane>
 
-  <SettingsPane id="themes" title="Themes" keywords="themes palette colors light dark swatch rex">
+  <SettingsPane id="themes" defer title="Themes" keywords="themes palette colors light dark swatch rex">
     <SettingsPaneHeader
       symbol="paintpalette.fill"
       tone="pink"
