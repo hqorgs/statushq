@@ -50,6 +50,6 @@
     "@stacksjs/error-handling": "^0.75.652"
   },
   "devDependencies": {
-    "better-dx": "^0.2.5"
+    "better-dx": "^0.2.47"
   }
 }
